@@ -117,7 +117,7 @@ begin
       insert into public.parcels (pun, account_no, district_id, neighbourhood_id, house_no, land_use, property_type, ownership,
                                   area_m2, plot_width_m, plot_length_m, upper_storeys, geom, geom_provisional, status, registered_at,
                                   legacy_ref, layout)
-      values (v_ids.pun, v_ids.account_no, p_district, v_nb, lpad(v_house::text, 2, '0'),
+      values (v_ids.pun, v_ids.account_no, p_district, v_nb, (case when v_house < 10 then '0' || v_house else v_house::text end),
               (case when random() < 0.12 then 'commercial' else 'residential' end)::public.land_use, v_grade.code, 'private',
               round((v_w * v_l)::numeric, 2), v_w, v_l, v_storeys, v_roof.geom, false, 'registered', v_reg,
               'DEMO-' || lpad((p_start + i)::text, 6, '0') || '-' || h, 'house')

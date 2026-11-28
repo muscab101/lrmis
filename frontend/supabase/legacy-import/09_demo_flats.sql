@@ -67,7 +67,7 @@ begin
     select coalesce(max(nullif(regexp_replace(house_no, '\D', '', 'g'), '')::int), 0) + 1 into v_house
       from public.parcels where neighbourhood_id = v_nb and deleted_at is null;
     -- The next number nobody holds (land, applications…), as the land form offers.
-    while exists (select 1 from private.house_numbers_in_use(v_nb, null) x where x.house_no = lpad(v_house::text, 2, '0')) loop
+    while exists (select 1 from private.house_numbers_in_use(v_nb, null) x where x.house_no = (case when v_house < 10 then '0' || v_house else v_house::text end)) loop
       v_house := v_house + 1;
     end loop;
     v_floors := 1 + floor(random() * 3)::int;          -- storeys above the ground floor
@@ -94,7 +94,7 @@ begin
     v_out := public.land_with_units_create(jsonb_build_object(
       'layout', 'flats', 'district_id', p_district, 'neighbourhood_id', v_nb,
       'pin_lon', extensions.st_x(v_roof.centre), 'pin_lat', extensions.st_y(v_roof.centre),
-      'plot_width_m', v_w, 'plot_length_m', v_l, 'house_no', lpad(v_house::text, 2, '0'),
+      'plot_width_m', v_w, 'plot_length_m', v_l, 'house_no', (case when v_house < 10 then '0' || v_house else v_house::text end),
       'property_type', 'apartment', 'land_use', 'residential', 'floors', v_floors,
       'manager_name', 'Maamulaha ' || fathers[1 + floor(random() * array_length(fathers, 1))::int] || ' ' || fathers[1 + floor(random() * array_length(fathers, 1))::int],
       'manager_phone', '+2526007' || lpad(v_seq::text, 5, '0'),

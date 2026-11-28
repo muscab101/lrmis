@@ -105,3 +105,24 @@ describe("missed yearly bills", () => {
     await expect(asUser(db, admin, (tx) => tx.query(`select public.billing_missed_create($1::uuid[])`, [[parcel]]))).rejects.toThrow(/^NOT_FOUND/);
   });
 });
+
+describe("anniversary from registration (0308)", () => {
+  it("land registered without a certificate still gets an anniversary, so its yearly bill comes", async () => {
+    const nb = await scalar<string>(db, `select neighbourhood_id::text from public.parcels where id = $1`, [parcel]);
+    const land = await scalar<string>(
+      db,
+      `insert into public.parcels (district_id, neighbourhood_id, land_use, area_m2, plot_width_m, plot_length_m, property_type, geom, status)
+       values ($1, $2, 'residential', 50, 5, 10, 'anniv', extensions.st_setsrid(extensions.st_geomfromgeojson($3), 4326), 'verified') returning id`,
+      [hodan, nb, JSON.stringify(square(45.301, 2.041, 0.0001))],
+    );
+    expect(await scalar<string | null>(db, `select tax_anniversary::text from public.parcels where id = $1`, [land])).toBeNull();
+    await db.query(`update public.parcels set status = 'registered', registered_at = $2::date, pun = 'BN-HDN-012-000202', account_no = 'HDN0000202' where id = $1`, [land, yearsAgo(2)]);
+    expect(await scalar<string>(db, `select tax_anniversary::text from public.parcels where id = $1`, [land])).toBe(yearsAgo(2));
+  });
+
+  it("an anniversary already set is kept", async () => {
+    await db.query(`update public.parcels set status = 'disputed' where id = $1`, [parcel]);
+    expect(await scalar<string>(db, `select tax_anniversary::text from public.parcels where id = $1`, [parcel])).toBe(yearsAgo(1));
+    await db.query(`update public.parcels set status = 'registered' where id = $1`, [parcel]);
+  });
+});

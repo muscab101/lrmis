@@ -10,7 +10,6 @@ import { TestingBanner } from "@/components/activity/test-login";
 import { WorkRecorder } from "@/components/activity/work-recorder";
 import { CommandMenu } from "./command-menu";
 import type { Office } from "@/lib/office";
-import { EnvBadge } from "./env-badge";
 import { OfficeBadge } from "./office-badge";
 import { LocaleSwitch } from "./locale-switch";
 import { visibleNav } from "./nav";
@@ -25,7 +24,6 @@ interface AppShellProps {
    *  menu (with its icon components) is built here in the browser. */
   permissions: string[];
   user: { id: string; name: string; email: string | null; photo: string | null };
-  env: "development" | "staging" | "production";
   /** Staff activity recording is on (Settings: security.staff_recording). */
   recording: boolean;
   /** The user's name while a super admin is testing this account. */
@@ -37,7 +35,7 @@ interface AppShellProps {
 
 const COLLAPSE_KEY = "dhulka.sidebar.collapsed";
 
-export function AppShell({ permissions, user, env, testingAs, recording, office = null, children }: AppShellProps) {
+export function AppShell({ permissions, user, testingAs, recording, office = null, children }: AppShellProps) {
   const groups = useMemo(() => {
     const allowed = new Set(permissions);
     return visibleNav((p) => allowed.has(p));
@@ -96,7 +94,6 @@ export function AppShell({ permissions, user, env, testingAs, recording, office 
           </Button>
           <div className="flex min-w-10 flex-1 items-center gap-3">
             <CommandMenu groups={groups} />
-            <EnvBadge env={env} />
           </div>
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <OfficeBadge office={office} compact className="me-1 hidden max-w-60 md:inline-flex" />
