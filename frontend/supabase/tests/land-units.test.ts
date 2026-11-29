@@ -12,7 +12,12 @@ async function expectError(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toThrow(new RegExp(`^${code}`));
 }
 const base = () => ({ district_id: district, neighbourhood_id: neighbourhood, pin_lon: 45.3, pin_lat: 2.04, plot_width_m: 25, plot_length_m: 40, property_type: "", land_use: "residential" });
-const create = (p: Record<string, unknown>) => asUser(db, surveyor, (tx) => scalar<{ parcel_id: string; pun: string; bills: number }>(tx, `select public.land_with_units_create($1)`, [JSON.stringify({ ...base(), ...p })]));
+// A compound's houses each have a house type (0314): the one a test names for the land, else Brick house.
+const withTypes = (p: Record<string, unknown>) =>
+  p.layout === "compound" && Array.isArray(p.units)
+    ? { ...p, units: (p.units as Record<string, unknown>[]).map((u) => ({ property_type: (p.property_type as string) || "brick_house", ...u })) }
+    : p;
+const create = (p: Record<string, unknown>) => asUser(db, surveyor, (tx) => scalar<{ parcel_id: string; pun: string; bills: number }>(tx, `select public.land_with_units_create($1)`, [JSON.stringify({ ...base(), ...withTypes(p) })]));
 const houses = [
   { unit_no: "a", own_m2: 200, owner_name: "Amina Compound" },
   { unit_no: "b", own_m2: 150, owner_name: "Bashir Compound" },
@@ -297,5 +302,48 @@ describe("a registered flat", () => {
     expect(await scalar<string>(db, `select house_no from public.parcels where id = $1`, [a])).toBe("81-A1");
     await expectError(edit({ property_type: "unit_dear" }), "CONFLICT: registered_size_fixed");
     await expectError(edit({ own_m2: "100" }), "CONFLICT: units_fixed");
+  });
+});
+
+describe("a compound's houses each have their own type (0314)", () => {
+  const rate = (code: string) => scalar<number>(db, `select amount::float from public.property_grades where code = $1`, [code]);
+
+  it("each house is billed at its own house type's rate", async () => {
+    const r = await create({
+      layout: "compound",
+      shared_split: "equal",
+      shared_spaces: [],
+      house_no: "91",
+      units: [
+        { unit_no: "a", own_m2: 200, owner_name: "Villa Owner", property_type: "villa" },
+        { unit_no: "b", own_m2: 150, owner_name: "Cariish Owner", property_type: "cariish" },
+      ],
+    });
+    const rows = await db.query<{ unit_no: string; property_type: string; area_m2: string; total: string }>(
+      `select p.unit_no, p.property_type, p.area_m2, i.total from public.parcels p
+         join public.invoices i on i.parcel_id = p.id join public.fee_types ft on ft.id = i.fee_type_id and ft.code = 'property_bill'
+        where p.parent_id = $1 order by p.unit_no`, [r.parcel_id]);
+    expect(rows.rows.map((x) => x.property_type)).toEqual(["villa", "cariish"]);
+    const villa = await rate("villa");
+    const cariish = await rate("cariish");
+    expect(Number(rows.rows[0]!.total)).toBeCloseTo(Number(rows.rows[0]!.area_m2) * villa, 2);
+    expect(Number(rows.rows[1]!.total)).toBeCloseTo(Number(rows.rows[1]!.area_m2) * cariish, 2);
+  });
+
+  it("the compound itself has no type, and isn't listed as missing one", async () => {
+    const r = await create({ layout: "compound", shared_split: "equal", shared_spaces: [], house_no: "92", units: houses });
+    expect(await scalar<string | null>(db, `select property_type from public.parcels where id = $1`, [r.parcel_id])).toBeNull();
+    expect(await scalar<string[]>(db, `select private.parcel_missing($1)`, [r.parcel_id])).not.toContain("property_type");
+  });
+
+  it("every house needs a house type", async () => {
+    await expectError(
+      create({ layout: "compound", shared_split: "equal", shared_spaces: [], house_no: "93", units: houses.map((u) => ({ ...u, property_type: "" })) }),
+      "VALIDATION: unit_type",
+    );
+    await expectError(
+      create({ layout: "compound", shared_split: "equal", shared_spaces: [], house_no: "94", units: houses.map((u) => ({ ...u, property_type: "upper" })) }),
+      "VALIDATION: unit_type",
+    );
   });
 });

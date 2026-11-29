@@ -376,6 +376,8 @@ export const addLandWithUnitsAction = defineAction(
           no: z.string().trim().max(6, "validation.too_long"),
           floor: z.number().nullable().catch(null),
           ownM2: z.number().nullable().catch(null),
+          /** Compound: the house's own type (property grade code). */
+          type: z.string().trim().max(40).default(""),
           ownerId: z.uuid().nullable().default(null),
           ownerName: z.string().trim().max(200, "validation.too_long").default(""),
           ownerPhone: optionalPhone,
@@ -414,6 +416,7 @@ export const addLandWithUnitsAction = defineAction(
               unit_no: u.no,
               floor: u.floor,
               own_m2: u.ownM2,
+              property_type: u.type,
               owner_id: u.ownerId,
               owner_name: u.ownerName,
               owner_phone: u.ownerPhone,

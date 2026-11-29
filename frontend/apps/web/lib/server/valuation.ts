@@ -215,7 +215,8 @@ export interface BuildingType {
   /** What kind of land: one house, a block of flats, or a compound of several houses. */
   layout: "house" | "flats" | "compound";
   /** The house type (Valuation price) that bills it. */
-  grade_code: string;
+  /** The rate (property grade) it bills at; none for a compound, whose houses each have their own type. */
+  grade_code: string | null;
   active: boolean;
   sort: number;
 }

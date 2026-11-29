@@ -26,7 +26,7 @@ const house = async (no: string, owner = "Owner " + no) => {
 const units = async (layout: "flats" | "compound", no: string) => {
   const r = await asUser(db, surveyor, (tx) =>
     scalar<{ parcel_id: string; pun: string }>(tx, `select public.land_with_units_create($1)`, [
-      JSON.stringify({ ...base(no), layout, floors: 2, units: [{ unit_no: "01", floor: 0, own_m2: 50, owner_name: `Unit One ${no}` }, { unit_no: "02", floor: 1, own_m2: 50, owner_name: `Unit Two ${no}` }] }),
+      JSON.stringify({ ...base(no), layout, floors: 2, units: [{ unit_no: "01", floor: 0, own_m2: 50, owner_name: `Unit One ${no}`, property_type: "brick_house" }, { unit_no: "02", floor: 1, own_m2: 50, owner_name: `Unit Two ${no}`, property_type: "brick_house" }] }),
     ]),
   );
   await completeLand(db);

@@ -53,3 +53,17 @@ describe("building types (0271)", () => {
     expect(await scalar<number>(db, `select count(*)::int from public.building_types where id = $1`, [id])).toBe(0);
   });
 });
+
+describe("a compound has no rate of its own (0314)", () => {
+  it("the compound type is saved without a rate; other kinds still need one", async () => {
+    expect(await scalar<number>(db, `select count(*)::int from public.building_types where layout = 'compound' and grade_code is not null`)).toBe(0);
+    const id = await asUser(db, admin, (tx) =>
+      scalar<string>(tx, `select public.building_type_save(null, $1)`, [JSON.stringify({ name_so: "Xero cusub", name_en: "New compound", layout: "compound", grade_code: "villa" })]),
+    );
+    expect(await scalar<string | null>(db, `select grade_code from public.building_types where id = $1`, [id])).toBeNull();
+    await expectError(
+      asUser(db, admin, (tx) => tx.query(`select public.building_type_save(null, $1)`, [JSON.stringify({ name_so: "Guri", name_en: "No rate house", layout: "house", grade_code: "" })])),
+      "VALIDATION: building_grade",
+    );
+  });
+});

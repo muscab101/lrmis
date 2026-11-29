@@ -20,7 +20,7 @@ export function BuildingTypesEditor({ items, grades, canEdit }: { items: Buildin
   const locale = useLocale();
   const format = useFormatter();
   const name = (o: { name_so: string; name_en: string }) => (locale === "so" ? o.name_so : o.name_en);
-  const grade = (code: string) => grades.find((g) => g.code === code);
+  const grade = (code: string | null) => grades.find((g) => g.code === code);
   const usd = (n: number) => format.number(n, { style: "currency", currency: "USD" });
   const priced = grades.filter((g) => g.active && g.code !== "upper");
   const blank = { id: null as string | null, nameSo: "", nameEn: "", layout: "house" as BuildingType["layout"], gradeCode: priced[0]?.code ?? "", active: true };
@@ -63,7 +63,8 @@ export function BuildingTypesEditor({ items, grades, canEdit }: { items: Buildin
                 <TableCell className="text-sm font-medium">{name(i)}</TableCell>
                 <TableCell className="text-muted-foreground text-sm">{t(`buildingLayouts.${i.layout}`)}</TableCell>
                 <TableCell className="text-sm">
-                  {g ? `${name(g)} · ${usd(Number(g.amount))}/m²` : i.grade_code}
+                  {/* A compound holds houses of any type: each house is billed at its own type's rate. */}
+                  {i.layout === "compound" ? <span className="text-muted-foreground">{t("buildingCompoundRate")}</span> : g ? `${name(g)} · ${usd(Number(g.amount))}/m²` : i.grade_code}
                   {i.layout === "flats" && <span className="text-muted-foreground block text-xs">{t("buildingFlatsNote")}</span>}
                 </TableCell>
                 <TableCell className="text-sm">{i.active ? t("active") : t("inactive")}</TableCell>
@@ -73,7 +74,7 @@ export function BuildingTypesEditor({ items, grades, canEdit }: { items: Buildin
                       size="icon-sm"
                       variant="ghost"
                       aria-label={t("edit")}
-                      onClick={() => setForm({ id: i.id, nameSo: i.name_so, nameEn: i.name_en, layout: i.layout, gradeCode: i.grade_code, active: i.active })}
+                      onClick={() => setForm({ id: i.id, nameSo: i.name_so, nameEn: i.name_en, layout: i.layout, gradeCode: i.grade_code ?? priced[0]?.code ?? "", active: i.active })}
                     >
                       <Pencil aria-hidden />
                     </Button>
@@ -116,15 +117,19 @@ export function BuildingTypesEditor({ items, grades, canEdit }: { items: Buildin
                   ))}
                 </NativeSelect>
               </Field>
-              <Field id="gradeCode" label={t("buildingGrade")} hint={t("buildingGradeHint")} error={fe("gradeCode")} required>
-                <NativeSelect value={form.gradeCode} onChange={(e) => setForm((f) => (f ? { ...f, gradeCode: e.target.value } : f))}>
-                  {priced.map((g) => (
-                    <option key={g.code} value={g.code}>
-                      {name(g)} · {usd(Number(g.amount))}/m²
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
+              {form.layout === "compound" ? (
+                <p className="text-muted-foreground text-sm">{t("buildingCompoundRateHint")}</p>
+              ) : (
+                <Field id="gradeCode" label={t("buildingGrade")} hint={t("buildingGradeHint")} error={fe("gradeCode")} required>
+                  <NativeSelect value={form.gradeCode} onChange={(e) => setForm((f) => (f ? { ...f, gradeCode: e.target.value } : f))}>
+                    {priced.map((g) => (
+                      <option key={g.code} value={g.code}>
+                        {name(g)} · {usd(Number(g.amount))}/m²
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={form.active} onCheckedChange={(v) => setForm((f) => (f ? { ...f, active: v } : f))} />
                 {t("active")}

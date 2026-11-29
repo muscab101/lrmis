@@ -130,7 +130,8 @@ export const saveBuildingTypeAction = defineAction(
     nameSo: z.string().trim().min(2, "validation.name").max(80),
     nameEn: z.string().trim().min(2, "validation.name").max(80),
     layout: z.enum(["house", "flats", "compound"]),
-    gradeCode: z.string().trim().min(1, "validation.required").max(40),
+    // Empty for a compound (its houses each have their own type); the database says when another kind has none.
+    gradeCode: z.string().trim().max(40).default(""),
     active: z.boolean().default(true),
   }),
   async (v, ctx) => {

@@ -42,7 +42,7 @@ interface Props {
   districts: { id: string; name_so: string; name_en: string }[];
   grades: { code: string; name_so: string; name_en: string; active: boolean; price?: number }[];
   /** Valuation → Building types: the "Building type" choices (kind of land + the price that bills it). */
-  buildingTypes: { id: string; name_so: string; name_en: string; layout: LandLayout; grade_code: string }[];
+  buildingTypes: { id: string; name_so: string; name_en: string; layout: LandLayout; grade_code: string | null }[];
   /** Opened from a survey zone: its neighbourhood. */
   start?: {
     id: string;
@@ -122,6 +122,14 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
   const fe = (k: string) => vm(error?.fieldErrors?.[k]?.[0]);
   const name = (o: { name_so: string; name_en: string }) =>
     locale === "so" ? o.name_so : o.name_en;
+  // A compound's houses each pick one of the house types (Villa, Brick house…), billed at that type's rate.
+  const houseTypes = [
+    ...new Map(
+      buildingTypes
+        .filter((x) => x.layout === "house" && x.grade_code)
+        .map((x) => [x.grade_code!, { code: x.grade_code!, label: name(x) }] as const),
+    ).values(),
+  ];
 
   const searchNeighbourhoods = useCallback(
     async (q: string): Promise<ComboOption[]> => {
@@ -262,7 +270,8 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
   const save = async () => {
     // Everything registering needs is asked here (0294): house number, type, size, storeys, owner phone and type.
     const need: Record<string, string[]> = {};
-    if (!f.grade) need.propertyType = ["validation.required"];
+    // A compound has no type of its own (each house has one); the others need theirs.
+    if (layout === "compound" ? !buildingType : !f.grade) need.propertyType = ["validation.required"];
     if (!f.houseNo) need.houseNo = ["validation.required"];
     if (!(num(f.width) > 0)) need.plotWidthM = ["validation.required"];
     if (!(num(f.length) > 0)) need.plotLengthM = ["validation.required"];
@@ -303,6 +312,7 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
               no: u.no,
               floor: layout === "flats" ? num(u.floor) : null,
               ownM2: num(u.own),
+              type: layout === "compound" ? (u.type ?? "") : "",
               // A compound's first house belongs to the owner entered. Flats: one owner owns every flat (the person
               // entered for the building), or each flat has its own owner.
               ...(layout === "flats" && unitsValue.ownership === "one"
@@ -569,6 +579,7 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
           value={unitsValue}
           onChange={setUnitsValue}
           fixedOwner={owner}
+          houseTypes={houseTypes}
         />
       ) : owner ? (
         <div className="bg-muted/40 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm">

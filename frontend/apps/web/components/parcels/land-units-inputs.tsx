@@ -16,6 +16,8 @@ export interface UnitRow {
   width?: string;
   length?: string;
   own: string;
+  /** Compound: the house's own type (a property grade code); each house is billed at its own type's rate. */
+  type?: string;
   ownerName: string;
   ownerPhone: string;
 }
@@ -89,6 +91,7 @@ export function LandUnitsInputs({
   value,
   onChange,
   fixedOwner,
+  houseTypes = [],
 }: {
   layout: "flats" | "compound";
   landArea: number;
@@ -96,6 +99,8 @@ export function LandUnitsInputs({
   onChange: (v: UnitsValue) => void;
   /** The owner just entered with the full owner form: a compound's first house, or a flats building's manager. */
   fixedOwner?: { full_name: string; phone: string | null } | null;
+  /** Compound: the house types to choose from for each house (grade code and name). */
+  houseTypes?: { code: string; label: string }[];
 }) {
   const t = useTranslations("parcels.landUnits");
   const flats = layout === "flats";
@@ -214,6 +219,18 @@ export function LandUnitsInputs({
                 </Field>
               </>
             ) : (
+              <>
+              {/* A compound holds houses of any type: each house is billed at its own type's rate. */}
+              <Field id={`unit-type-${i}`} label={t("houseType")} required>
+                <NativeSelect value={u.type ?? ""} onChange={(e) => setUnit(i, { type: e.target.value })}>
+                  <option value="">{t("chooseHouseType")}</option>
+                  {houseTypes.map((h) => (
+                    <option key={h.code} value={h.code}>
+                      {h.label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
               <Field id={`unit-own-${i}`} label={t("ownM2")} required>
                 <Input
                   type="number"
@@ -224,6 +241,7 @@ export function LandUnitsInputs({
                   onChange={(e) => setUnit(i, { own: e.target.value })}
                 />
               </Field>
+              </>
             )}
             {i === 0 && fixedOwner && !flats ? (
               <Field id="unit-owner-0" label={t("owner")} className="sm:col-span-2">
