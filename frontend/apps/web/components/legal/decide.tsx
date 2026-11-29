@@ -4,6 +4,7 @@ import { Button } from "@dhulka/ui/button";
 import { Field } from "@dhulka/ui/field";
 import { Textarea } from "@dhulka/ui/input";
 import type { ActionResult } from "@dhulka/core/errors";
+import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FormDialog } from "@/components/forms/form-dialog";
@@ -12,22 +13,38 @@ import { FormDialog } from "@/components/forms/form-dialog";
 export function DecideButtons({
   decide,
   withConditions = false,
+  compact = false,
 }: {
   decide: (v: { approve: boolean; note: string; conditions: string }) => Promise<ActionResult<unknown>>;
   withConditions?: boolean;
+  /** Small icon buttons (✓ approve, ✕ reject) for table rows, like the other row actions. */
+  compact?: boolean;
 }) {
   const t = useTranslations("legal");
   const [approve, setApprove] = useState<boolean | null>(null);
   const [note, setNote] = useState("");
   const [conditions, setConditions] = useState("");
   return (
-    <span className="inline-flex gap-1.5">
-      <Button size="sm" variant="outline" onClick={() => setApprove(false)}>
-        {t("reject")}
-      </Button>
-      <Button size="sm" onClick={() => setApprove(true)}>
-        {t("approve")}
-      </Button>
+    <span className={compact ? "inline-flex gap-0.5" : "inline-flex gap-1.5"}>
+      {compact ? (
+        <>
+          <Button size="icon-sm" variant="ghost" className="text-success" aria-label={t("approve")} title={t("approve")} onClick={() => setApprove(true)}>
+            <Check aria-hidden />
+          </Button>
+          <Button size="icon-sm" variant="ghost" className="text-danger" aria-label={t("reject")} title={t("reject")} onClick={() => setApprove(false)}>
+            <X aria-hidden />
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button size="sm" variant="outline" onClick={() => setApprove(false)}>
+            {t("reject")}
+          </Button>
+          <Button size="sm" onClick={() => setApprove(true)}>
+            {t("approve")}
+          </Button>
+        </>
+      )}
       <FormDialog
         open={approve !== null}
         onOpenChange={(o) => {

@@ -11,6 +11,7 @@ import { Outbox, TemplateList } from "@/components/messages/messages-ui";
 import { WarningComposer } from "@/components/messages/warning-composer";
 import { TabCount, tabClass } from "@/components/shell/tabs";
 import { Link } from "@/i18n/navigation";
+import { canApproveOwn } from "@/lib/server/approvals";
 import { requirePermission } from "@/lib/server/auth";
 import {
   CAMPAIGN_STATES,
@@ -113,7 +114,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
             </span>
           )}
         </form>
-        <CampaignHistory rows={rows} me={viewer.user.id} can={can} />
+        <CampaignHistory rows={rows} me={viewer.user.id} can={can} approveOwn={await canApproveOwn(viewer.user.id, viewer.isSuperAdmin)} />
         <Pager
           page={page}
           pages={Math.max(1, Math.ceil(total / 25))}

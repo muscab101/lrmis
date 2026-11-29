@@ -54,7 +54,18 @@ export function useCampaignAudience() {
 }
 
 /** Message history: one row per campaign with its delivery counts. */
-export function CampaignHistory({ rows, me, can }: { rows: CampaignSummary[]; me: string; can: { decide: boolean; retry: boolean; cancel: boolean } }) {
+export function CampaignHistory({
+  rows,
+  me,
+  can,
+  approveOwn = false,
+}: {
+  rows: CampaignSummary[];
+  me: string;
+  can: { decide: boolean; retry: boolean; cancel: boolean };
+  /** On the short list allowed to approve their own work (security.self_approve_users). */
+  approveOwn?: boolean;
+}) {
   const th = useTranslations("messages.history");
   const format = useFormatter();
   const label = useCampaignLabel();
@@ -110,8 +121,8 @@ export function CampaignHistory({ rows, me, can }: { rows: CampaignSummary[]; me
                 )}
               </TableCell>
               <TableCell className="text-end whitespace-nowrap">
-                {c.state === "draft" && can.decide && c.created_by !== me ? (
-                  <DecideButtons decide={(v) => decideCampaignAction({ id: c.id, approve: v.approve, note: v.note })} />
+                {c.state === "draft" && can.decide && (c.created_by !== me || approveOwn) ? (
+                  <DecideButtons compact decide={(v) => decideCampaignAction({ id: c.id, approve: v.approve, note: v.note })} />
                 ) : (
                   <CampaignButtons campaign={c} can={can} compact />
                 )}
