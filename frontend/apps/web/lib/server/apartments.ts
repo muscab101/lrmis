@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
+import { openBalances } from "./open-balances";
 
 type Named = { code?: string; name_so: string; name_en: string } | null;
 
@@ -45,11 +46,7 @@ export async function listApartments(opts: { layout: "flats" | "compound"; q: st
     : { data: [] };
   const unitRows = (units ?? []) as { id: string; parent_id: string; status: string }[];
   const billed = [...ids, ...unitRows.map((u) => u.id)];
-  const { data: bills } = billed.length
-    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", billed).in("status", OPEN_BILL)
-    : { data: [] };
-  const owedBy = new Map<string, number>();
-  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owedBy.set(b.parcel_id, (owedBy.get(b.parcel_id) ?? 0) + Number(b.balance));
+  const owedBy = await openBalances(supabase, billed);
   const rows: ApartmentRow[] = buildings.map((b) => {
     const mine = unitRows.filter((u) => u.parent_id === b.id);
     return {
@@ -87,11 +84,7 @@ export async function apartmentUnits(buildingId: string) {
     .order("unit_floor", { ascending: false, nullsFirst: false })
     .order("unit_no");
   const rows = (data ?? []) as unknown as (Omit<ApartmentUnit, "owners" | "owed"> & { parcel_owners: { valid_to: string | null; party: { full_name: string } | null }[] })[];
-  const { data: bills } = rows.length
-    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", rows.map((r) => r.id)).in("status", OPEN_BILL)
-    : { data: [] };
-  const owed = new Map<string, number>();
-  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owed.set(b.parcel_id, (owed.get(b.parcel_id) ?? 0) + Number(b.balance));
+  const owed = await openBalances(supabase, rows.map((r) => r.id));
   return rows.map(({ parcel_owners, ...u }): ApartmentUnit => ({
     ...u,
     owners: parcel_owners.filter((o) => !o.valid_to && o.party).map((o) => o.party!.full_name),
@@ -130,11 +123,7 @@ export async function listManagers(lang: string, q: string) {
     manager_phone: string | null;
     neighbourhood: { code: string; name_so: string; name_en: string } | null;
   }[];
-  const { data: bills } = rows.length
-    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", rows.map((r) => r.id)).in("status", OPEN_BILL)
-    : { data: [] };
-  const owed = new Map<string, number>();
-  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owed.set(b.parcel_id, (owed.get(b.parcel_id) ?? 0) + Number(b.balance));
+  const owed = await openBalances(supabase, rows.map((r) => r.id));
   const place = (n: (typeof rows)[number]["neighbourhood"]) => (n ? (lang === "so" ? n.name_so : n.name_en) : null);
   const term = q.trim().toLowerCase();
   const byManager = new Map<string, ManagerRow>();
@@ -228,11 +217,7 @@ export async function listSingleBuildings(opts: { q: string; owing: boolean; typ
   type Raw = Omit<SingleBuildingRow, "owners" | "owed"> & { owners: { valid_to: string | null; party: { full_name: string } | null }[] };
   const rows = (unwrap(res, "buildings") ?? []) as unknown as Raw[];
   const ids = rows.map((r) => r.id);
-  const { data: bills } = ids.length
-    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", ids).in("status", OPEN_BILL)
-    : { data: [] };
-  const owedBy = new Map<string, number>();
-  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owedBy.set(b.parcel_id, (owedBy.get(b.parcel_id) ?? 0) + Number(b.balance));
+  const owedBy = await openBalances(supabase, ids);
   return {
     total: res.count ?? 0,
     rows: rows.map(({ owners, ...r }) => ({

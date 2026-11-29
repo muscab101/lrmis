@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
+import { openBalances } from "./open-balances";
 import type { ApplicationStatus } from "@dhulka/core/schemas";
 import { PARTY_COLUMNS, type PartyRow, type SiteCheckStatus } from "./applications";
 import { normalizePun } from "@/lib/pun";
@@ -215,11 +216,7 @@ export async function getLandUnits(parcelId: string) {
     supabase.from("parcel_shared_spaces").select("id, name, area_m2").eq("parcel_id", parcelId).order("area_m2", { ascending: false }),
   ]);
   const rows = (units ?? []) as unknown as (Omit<LandUnit, "owners" | "owed"> & { parcel_owners: { valid_to: string | null; party: { full_name: string } | null }[] })[];
-  const { data: bills } = rows.length
-    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", rows.map((r) => r.id)).in("status", ["issued", "partially_paid"])
-    : { data: [] };
-  const owed = new Map<string, number>();
-  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owed.set(b.parcel_id, (owed.get(b.parcel_id) ?? 0) + Number(b.balance));
+  const owed = await openBalances(supabase, rows.map((r) => r.id));
   return {
     units: rows.map(({ parcel_owners, ...u }): LandUnit => ({
       ...u,
