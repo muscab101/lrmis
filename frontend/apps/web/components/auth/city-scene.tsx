@@ -38,7 +38,15 @@ export function CityScene({ className }: { className?: string }) {
     let frame = 0;
     let visible = true;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+    // No 3D on this browser (graphics acceleration off or blocked): leave the plain background, keep the page working.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      const probe = document.createElement("canvas");
+      if (!(probe.getContext("webgl2") ?? probe.getContext("webgl"))) return;
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+    } catch {
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
