@@ -96,7 +96,7 @@ begin
       'pin_lon', extensions.st_x(v_roof.centre), 'pin_lat', extensions.st_y(v_roof.centre),
       'plot_width_m', v_w, 'plot_length_m', v_l, 'house_no', (case when v_house < 10 then '0' || v_house else v_house::text end),
       'property_type', 'apartment', 'land_use', 'residential', 'floors', v_floors,
-      'manager_name', 'Maamulaha ' || fathers[1 + floor(random() * array_length(fathers, 1))::int] || ' ' || fathers[1 + floor(random() * array_length(fathers, 1))::int],
+      'manager_name', fathers[1 + floor(random() * array_length(fathers, 1))::int] || ' ' || fathers[1 + floor(random() * array_length(fathers, 1))::int],
       'manager_phone', '+2526007' || lpad(v_seq::text, 5, '0'),
       'owner_type_id', t_owner,
       'units', units,
