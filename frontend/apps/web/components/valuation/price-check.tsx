@@ -19,7 +19,7 @@ export function PriceCheck({ grades, serviceCharge }: { grades: Grade[]; service
   const format = useFormatter();
   const locale = useLocale();
   const usd = (n: number, digits = 2) => format.number(n, { style: "currency", currency: "USD", maximumFractionDigits: digits });
-  const active = grades.filter((g) => g.active && g.code !== "open_ground");
+  const active = grades.filter((g) => g.active);
   const [place, setPlace] = useState<ComboOption | null>(null);
   const [own, setOwn] = useState<Record<string, number>>({});
   const [gradeId, setGradeId] = useState(active[0]?.id ?? "");

@@ -22,7 +22,7 @@ export function BuildingTypesEditor({ items, grades, canEdit }: { items: Buildin
   const name = (o: { name_so: string; name_en: string }) => (locale === "so" ? o.name_so : o.name_en);
   const grade = (code: string) => grades.find((g) => g.code === code);
   const usd = (n: number) => format.number(n, { style: "currency", currency: "USD" });
-  const priced = grades.filter((g) => g.active && g.code !== "upper" && g.code !== "open_ground");
+  const priced = grades.filter((g) => g.active && g.code !== "upper");
   const blank = { id: null as string | null, nameSo: "", nameEn: "", layout: "house" as BuildingType["layout"], gradeCode: priced[0]?.code ?? "", active: true };
   const [form, setForm] = useState<typeof blank | null>(null);
   const [deleting, setDeleting] = useState<BuildingType | null>(null);
