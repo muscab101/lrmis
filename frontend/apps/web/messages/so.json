@@ -3,7 +3,7 @@
     "appName": "LRMIS — Nidaamka Maaraynta iyo Diiwaangelinta Dhulka",
     "appShortName": "LRMIS",
     "orgName": "Maamulka Gobolka Banaadir",
-    "appTagline": "Diiwaangelinta dhulka, canshuurta hantida iyo khariidadaha Muqdisho.",
+    "appTagline": "Diiwaangelinta dhulka, biilasha canshuurta iyo khariidadaha Muqdisho.",
     "save": "Kaydi",
     "saved": "Waa la kaydiyay",
     "saveChanges": "Kaydi isbeddelada",
@@ -637,7 +637,7 @@
     "mfaStep2": "Geli koodhka 6-da god ah ee app-ku muujinayo.",
     "mfaEnable": "Shid 2FA",
     "panelTitle": "Dhul kasta oo Banaadir ah, hal diiwaan.",
-    "panelBody": "Diiwaangelinta, canshuurta hantida iyo khariidadaha dadka Muqdisho.",
+    "panelBody": "Diiwaangelinta, biilasha canshuurta iyo khariidadaha dadka Muqdisho.",
     "secureNote": "Waxaa lagu ilaaliyaa galitaan laba-tallaabo ah",
     "panelCta": "Eeg dhulka ku jira ogeysiiska",
     "panelCredit": "Moodelka 3D: Overture Maps (ODbL), dhererka dhirta Meta & WRI, dhulka OpenGeoHub (CC BY 4.0) iyadoo loo marayo topoexport.",
@@ -672,7 +672,7 @@
         "body": "Ka codso onlayn ama xafiiska degmada. Sahamiye ayaa sawiraya dhulkaaga, waxaadna helaysaa Lambarka Gaarka ah ee Dhulka (PUN)."
       },
       "pay": {
-        "title": "Bixi canshuurta hantida",
+        "title": "Bixi biilka canshuurta",
         "body": "Eeg biilkaaga oo ku bixi EVC Plus, Zaad, Sahal, eDahab, bangi ama lacag caddaan ah, rasiidna mar kasta."
       },
       "verify": {
@@ -3389,7 +3389,7 @@
     "year": "Sannad",
     "dueDate": "Waqtiga bixinta",
     "feeType": "Khidmad",
-    "feeTypeHint": "Canshuurta hantida waxay isticmaashaa qiimeynta dhul kasta ee sannadka; khidmadaha kale waxay isticmaalaan lacagtooda go'an.",
+    "feeTypeHint": "Biilka canshuurta wuxuu isticmaalaa qiimeynta dhul kasta ee sannadka; khidmadaha kale waxay isticmaalaan lacagtooda go'an.",
     "districts": "Degmooyin",
     "noteOptional": "Qoraal (ikhtiyaari)",
     "kpiWaiting": "Wareegyo sugaya ansixin",
@@ -3598,7 +3598,7 @@
     "parcelOwed": "Hadda lagu leeyahay: {amount}",
     "noInvoicesParcel": "Weli biil dhulkan uma jiro.",
     "invoiceHeading": "Biil",
-    "printTagline": "Diiwaanka dhulka iyo canshuurta hantida · Muqdisho",
+    "printTagline": "Diiwaanka dhulka iyo biilasha canshuurta · Muqdisho",
     "billedTo": "Loo biilay",
     "description": "Faahfaahin",
     "paidOrCredited": "La bixiyay / la dhimay",

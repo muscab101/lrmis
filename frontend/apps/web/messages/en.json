@@ -3,7 +3,7 @@
     "appName": "LRMIS — Land Registration & Management Information System",
     "appShortName": "LRMIS",
     "orgName": "Banadir Regional Administration",
-    "appTagline": "Land registration, property tax and maps for Mogadishu.",
+    "appTagline": "Land registration, tax bills and maps for Mogadishu.",
     "save": "Save",
     "saved": "Saved",
     "saveChanges": "Save changes",
@@ -637,7 +637,7 @@
     "mfaStep2": "Enter the 6-digit code the app shows.",
     "mfaEnable": "Turn on 2FA",
     "panelTitle": "Every plot in Banadir, on one register.",
-    "panelBody": "Registration, property tax and maps for the people of Mogadishu.",
+    "panelBody": "Registration, tax bills and maps for the people of Mogadishu.",
     "secureNote": "Protected with two-factor sign-in",
     "panelCta": "See land on public notice",
     "panelCredit": "3D model: Overture Maps (ODbL), Meta & WRI canopy heights, OpenGeoHub terrain (CC BY 4.0) via topoexport.",
@@ -672,7 +672,7 @@
         "body": "Apply online or at the district office. A surveyor draws your plot and you get a Parcel Unique Number (PUN)."
       },
       "pay": {
-        "title": "Pay property tax",
+        "title": "Pay your tax bill",
         "body": "See your bill and pay by EVC Plus, Zaad, Sahal, eDahab, bank or cash, with a receipt every time."
       },
       "verify": {
@@ -3366,7 +3366,7 @@
     },
     "momentsHint": {
       "registration": "Added once, together with the land's first tax bill.",
-      "yearly": "Added once a year, together with the yearly property tax.",
+      "yearly": "Added once a year, together with the yearly tax bill.",
       "transfer": "Added once for each transfer, together with the stamp duty.",
       "id_card": "Added once for each ID card printed, together with the card bill."
     },
@@ -3389,7 +3389,7 @@
     "year": "Year",
     "dueDate": "Due date",
     "feeType": "Fee",
-    "feeTypeHint": "Property tax uses each parcel's assessment for the year; other fees use their fixed amount.",
+    "feeTypeHint": "The tax bill uses each parcel's assessment for the year; other fees use their fixed amount.",
     "districts": "Districts",
     "noteOptional": "Note (optional)",
     "kpiWaiting": "Runs waiting for approval",
@@ -3598,7 +3598,7 @@
     "parcelOwed": "Owed now: {amount}",
     "noInvoicesParcel": "No invoices for this parcel yet.",
     "invoiceHeading": "Invoice",
-    "printTagline": "Land registry and property tax · Mogadishu",
+    "printTagline": "Land registry and tax bills · Mogadishu",
     "billedTo": "Billed to",
     "description": "Description",
     "paidOrCredited": "Paid / credited",
@@ -5738,7 +5738,7 @@
         "property_number": "Their land number(s) in this message's areas",
         "district_name": "Their district",
         "neighbourhood_name": "Their neighbourhood",
-        "tax_amount": "This year's property tax on their land",
+        "tax_amount": "This year's tax bill on their land",
         "outstanding_balance": "Everything they still owe",
         "payment_deadline": "The date their oldest unpaid bill is due"
       },

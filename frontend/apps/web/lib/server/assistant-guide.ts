@@ -6,9 +6,9 @@ import "server-only";
  */
 
 export const SYSTEM_OVERVIEW = `
-LRMIS (Land Registration & Management Information System) is the land register and property tax system of the
+LRMIS (Land Registration & Management Information System) is the land register and tax-bill system of the
 Banadir Regional Administration (Mogadishu). It records who owns which land, measures it, prices it, bills the yearly
-property tax and fees, collects the money at district cash desks and online, issues title certificates and property ID
+tax bill and fees, collects the money at district cash desks and online, issues title certificates and property ID
 cards, and handles transfers and demolitions. It works in Somali and English.
 
 Places: Region → District (20 districts, e.g. Hodan, Wadajir, Kaaraan) → Section → Sector → Neighbourhood. Every
