@@ -13,6 +13,7 @@ import { PAGE_SIZES } from "@/components/billing/page-sizes";
 import { InvoiceStatusBadge } from "@/components/billing/status";
 import { EntriesSelect } from "@/components/billing/table-controls";
 import { Link } from "@/i18n/navigation";
+import { listedFeeTypes } from "@/lib/fees";
 import { fullHouseNo } from "@/lib/house-no";
 import { requirePermission } from "@/lib/server/auth";
 import { billingCounts, INVOICE_LANDS, invoicePage, invoicePageFilters, type InvoiceFilter, type InvoicePageSort } from "@/lib/server/billing";
@@ -159,7 +160,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                 <span className="text-xs text-muted-foreground">{t("feeType")}</span>
                 <NativeSelect name="fee" defaultValue={f.fee ?? ""} className="h-9 w-auto">
                   <option value="">{t("table.allFees")}</option>
-                  {((fees.data ?? []) as { code: string; name_so: string; name_en: string; active: boolean }[]).map((x) => (
+                  {listedFeeTypes((fees.data ?? []) as { code: string; name_so: string; name_en: string; active: boolean }[]).map((x) => (
                     <option key={x.code} value={x.code}>
                       {nm(x)}
                       {x.active ? "" : ` (${t("off")})`}

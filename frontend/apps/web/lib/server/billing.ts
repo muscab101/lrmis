@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
 import { normalizePun } from "@/lib/pun";
+import { feeCodesFor } from "@/lib/fees";
 import type { ParcelStatus } from "./parcels";
 
 export type RunStatus = "draft" | "submitted" | "approved" | "generating" | "issued" | "cancelled";
@@ -111,15 +112,13 @@ export async function listInvoices(opts: {
   if (opts.from) req = req.gte("issue_date", opts.from);
   if (opts.to) req = req.lte("issue_date", opts.to);
   if (opts.feeCode) {
-    const { data: fee } = await supabase
+    // "Tax bill" finds both tax bill types (yearly and at registration).
+    const { data: fees } = await supabase
       .from("fee_types")
       .select("id")
-      .eq("code", opts.feeCode)
-      .maybeSingle();
-    req = req.eq(
-      "fee_type_id",
-      (fee as { id: string } | null)?.id ?? "00000000-0000-0000-0000-000000000000",
-    );
+      .in("code", feeCodesFor(opts.feeCode));
+    const ids = ((fees ?? []) as { id: string }[]).map((f) => f.id);
+    req = req.in("fee_type_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
   }
   const today = new Date().toISOString().slice(0, 10);
   if (opts.filter === "open") req = req.in("status", ["issued", "partially_paid"]);

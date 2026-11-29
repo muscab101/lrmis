@@ -9,6 +9,7 @@ import { BuildingTypesEditor } from "@/components/valuation/building-types-edito
 import { PriceCheck } from "@/components/valuation/price-check";
 import { RatesPanel } from "@/components/valuation/rates-panel";
 import { Link } from "@/i18n/navigation";
+import { listedFeeTypes } from "@/lib/fees";
 import { requirePermission } from "@/lib/server/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listBuildingTypes, listFeeTypes, listGrades, listOwnerTypes, listPricedNeighbourhoods, listTransferTypes, neighbourhoodPrices } from "@/lib/server/valuation";
@@ -64,7 +65,7 @@ export default async function ValuationPage({ params, searchParams }: { params: 
   } else if (tab === "building_types") {
     body = <BuildingTypesEditor items={await listBuildingTypes()} grades={await listGrades()} canEdit={viewer.can("valuation.update")} />;
   } else if (tab === "fees") {
-    body = <CatalogEditor kind="fees" items={await listFeeTypes()} canEdit={viewer.can("valuation.update")} />;
+    body = <CatalogEditor kind="fees" items={listedFeeTypes(await listFeeTypes())} canEdit={viewer.can("valuation.update")} />;
   } else if (tab === "owner_types") {
     body = <OwnerTypesEditor items={await listOwnerTypes()} canEdit={viewer.can("valuation.update")} />;
   } else if (tab === "transfer_types") {
