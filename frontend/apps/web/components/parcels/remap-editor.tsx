@@ -22,6 +22,7 @@ import { pinElement } from "@/components/map/geometry-preview";
 import type { PinState } from "@/components/map/style";
 import { useRouter } from "@/i18n/navigation";
 import { useValidationMessage } from "@/lib/client/errors";
+import { whenMapReady } from "@/components/map/when-ready";
 
 type Polygon = GeoJSON.Polygon;
 
@@ -260,8 +261,7 @@ export function RemapEditor({
         });
         resetCopy();
       };
-      if (map.loaded()) start();
-      else map.once("load", start);
+      whenMapReady(map, start);
     };
     init();
     return () => {

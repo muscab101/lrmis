@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type BuildingOutline, buildingAtAction } from "@/app/[locale]/(staff)/parcels/actions";
 import { addCornerLayers, CornerPointer, cornerFeatures } from "@/components/map/corner-pointer";
 import { DhulkaMap, type DhulkaMapHandle } from "@/components/map/dhulka-map";
+import { whenMapReady } from "@/components/map/when-ready";
 
 export interface Pin {
   lon: number;
@@ -154,8 +155,7 @@ export function PinPicker({ value, onChange, disabled = false, outline, outlineB
       const pts = shape ? (shape.coordinates[0]!.slice(0, -1) as Pt[]) : [];
       (m.getSource(SHAPE_SRC) as GeoJSONSource | undefined)?.setData(cornerFeatures(pts, null, true));
     };
-    if (m.isStyleLoaded()) paint();
-    else m.once("load", paint);
+    whenMapReady(m, paint);
     // Redraw only when the shape or its kind changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, shapeKey, onRoof]);

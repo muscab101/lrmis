@@ -23,6 +23,7 @@ import { DhulkaMap, type DhulkaMapHandle } from "@/components/map/dhulka-map";
 import { useRouter } from "@/i18n/navigation";
 import { useValidationMessage } from "@/lib/client/errors";
 import { splitPolygon } from "@/lib/split-polygon";
+import { whenMapReady } from "@/components/map/when-ready";
 
 type Polygon = GeoJSON.Polygon;
 
@@ -223,8 +224,7 @@ export function SubdivideEditor({
           d.setMode("select");
         });
       };
-      if (map.loaded()) start();
-      else map.once("load", start);
+      whenMapReady(map, start);
     };
     init();
     return () => {

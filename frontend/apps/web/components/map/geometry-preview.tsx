@@ -5,6 +5,7 @@ import maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { DhulkaMap, type DhulkaMapHandle } from "./dhulka-map";
 import { PIN_COLOURS, type PinState } from "./style";
+import { whenMapReady } from "./when-ready";
 
 /** A map pin (like the house pins on the main map) in the colour of its state, as an element for a MapLibre marker. */
 export function pinElement(state: PinState = "paid") {
@@ -39,7 +40,9 @@ export function GeometryPreview({ geometry, className = "h-56", pin = false, pin
         ref.current?.fitBounds(box, 19);
       }
     };
-    // The map is created in a child effect; wait for it, then for its style.
+    // The map is created in a child effect; wait for it. A pin is a marker on top of the map, so it goes on at once
+    // (waiting for "fully loaded" left it off until a refresh); an outline needs the map's layers, so it waits.
+    let stopWaiting: (() => void) | null = null;
     const wait = () => {
       if (cancelled) return;
       const map = ref.current?.getMap();
@@ -47,13 +50,14 @@ export function GeometryPreview({ geometry, className = "h-56", pin = false, pin
         timer = setTimeout(wait, 100);
         return;
       }
-      if (map.isStyleLoaded() && map.getSource("highlight")) show();
-      else map.once("load", () => !cancelled && show());
+      if (pin) show();
+      else stopWaiting = whenMapReady(map, () => !cancelled && show());
     };
     wait();
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      stopWaiting?.();
       marker?.remove();
     };
   }, [geometry, pin, pinState]);

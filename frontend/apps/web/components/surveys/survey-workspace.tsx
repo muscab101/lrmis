@@ -33,6 +33,7 @@ import { pinElement } from "@/components/map/geometry-preview";
 import { useRouter } from "@/i18n/navigation";
 import { useValidationMessage } from "@/lib/client/errors";
 import type { SurveyDetail } from "@/lib/server/surveys";
+import { whenMapReady } from "@/components/map/when-ready";
 
 type Polygon = GeoJSON.Polygon;
 type Method = "drawn" | "gps_walk" | "imported";
@@ -201,8 +202,7 @@ export function SurveyWorkspace({ survey, outline, canEdit, canReview, canCorner
           if (id !== undefined) d.selectFeature(id);
         });
       };
-      if (map.loaded()) start();
-      else map.once("load", start);
+      whenMapReady(map, start);
     };
     init();
     return () => {
@@ -261,8 +261,7 @@ export function SurveyWorkspace({ survey, outline, canEdit, canReview, canCorner
         timer = setTimeout(wait, 100);
         return;
       }
-      if (map.isStyleLoaded() && map.getSource("highlight")) frame();
-      else map.once("load", frame);
+      whenMapReady(map, frame);
     };
     wait();
     return () => {

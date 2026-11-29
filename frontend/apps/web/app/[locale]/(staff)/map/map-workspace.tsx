@@ -17,6 +17,7 @@ import { parcelSummaryAction } from "../parcels/actions";
 import { fullHouseNo } from "@/lib/house-no";
 import { HouseCallout } from "./house-callout";
 import { type EditTarget, formatArea, formatLength, MapTools, measureShape } from "./map-tools";
+import { whenMapReady } from "@/components/map/when-ready";
 
 // v2: new defaults (satellite, districts and parcels only) apply once to everyone, then each choice is remembered.
 const PREFS_KEY = "dhulka.map.prefs.v2";
@@ -73,8 +74,7 @@ export function MapWorkspace({
     const apply = () => {
       for (const id of ["parcels-fill", "parcels-line", "parcels-label", "parcel-pins"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", showParcels ? "visible" : "none");
     };
-    if (m.isStyleLoaded()) apply();
-    else m.once("load", apply);
+    whenMapReady(m, apply);
   }, [showParcels]);
 
   useEffect(() => {
@@ -85,8 +85,7 @@ export function MapWorkspace({
     const apply = () => {
       for (const id of ["parcels-fill", "parcels-line", "parcels-label", "parcel-pins"]) if (m.getLayer(id)) m.setFilter(id, filter as FilterSpecification | null);
     };
-    if (m.isStyleLoaded()) apply();
-    else m.once("load", apply);
+    whenMapReady(m, apply);
   }, [buildingFilter]);
 
   // Per-viewer convenience: remember base map + layers in this browser.

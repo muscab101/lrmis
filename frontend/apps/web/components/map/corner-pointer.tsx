@@ -7,6 +7,7 @@ import { Plus, Undo2, X } from "lucide-react";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { whenMapReady } from "./when-ready";
 
 type Pt = [number, number];
 const SRC = "corner-draft";
@@ -155,8 +156,7 @@ export function CornerPointer({
         if (tries < 100) timer = setTimeout(() => wait(tries + 1), 100);
         return;
       }
-      if (map.isStyleLoaded()) ready();
-      else map.once("load", ready);
+      whenMapReady(map, ready);
     };
     wait(0);
     return () => {
