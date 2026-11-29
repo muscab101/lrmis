@@ -2,10 +2,27 @@
 
 import maplibregl, { type Map as MlMap, type MapGeoJSONFeature } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { createGoogleBase, GOOGLE_MAPS_KEY, type GoogleMapLike, googleRefused, onGoogleRefused } from "./google-base";
-import { BOUNDARY_LAYERS, buildStyle, DEFAULT_VIEW, DEMOLISHED_COLOUR, LAYER_IDS, PIN_OWING, PIN_PAID, PIN_PARTIAL, type BaseMap, type BoundaryLayer } from "./style";
+import {
+  createGoogleBase,
+  GOOGLE_MAPS_KEY,
+  type GoogleMapLike,
+  googleRefused,
+  onGoogleRefused,
+} from "./google-base";
+import {
+  BOUNDARY_LAYERS,
+  buildStyle,
+  DEFAULT_VIEW,
+  DEMOLISHED_COLOUR,
+  LAYER_IDS,
+  PIN_OWING,
+  PIN_PAID,
+  PIN_PARTIAL,
+  type BaseMap,
+  type BoundaryLayer,
+} from "./style";
 
 export interface MapView {
   center: [number, number];
@@ -28,7 +45,10 @@ interface Props {
   base?: BaseMap;
   visible?: Partial<Record<BoundaryLayer, boolean>>;
   /** Called with the top feature under the click (neighbourhood, facility …) or null. */
-  onFeatureClick?: (feature: MapGeoJSONFeature | null, lngLat: { lng: number; lat: number }) => void;
+  onFeatureClick?: (
+    feature: MapGeoJSONFeature | null,
+    lngLat: { lng: number; lat: number },
+  ) => void;
   onViewChange?: (view: MapView) => void;
   interactive?: boolean;
   /** Staff maps also show parcels (tiles honour the user's districts). */
@@ -67,7 +87,18 @@ function housePin(colour: string): { width: number; height: number; data: Uint8A
 
 /** MapLibre map with Dhulka base maps and PostGIS boundary tiles. */
 export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
-  { className, initialView, initialBounds, base = "streets", visible, onFeatureClick, onViewChange, interactive = true, parcels = false, pinsOnly = false },
+  {
+    className,
+    initialView,
+    initialBounds,
+    base = "streets",
+    visible,
+    onFeatureClick,
+    onViewChange,
+    interactive = true,
+    parcels = false,
+    pinsOnly = false,
+  },
   ref,
 ) {
   const locale = useLocale() as "so" | "en";
@@ -77,6 +108,8 @@ export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
   const googleEl = useRef<HTMLDivElement>(null);
   const googleMap = useRef<GoogleMapLike | null>(null);
   const [googleOn, setGoogleOn] = useState(false);
+  const [noGl, setNoGl] = useState(false);
+  const tMap = useTranslations("map");
   // Satellite comes from Google when the site has a Google key (and Google accepts it).
   const showGoogle = googleOn && base === "satellite";
   const callbacks = useRef({ onFeatureClick, onViewChange });
@@ -99,7 +132,11 @@ export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
         m.setPaintProperty("highlight-line", "line-color", colour ?? "#4189dd");
       }
       const src = m?.getSource("highlight") as maplibregl.GeoJSONSource | undefined;
-      src?.setData(geometry ? { type: "Feature", properties: {}, geometry } : { type: "FeatureCollection", features: [] });
+      src?.setData(
+        geometry
+          ? { type: "Feature", properties: {}, geometry }
+          : { type: "FeatureCollection", features: [] },
+      );
     },
     getMap: () => map.current,
   }));
@@ -107,23 +144,35 @@ export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
   // Create once.
   useEffect(() => {
     if (!container.current) return;
-    const m = new maplibregl.Map({
-      container: container.current,
-      style: buildStyle(window.location.origin, locale, { parcels, pinsOnly }),
-      center: initialView?.center ?? DEFAULT_VIEW.center,
-      zoom: initialView?.zoom ?? DEFAULT_VIEW.zoom,
-      interactive,
-      attributionControl: { compact: true },
-      maxBounds: [
-        [38, -4],
-        [54, 14],
-      ],
-    });
+    // No WebGL (graphics acceleration off or blocked): show a notice instead of taking the whole page down.
+    let m: MlMap;
+    try {
+      const probe = document.createElement("canvas");
+      if (!(probe.getContext("webgl2") ?? probe.getContext("webgl"))) throw new Error("no webgl");
+      m = new maplibregl.Map({
+        container: container.current,
+        style: buildStyle(window.location.origin, locale, { parcels, pinsOnly }),
+        center: initialView?.center ?? DEFAULT_VIEW.center,
+        zoom: initialView?.zoom ?? DEFAULT_VIEW.zoom,
+        interactive,
+        attributionControl: { compact: true },
+        maxBounds: [
+          [38, -4],
+          [54, 14],
+        ],
+      });
+    } catch {
+      setNoGl(true);
+      return;
+    }
     map.current = m;
     if (interactive) {
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
       m.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
-      m.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "bottom-right");
+      m.addControl(
+        new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
+        "bottom-right",
+      );
     }
 
     m.on("load", () => {
@@ -161,17 +210,31 @@ export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
     m.on("mousemove", "neighbourhoods-fill", (e) => {
       m.getCanvas().style.cursor = "pointer";
       const f = e.features?.[0];
-      if (hovered !== undefined) m.setFeatureState({ source: "neighbourhoods", sourceLayer: "neighbourhoods", id: hovered }, { hover: false });
+      if (hovered !== undefined)
+        m.setFeatureState(
+          { source: "neighbourhoods", sourceLayer: "neighbourhoods", id: hovered },
+          { hover: false },
+        );
       hovered = f?.id;
-      if (hovered !== undefined) m.setFeatureState({ source: "neighbourhoods", sourceLayer: "neighbourhoods", id: hovered }, { hover: true });
+      if (hovered !== undefined)
+        m.setFeatureState(
+          { source: "neighbourhoods", sourceLayer: "neighbourhoods", id: hovered },
+          { hover: true },
+        );
     });
     m.on("mouseleave", "neighbourhoods-fill", () => {
       m.getCanvas().style.cursor = "";
-      if (hovered !== undefined) m.setFeatureState({ source: "neighbourhoods", sourceLayer: "neighbourhoods", id: hovered }, { hover: false });
+      if (hovered !== undefined)
+        m.setFeatureState(
+          { source: "neighbourhoods", sourceLayer: "neighbourhoods", id: hovered },
+          { hover: false },
+        );
       hovered = undefined;
     });
     m.on("click", (e) => {
-      const layers = CLICKABLE.filter((l) => m.getLayer(l) && m.getLayoutProperty(l, "visibility") !== "none");
+      const layers = CLICKABLE.filter(
+        (l) => m.getLayer(l) && m.getLayoutProperty(l, "visibility") !== "none",
+      );
       const feature = m.queryRenderedFeatures(e.point, { layers })[0] ?? null;
       callbacks.current.onFeatureClick?.(feature, e.lngLat);
     });
@@ -230,16 +293,20 @@ export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
     if (!m) return;
     const apply = () => {
       m.setLayoutProperty("base-streets", "visibility", base === "streets" ? "visible" : "none");
-      m.setLayoutProperty("base-satellite", "visibility", base === "satellite" && !showGoogle ? "visible" : "none");
+      m.setLayoutProperty(
+        "base-satellite",
+        "visibility",
+        base === "satellite" && !showGoogle ? "visible" : "none",
+      );
       for (const layer of BOUNDARY_LAYERS) {
         const on = visible?.[layer] ?? true;
-        for (const id of LAYER_IDS[layer]) m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+        for (const id of LAYER_IDS[layer])
+          m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
       }
     };
     if (loaded.current) apply();
     else m.once("load", apply);
   }, [base, visible, showGoogle]);
-
 
   // MapLibre's CSS sets `.maplibregl-map { position: relative }`, so it gets its own inner
   // element; the wrapper keeps whatever positioning the caller gives it.
@@ -247,8 +314,23 @@ export const DhulkaMap = forwardRef<DhulkaMapHandle, Props>(function DhulkaMap(
     <div className={className}>
       <div className="relative h-full w-full">
         {/* Google's pictures under our map; Google's own logo and terms stay visible bottom left. */}
-        <div ref={googleEl} aria-hidden className={`pointer-events-none absolute inset-0 ${showGoogle ? "" : "invisible"}`} />
-        <div ref={container} className={`h-full w-full ${showGoogle ? "[&_.maplibregl-ctrl-bottom-left]:bottom-6" : ""}`} />
+        <div
+          ref={googleEl}
+          aria-hidden
+          className={`pointer-events-none absolute inset-0 ${showGoogle ? "" : "invisible"}`}
+        />
+        <div
+          ref={container}
+          className={`h-full w-full ${showGoogle ? "[&_.maplibregl-ctrl-bottom-left]:bottom-6" : ""}`}
+        />
+        {noGl && (
+          <div
+            role="note"
+            className="bg-muted text-muted-foreground absolute inset-0 flex items-center justify-center p-4 text-center text-sm"
+          >
+            {tMap("noWebgl")}
+          </div>
+        )}
       </div>
     </div>
   );

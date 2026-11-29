@@ -1738,6 +1738,7 @@
     "tone_rejected": "Overdue"
   },
   "map": {
+    "noWebgl": "The map can't be shown: this browser has graphics acceleration turned off. Turn it on in the browser settings, or restart the browser.",
     "buildingFilter": "Show",
     "buildingAll": "All land",
     "buildingActive": "Standing houses",

@@ -1738,6 +1738,7 @@
     "tone_rejected": "Dib u dhacay"
   },
   "map": {
+    "noWebgl": "Khariidadda lama muujin karo: browser-kan wuxuu damiyay graphics acceleration. Ka shid settings-ka browser-ka, ama dib u bilow browser-ka.",
     "buildingFilter": "Muuji",
     "buildingAll": "Dhulka oo dhan",
     "buildingActive": "Guryaha taagan",
