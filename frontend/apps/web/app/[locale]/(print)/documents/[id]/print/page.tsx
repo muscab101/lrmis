@@ -5,7 +5,7 @@ import { CertificateLocked } from "@/components/documents/certificate-locked";
 import { IdCardSheet } from "@/components/documents/id-card-sheet";
 import { OpenInApp } from "@/components/documents/open-in-app";
 import { ScreenshotShield } from "@/components/documents/screenshot-shield";
-import { certificateHidden, inDesktopApp } from "@/lib/server/desktop";
+import { certificateHidden, inDesktopApp, screenshotBlockOn } from "@/lib/server/desktop";
 import { PrintControls } from "@/components/documents/print-controls";
 import { requirePermission } from "@/lib/server/auth";
 import { awaitingCardPayment, cardPrintPayments, getDocument } from "@/lib/server/certificates";
@@ -26,6 +26,8 @@ export default async function DocumentPrintPage({ params }: { params: Promise<{ 
   if (!d) notFound();
   // Shown only inside the protected desktop app (when that is switched on).
   const inApp = await inDesktopApp();
+  // The screenshot block can be switched off in Settings (security.screenshot_block).
+  const shieldOff = inApp || !(await screenshotBlockOn());
   if (await certificateHidden())
     return (
       <div className="min-h-dvh bg-neutral-100 px-4 py-16">
@@ -42,7 +44,7 @@ export default async function DocumentPrintPage({ params }: { params: Promise<{ 
     <div className="min-h-dvh bg-neutral-100 py-8 print:bg-white print:py-0">
       <style>{d.type === "certificate" ? "@page { size: A4; margin: 0 }" : "@page { size: 85.6mm 54mm; margin: 0 }"}</style>
       <PrintControls id={d.id} printed={d.print_count > 0} status={d.status} canPrint={canPrint} printers={printers} payment={awaitingCardPayment(pay) ? { invoiceNumber: pay!.invoiceNumber } : null}>
-        <ScreenshotShield off={inApp}>
+        <ScreenshotShield off={shieldOff}>
           <div className="shadow-sm print:shadow-none">{d.type === "certificate" ? (viewer.can("certificates.design") ? <CertificateSheet doc={d} verifyUrl={verifyUrl} servedBy={viewer.profile.full_name} /> : <CertificateLocked serial={d.serial} />) : <IdCardSheet doc={d} verifyUrl={verifyUrl} servedBy={viewer.profile.full_name} />}</div>
         </ScreenshotShield>
       </PrintControls>

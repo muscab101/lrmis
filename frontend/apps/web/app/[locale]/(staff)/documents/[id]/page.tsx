@@ -8,7 +8,7 @@ import { DocumentActions } from "@/components/documents/document-actions";
 import { IdCardSheet } from "@/components/documents/id-card-sheet";
 import { OpenInApp } from "@/components/documents/open-in-app";
 import { ScreenshotShield } from "@/components/documents/screenshot-shield";
-import { certificateHidden, inDesktopApp } from "@/lib/server/desktop";
+import { certificateHidden, inDesktopApp, screenshotBlockOn } from "@/lib/server/desktop";
 import { PartyPhoto } from "@/components/owners/party-photo";
 import { partyPhotoUrl } from "@/lib/server/party-photo";
 import { Link } from "@/i18n/navigation";
@@ -45,6 +45,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ local
   // Shown only inside the protected desktop app (when that is switched on).
   const hidden = await certificateHidden();
   const inApp = await inDesktopApp();
+  // The screenshot block can be switched off in Settings (security.screenshot_block).
+  const shieldOff = inApp || !(await screenshotBlockOn());
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
@@ -86,7 +88,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ local
         {hidden ? (
           <OpenInApp serial={d.serial} />
         ) : (
-        <ScreenshotShield off={inApp}>
+        <ScreenshotShield off={shieldOff}>
         <div className="relative mx-auto w-fit">
           {d.type === "certificate" ? (
             viewer.can("certificates.design") ? <CertificateSheet doc={d} verifyUrl={verifyUrl} servedBy={viewer.profile.full_name} /> : <CertificateLocked serial={d.serial} />

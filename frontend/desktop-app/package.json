@@ -1,7 +1,7 @@
 {
   "name": "lrmis-desktop",
   "productName": "LRMIS",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "LRMIS for staff computers: the whole window is protected, so screenshots and screen sharing of it come out black.",
   "main": "main.js",

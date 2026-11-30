@@ -4,6 +4,7 @@ import { Button } from "@dhulka/ui/button";
 import { ChevronLeft, ChevronRight, EyeOff, FileText, Loader2, Music2, Pause, Play, ShieldAlert, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { screenshotBlockNow, useScreenshotBlock } from "@/components/documents/use-screenshot-block";
 import { fileKind } from "@/lib/transfer-files";
 
 export interface Attachment {
@@ -24,7 +25,10 @@ export function formatBytes(n: number) {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "–:––");
-const stop = (e: React.SyntheticEvent) => e.preventDefault();
+// Right-click, copy and drag are blocked only while the screenshot block is on (Settings: security.screenshot_block).
+const stop = (e: React.SyntheticEvent) => {
+  if (screenshotBlockNow()) e.preventDefault();
+};
 
 // ---- PDF (pdf.js, loaded only when a PDF is shown) ----
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
@@ -94,7 +98,13 @@ function PdfCanvas({ url, page, width, onPages }: { url: string; page: number; w
 function Protected({ watermark, children, className = "" }: { watermark: string; children: React.ReactNode; className?: string }) {
   const t = useTranslations("legal.files");
   const [hidden, setHidden] = useState(false);
+  // The blur can be switched off in Settings (security.screenshot_block); the name across the file stays.
+  const block = useScreenshotBlock();
   useEffect(() => {
+    if (!block) {
+      setHidden(false);
+      return;
+    }
     const hide = () => setHidden(true);
     const vis = () => setHidden(document.visibilityState !== "visible");
     const key = (e: KeyboardEvent) => {
@@ -114,14 +124,14 @@ function Protected({ watermark, children, className = "" }: { watermark: string;
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
     };
-  }, []);
+  }, [block]);
   return (
     <div
       onContextMenu={stop}
       onDragStart={stop}
       onCopy={stop}
-      className={`relative select-none print:hidden ${className}`}
-      style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
+      className={`relative ${block ? "select-none print:hidden" : ""} ${className}`}
+      style={block ? { WebkitUserSelect: "none", WebkitTouchCallout: "none" } : undefined}
     >
       <div className={hidden ? "pointer-events-none blur-2xl" : ""}>{children}</div>
       {/* Who is looking, and when, across the whole preview. */}
