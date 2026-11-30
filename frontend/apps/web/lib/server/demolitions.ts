@@ -1,7 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
-import { openBalances } from "./open-balances";
 
 export type DemolitionStatus = "pending" | "approved" | "rejected" | "restored";
 
@@ -124,9 +123,14 @@ export async function listDemolitions(f: DemolitionFilters, limit = 300) {
     const top = new Map(
       ((kids ?? []) as { id: string; parent_id: string }[]).map((k) => [k.id, k.parent_id]),
     );
-    for (const [id, balance] of await openBalances(supabase, [...ids, ...top.keys()])) {
-      const land = top.get(id) ?? id;
-      owed.set(land, (owed.get(land) ?? 0) + balance);
+    const { data: bills } = await supabase
+      .from("invoices")
+      .select("parcel_id, balance")
+      .in("parcel_id", [...ids, ...top.keys()])
+      .in("status", ["issued", "partially_paid"]);
+    for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) {
+      const land = top.get(b.parcel_id) ?? b.parcel_id;
+      owed.set(land, (owed.get(land) ?? 0) + Number(b.balance));
     }
   }
   // Land registered again and then demolished again: its current demolition (the one to register from).

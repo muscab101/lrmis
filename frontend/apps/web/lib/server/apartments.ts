@@ -1,7 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
-import { openBalances } from "./open-balances";
 
 type Named = { code?: string; name_so: string; name_en: string } | null;
 
@@ -24,6 +23,7 @@ export interface ApartmentRow {
 }
 
 const PARTIAL = ["draft", "surveyed", "verified"];
+const OPEN_BILL = ["issued", "partially_paid"];
 
 /** Apartment buildings (flats) or compounds in the person's districts, with their units and what they still owe. */
 export async function listApartments(opts: { layout: "flats" | "compound"; q: string; owing: boolean }) {
@@ -45,7 +45,11 @@ export async function listApartments(opts: { layout: "flats" | "compound"; q: st
     : { data: [] };
   const unitRows = (units ?? []) as { id: string; parent_id: string; status: string }[];
   const billed = [...ids, ...unitRows.map((u) => u.id)];
-  const owedBy = await openBalances(supabase, billed);
+  const { data: bills } = billed.length
+    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", billed).in("status", OPEN_BILL)
+    : { data: [] };
+  const owedBy = new Map<string, number>();
+  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owedBy.set(b.parcel_id, (owedBy.get(b.parcel_id) ?? 0) + Number(b.balance));
   const rows: ApartmentRow[] = buildings.map((b) => {
     const mine = unitRows.filter((u) => u.parent_id === b.id);
     return {
@@ -83,7 +87,11 @@ export async function apartmentUnits(buildingId: string) {
     .order("unit_floor", { ascending: false, nullsFirst: false })
     .order("unit_no");
   const rows = (data ?? []) as unknown as (Omit<ApartmentUnit, "owners" | "owed"> & { parcel_owners: { valid_to: string | null; party: { full_name: string } | null }[] })[];
-  const owed = await openBalances(supabase, rows.map((r) => r.id));
+  const { data: bills } = rows.length
+    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", rows.map((r) => r.id)).in("status", OPEN_BILL)
+    : { data: [] };
+  const owed = new Map<string, number>();
+  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owed.set(b.parcel_id, (owed.get(b.parcel_id) ?? 0) + Number(b.balance));
   return rows.map(({ parcel_owners, ...u }): ApartmentUnit => ({
     ...u,
     owners: parcel_owners.filter((o) => !o.valid_to && o.party).map((o) => o.party!.full_name),
@@ -122,7 +130,11 @@ export async function listManagers(lang: string, q: string) {
     manager_phone: string | null;
     neighbourhood: { code: string; name_so: string; name_en: string } | null;
   }[];
-  const owed = await openBalances(supabase, rows.map((r) => r.id));
+  const { data: bills } = rows.length
+    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", rows.map((r) => r.id)).in("status", OPEN_BILL)
+    : { data: [] };
+  const owed = new Map<string, number>();
+  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owed.set(b.parcel_id, (owed.get(b.parcel_id) ?? 0) + Number(b.balance));
   const place = (n: (typeof rows)[number]["neighbourhood"]) => (n ? (lang === "so" ? n.name_so : n.name_en) : null);
   const term = q.trim().toLowerCase();
   const byManager = new Map<string, ManagerRow>();
@@ -181,22 +193,52 @@ export interface SingleBuildingRow {
   owed: number;
 }
 
-/**
- * Apartments and storey buildings owned whole by one owner (no flats): with their storeys, owner and what they owe.
- * One database read does the filter, count, page and amounts (0315): "Still owing" used to send 2,000+ ids in one URL,
- * which the API refused.
- */
+/** Apartments and storey buildings owned whole by one owner (no flats): with their storeys, owner and what they owe. */
 export async function listSingleBuildings(opts: { q: string; owing: boolean; type?: "apartment" | "storey"; page: number; size: number }) {
   const supabase = await createClient();
-  const out = unwrap(
-    await supabase.rpc("single_buildings", {
-      p_q: opts.q.trim(),
-      p_owing: opts.owing,
-      p_type: opts.type ?? "",
-      p_offset: (opts.page - 1) * opts.size,
-      p_limit: opts.size,
-    }),
-    "buildings",
-  ) as { total: number; rows: SingleBuildingRow[] };
-  return { total: Number(out.total), rows: out.rows.map((r) => ({ ...r, owed: Number(r.owed) })) };
+  let req = supabase
+    .from("parcels")
+    .select(
+      "id, pun, house_no, property_type, upper_storeys, status, neighbourhood:neighbourhoods(code, name_so, name_en), district:districts(name_so, name_en), owners:parcel_owners(valid_to, party:parties(full_name))",
+      { count: "exact" },
+    )
+    .is("deleted_at", null)
+    .eq("layout", "house")
+    .is("parent_id", null)
+    .in("property_type", opts.type ? [opts.type] : ["apartment", "storey"]);
+  const q = opts.q.replace(/[%,()]/g, " ").trim();
+  if (q) req = req.or(`pun.ilike.%${q}%,house_no.ilike.%${q}%`);
+  if (opts.owing) {
+    // Only those with an open bill: find them first.
+    const { data: open } = await supabase
+      .from("invoices")
+      .select("parcel_id, parcel:parcels!inner(property_type, layout, parent_id)")
+      .in("status", OPEN_BILL)
+      .gt("balance", 0)
+      .in("parcel.property_type", opts.type ? [opts.type] : ["apartment", "storey"])
+      .eq("parcel.layout", "house")
+      .limit(5000);
+    const ids = [...new Set(((open ?? []) as { parcel_id: string }[]).map((r) => r.parcel_id))];
+    req = req.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  }
+  const res = await req
+    .order("upper_storeys", { ascending: false })
+    .order("pun")
+    .range((opts.page - 1) * opts.size, opts.page * opts.size - 1);
+  type Raw = Omit<SingleBuildingRow, "owners" | "owed"> & { owners: { valid_to: string | null; party: { full_name: string } | null }[] };
+  const rows = (unwrap(res, "buildings") ?? []) as unknown as Raw[];
+  const ids = rows.map((r) => r.id);
+  const { data: bills } = ids.length
+    ? await supabase.from("invoices").select("parcel_id, balance").in("parcel_id", ids).in("status", OPEN_BILL)
+    : { data: [] };
+  const owedBy = new Map<string, number>();
+  for (const b of (bills ?? []) as { parcel_id: string; balance: number }[]) owedBy.set(b.parcel_id, (owedBy.get(b.parcel_id) ?? 0) + Number(b.balance));
+  return {
+    total: res.count ?? 0,
+    rows: rows.map(({ owners, ...r }) => ({
+      ...r,
+      owners: owners.filter((o) => !o.valid_to && o.party).map((o) => o.party!.full_name).join(", ") || "—",
+      owed: owedBy.get(r.id) ?? 0,
+    })),
+  };
 }
