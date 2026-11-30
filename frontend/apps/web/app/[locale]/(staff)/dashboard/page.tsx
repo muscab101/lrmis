@@ -12,6 +12,7 @@ import { LiveRefresh } from "@/components/dashboard/live-refresh";
 import { DeltaPill, StatCard, change } from "@/components/dashboard/stat-card";
 import { TrendChart } from "@/components/dashboard/trend-chart";
 import { Link } from "@/i18n/navigation";
+import { TAX_BILL_ALSO, TAX_BILL_CODE } from "@/lib/fees";
 import { requireStaff } from "@/lib/server/auth";
 import { dashboardKpis, dashboardPeriod } from "@/lib/server/reports";
 import type { ApplicationStatus } from "@dhulka/core/schemas";
@@ -70,8 +71,19 @@ export default async function DashboardPage({ params, searchParams }: { params: 
   const busiest = period.weekday && Math.max(...period.weekday) > 0 ? weekdayLabels[period.weekday.indexOf(Math.max(...period.weekday))] : null;
   const billed = period.billed;
   const rate = billed && Number(billed.cur) > 0 ? Math.round((1000 * Number(billed.paid_cur)) / Number(billed.cur)) / 10 : null;
-  const feeTotal = (period.by_fee ?? []).reduce((s, f) => s + Number(f.amount), 0);
-  const fees = (period.by_fee ?? []).slice(0, 3).map((f, i) => ({
+  // The two tax bill types (yearly and at registration) are one "Tax bill" here, their amounts added together.
+  const byFee = [
+    ...(period.by_fee ?? [])
+      .reduce((m, f) => {
+        const code = f.code === TAX_BILL_ALSO ? TAX_BILL_CODE : f.code;
+        const had = m.get(code);
+        m.set(code, had ? { ...had, amount: Number(had.amount) + Number(f.amount) } : { ...f, code, amount: Number(f.amount) });
+        return m;
+      }, new Map<string, NonNullable<typeof period.by_fee>[number]>())
+      .values(),
+  ].sort((x, y) => Number(y.amount) - Number(x.amount));
+  const feeTotal = byFee.reduce((s, f) => s + Number(f.amount), 0);
+  const fees = byFee.slice(0, 3).map((f, i) => ({
     label: locale === "so" ? f.name_so : f.name_en,
     value: usd(f.amount, true),
     share: feeTotal ? (100 * Number(f.amount)) / feeTotal : 0,
