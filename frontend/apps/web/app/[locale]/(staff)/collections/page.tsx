@@ -110,7 +110,7 @@ export default async function CollectionsPage({
     );
   } else if (tab === "pos") {
     // Point of sale: choose one, see every cashier, open a cashier's info (money by way of paying, every owner who paid).
-    body = <PointOfSaleTab sp={sp} from={from} to={to} me={viewer.user.id} canApprove={viewer.can("reconciliation.update")} superAdmin={viewer.isSuperAdmin} />;
+    body = <PointOfSaleTab sp={sp} from={from} to={to} me={viewer.user.id} canApprove={viewer.can("reconciliation.verify")} superAdmin={viewer.isSuperAdmin} />;
   } else if (tab === "channels") {
     body = (
       <>

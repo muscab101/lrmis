@@ -26,7 +26,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ locale
   const format = await getFormatter();
   const [p, x, ver, corrections] = await Promise.all([getPayment(id), paymentExtras(id), paymentVerification(id), listCorrections({ status: "any", paymentId: id })]);
   if (!p || !x || !ver) notFound();
-  const canVerify = viewer.can("reconciliation.update") && x.created_by !== viewer.user.id && p.status !== "reversed";
+  const canVerify = viewer.can("reconciliation.verify") && x.created_by !== viewer.user.id && p.status !== "reversed";
   const canCorrect = p.status !== "reversed" && ((x.created_by === viewer.user.id && viewer.can("payments.create")) || viewer.can("reconciliation.update"));
   const tc = await getTranslations("collections");
   // Against what the payer owed when they paid: an overpayment leaves credit, an underpayment leaves a balance.

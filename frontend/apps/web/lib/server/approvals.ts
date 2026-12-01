@@ -57,6 +57,7 @@ export const APPROVAL_PERMISSIONS = [
   "payments.approve",
   "reconciliation.approve",
   "reconciliation.update",
+  "reconciliation.verify",
   "accounting.approve",
 ] as const;
 

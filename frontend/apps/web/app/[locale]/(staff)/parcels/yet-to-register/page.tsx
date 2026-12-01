@@ -60,7 +60,7 @@ export default async function YetToRegisterPage({
   const allowed = new Set((mine as string[] | null) ?? []);
   const districts = all.filter((d) => allowed.has(d.id));
   const district = districts.some((d) => d.id === sp.district) ? sp.district! : "";
-  const canAssign = viewer.can("surveys.approve");
+  const canAssign = viewer.can("surveys.assign");
   // The Zones tab shows survey zones (new land), or with job=remap the remapping given out and how it goes.
   const remapView = sp.job === "remap";
   const [status, zones, remapZones, places] = await Promise.all([

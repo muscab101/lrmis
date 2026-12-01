@@ -38,8 +38,28 @@ beforeAll(async () => {
 
 describe("catalog", () => {
   it("seeds 25 modules × 8 actions + 9 special permissions", async () => {
-    // 235, plus Staff activity, Login history and System health (0322).
-    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(238);
+    // 235, plus Staff activity, Login history and System health (0322), plus 6 extra powers (0323).
+    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(244);
+  });
+
+  it("each extra power goes to whoever had the power it came from, and its task asks for it (0323)", async () => {
+    const holders = (key: string) =>
+      db.query<{ key: string }>(`select r.key from public.role_permissions rp join public.roles r on r.id = rp.role_id where rp.permission_key = $1 and not r.grants_all order by 1`, [key]).then((x) => x.rows.map((r) => r.key));
+    for (const [extra, from] of [
+      ["valuation.rates", "valuation.update"], ["valuation.grades", "valuation.update"], ["valuation.fees", "valuation.update"],
+      ["surveys.assign", "surveys.approve"], ["messages.templates", "messages.update"], ["reconciliation.verify", "reconciliation.update"],
+    ]) {
+      expect(await holders(extra!)).toEqual(await holders(from!));
+    }
+    const src = (fn: string) => scalar<string>(db, `select prosrc from pg_proc where proname = $1`, [fn]);
+    expect(await src("valuation_set_rate")).toContain("'valuation.rates'");
+    expect(await src("building_type_save")).toContain("'valuation.grades'");
+    expect(await src("owner_type_save")).toContain("'valuation.fees'");
+    expect(await src("survey_zone_assign")).toContain("'surveys.assign'");
+    expect(await src("message_template_update")).toContain("'messages.templates'");
+    expect(await src("payment_verify")).toContain("'reconciliation.verify'");
+    // Building work on a land page stays with Valuation → update.
+    expect(await src("building_save")).toContain("'valuation.update'");
   });
 
   it("Staff activity, Login history and System health have their own powers, given to whoever had the borrowed one (0322)", async () => {

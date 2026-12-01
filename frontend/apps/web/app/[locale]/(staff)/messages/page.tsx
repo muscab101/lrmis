@@ -128,7 +128,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
     );
     if (section === "scheduled") scheduledCount = total;
   } else if (section === "templates") {
-    body = <TemplateList rows={await listTemplates()} canEdit={viewer.can("messages.update")} />;
+    body = <TemplateList rows={await listTemplates()} canEdit={viewer.can("messages.templates")} />;
   } else {
     const filter = (FILTERS as readonly string[]).includes(sp.f ?? "") ? (sp.f as MessageStatus | "any") : "any";
     const q = (sp.q ?? "").replace(/[^\d+]/g, "").slice(0, 16);

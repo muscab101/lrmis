@@ -1533,7 +1533,13 @@
       "parcels_demolitions": "Arag dhulka la dumiyay",
       "parcels_demolish": "Calaamadee la dumiyay",
       "parcels_demolish_approve": "Ansixi dumin",
-      "messages_broadcast": "Fariimo guud"
+      "messages_broadcast": "Fariimo guud",
+      "valuation_rates": "Qiimaha xaafadaha",
+      "valuation_grades": "Heerarka hantida iyo noocyada dhismaha",
+      "valuation_fees": "Khidmadaha, wareejinta iyo milkiilayaasha",
+      "surveys_assign": "U qaybi shaqada sahamiyaasha",
+      "messages_templates": "Wax ka beddel qaababka",
+      "reconciliation_verify": "Hubi lacag-bixinnada"
     },
     "what": {
       "dashboard": {

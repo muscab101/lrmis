@@ -1533,7 +1533,13 @@
       "parcels_demolitions": "See demolished land",
       "parcels_demolish": "Mark demolished",
       "parcels_demolish_approve": "Approve demolition",
-      "messages_broadcast": "Broadcast messages"
+      "messages_broadcast": "Broadcast messages",
+      "valuation_rates": "Neighbourhood rates",
+      "valuation_grades": "Property grades & building types",
+      "valuation_fees": "Fees, transfer & owner types",
+      "surveys_assign": "Assign work to surveyors",
+      "messages_templates": "Edit templates",
+      "reconciliation_verify": "Verify payments"
     },
     "what": {
       "dashboard": {

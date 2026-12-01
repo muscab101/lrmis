@@ -86,6 +86,13 @@ export const SPECIAL_PERMISSIONS = [
   "activity.view",
   "login_history.view",
   "health.view",
+  // Separate tasks inside a part (0323).
+  "valuation.rates",
+  "valuation.grades",
+  "valuation.fees",
+  "surveys.assign",
+  "messages.templates",
+  "reconciliation.verify",
 ] as const;
 export type SpecialPermission = (typeof SPECIAL_PERMISSIONS)[number];
 

@@ -57,19 +57,19 @@ export default async function ValuationPage({ params, searchParams }: { params: 
         grades={await listGrades()}
         prices={selected ? await neighbourhoodPrices(selected.value) : {}}
         priced={selected ? [] : await listPricedNeighbourhoods()}
-        canEdit={viewer.can("valuation.update")}
+        canEdit={viewer.can("valuation.rates")}
       />
     );
   } else if (tab === "grades") {
-    body = <CatalogEditor kind="grades" items={await listGrades()} canEdit={viewer.can("valuation.update")} />;
+    body = <CatalogEditor kind="grades" items={await listGrades()} canEdit={viewer.can("valuation.grades")} />;
   } else if (tab === "building_types") {
-    body = <BuildingTypesEditor items={await listBuildingTypes()} grades={await listGrades()} canEdit={viewer.can("valuation.update")} />;
+    body = <BuildingTypesEditor items={await listBuildingTypes()} grades={await listGrades()} canEdit={viewer.can("valuation.grades")} />;
   } else if (tab === "fees") {
-    body = <CatalogEditor kind="fees" items={listedFeeTypes(await listFeeTypes())} canEdit={viewer.can("valuation.update")} />;
+    body = <CatalogEditor kind="fees" items={listedFeeTypes(await listFeeTypes())} canEdit={viewer.can("valuation.fees")} />;
   } else if (tab === "owner_types") {
-    body = <OwnerTypesEditor items={await listOwnerTypes()} canEdit={viewer.can("valuation.update")} />;
+    body = <OwnerTypesEditor items={await listOwnerTypes()} canEdit={viewer.can("valuation.fees")} />;
   } else if (tab === "transfer_types") {
-    body = <TransferTypesEditor items={await listTransferTypes()} canEdit={viewer.can("valuation.update")} />;
+    body = <TransferTypesEditor items={await listTransferTypes()} canEdit={viewer.can("valuation.fees")} />;
   }
 
   return (

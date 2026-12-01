@@ -176,7 +176,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
             />
             <RemapAssignButtons
               parcelId={p.id}
-              canAssign={remappable && (viewer.can("parcels.update") || viewer.can("parcels.approve") || viewer.can("surveys.approve"))}
+              canAssign={remappable && (viewer.can("parcels.update") || viewer.can("parcels.approve") || viewer.can("surveys.assign"))}
               assignedTo={remapOpen ? p.remap_surveyor : null}
               canRemap={remappable && remapOpen && p.remap_surveyor === viewer.user.id && viewer.can("applications.capture_location")}
             />

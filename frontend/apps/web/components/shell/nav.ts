@@ -79,6 +79,7 @@ export const STAFF_NAV: NavGroup[] = [
           "payments.approve",
           "reconciliation.approve",
           "reconciliation.update",
+          "reconciliation.verify",
           "accounting.approve",
         ],
       },
