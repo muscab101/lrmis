@@ -21,7 +21,7 @@ const querySchema = z.object({
 export default async function LoginHistoryPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requirePermission(locale, "audit.view");
+  await requirePermission(locale, "login_history.view");
   const t = await getTranslations("admin.loginHistory");
   const format = await getFormatter();
   const q = querySchema.parse(await searchParams);

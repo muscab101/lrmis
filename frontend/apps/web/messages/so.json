@@ -1498,7 +1498,15 @@
       "verify": "Hubi",
       "chat": "Wada-hadalka shaqaalaha",
       "assistant": "Kaaliyaha AI",
-      "deleted": "Waxyaabaha la tirtiray"
+      "deleted": "Waxyaabaha la tirtiray",
+      "yet_to_register": "Weli lama diiwaangelin",
+      "demolished": "La dumiyay",
+      "id_cards": "Kaararka aqoonsiga",
+      "printers": "Daabacayaasha",
+      "signature_stamp": "Saxiixa iyo shaabadda",
+      "activity": "Shaqada shaqaalaha",
+      "login_history": "Taariikhda galitaanka",
+      "health": "Caafimaadka nidaamka"
     },
     "specials": {
       "payments_refund": "Celin",

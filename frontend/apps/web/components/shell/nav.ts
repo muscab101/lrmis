@@ -135,12 +135,12 @@ export const STAFF_NAV: NavGroup[] = [
     items: [
       { key: "users", href: "/admin/users", icon: Users, permission: "users.view" },
       { key: "roles", href: "/admin/roles", icon: ShieldCheck, permission: "roles.view" },
-      { key: "activity", href: "/admin/activity", icon: MonitorPlay, permission: "audit.view" },
-      { key: "loginHistory", href: "/admin/login-history", icon: History, permission: "audit.view" },
+      { key: "activity", href: "/admin/activity", icon: MonitorPlay, permission: "activity.view" },
+      { key: "loginHistory", href: "/admin/login-history", icon: History, permission: "login_history.view" },
       { key: "audit", href: "/audit", icon: ScrollText, permission: "audit.view" },
       { key: "signatureStamp", href: "/admin/signature-stamp", icon: Stamp, permission: "certificates.signature" },
       { key: "settings", href: "/admin/settings", icon: Settings, permission: "settings.view" },
-      { key: "health", href: "/admin/health", icon: Activity, permission: "settings.view" },
+      { key: "health", href: "/admin/health", icon: Activity, permission: "health.view" },
     ],
   },
 ];

@@ -42,7 +42,7 @@ export default async function StaffActivityPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const viewer = await requirePermission(locale, "audit.view");
+  const viewer = await requirePermission(locale, "activity.view");
   const t = await getTranslations("staffActivity");
   const format = await getFormatter();
   const day = validDay((await searchParams).day);

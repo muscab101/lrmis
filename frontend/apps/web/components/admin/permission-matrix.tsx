@@ -23,10 +23,7 @@ interface Row {
 
 /** Powers that belong to registered land / owners; the rest of the Parcels and Owners powers are for partial ones. */
 const REGISTERED: Record<"parcels" | "owners", { cells: Partial<Record<Action, string>>; specials: string[] }> = {
-  parcels: {
-    cells: { view: "parcels.registered", delete: "parcels.delete_registered" },
-    specials: ["parcels.demolitions", "parcels.demolish", "parcels.demolish_approve"],
-  },
+  parcels: { cells: { view: "parcels.registered", delete: "parcels.delete_registered" }, specials: [] },
   owners: { cells: { view: "owners.registered", delete: "owners.delete_registered" }, specials: [] },
 };
 
@@ -36,10 +33,23 @@ const grid = (m: string): Partial<Record<Action, string>> => Object.fromEntries(
  * The rows: one per part of the system. Parcels and Owners are split in two, Partial (not registered yet) and Registered.
  * Parts no longer used are not offered (Disputes, liens and court orders; Permits).
  */
+/**
+ * Pages on the menu whose powers sit inside another part (Yet to register, Demolished, ID cards, Printers, Signature
+ * and stamp): each gets its own row, so every page of the system is listed. Their powers leave the parent row.
+ */
+const OWN_ROWS: { id: string; after: string; cells: Partial<Record<Action, string>>; specials: string[] }[] = [
+  { id: "yet_to_register", after: "parcels_partial", cells: { view: "parcels.yet_to_register" }, specials: [] },
+  { id: "demolished", after: "parcels_registered", cells: { view: "parcels.demolitions" }, specials: ["parcels.demolish", "parcels.demolish_approve"] },
+  { id: "id_cards", after: "certificates", cells: { view: "certificates.id_cards" }, specials: [] },
+  { id: "printers", after: "id_cards", cells: { view: "certificates.printers" }, specials: [] },
+  { id: "signature_stamp", after: "printers", cells: { view: "certificates.signature" }, specials: [] },
+];
+const OWN_KEYS = new Set(OWN_ROWS.flatMap((r) => [...Object.values(r.cells), ...r.specials]));
+
 const ROWS: Row[] = MODULES.filter((m) => m !== "disputes" && m !== "permits").flatMap((m): Row[] => {
-  if (m !== "parcels" && m !== "owners") return [{ id: m, cells: grid(m), specials: specialPermissionsFor(m) }];
+  if (m !== "parcels" && m !== "owners") return [{ id: m, cells: grid(m), specials: specialPermissionsFor(m).filter((k) => !OWN_KEYS.has(k)) }];
   const reg = REGISTERED[m];
-  const registeredKeys = new Set([...Object.values(reg.cells), ...reg.specials]);
+  const registeredKeys = new Set([...Object.values(reg.cells), ...reg.specials, ...OWN_KEYS]);
   return [
     { id: `${m}_partial`, cells: grid(m), specials: specialPermissionsFor(m).filter((k) => !registeredKeys.has(k)) },
     { id: `${m}_registered`, cells: reg.cells, specials: reg.specials },
@@ -59,11 +69,17 @@ const PARTS: { id: string; after: string; cells: Partial<Record<Action, string>>
   { id: "chat", after: "messages", cells: { view: "chat.view" } },
   { id: "assistant", after: "reports", cells: { view: "assistant.view" } },
   { id: "deleted", after: "audit", cells: { view: "deleted.view" } },
+  { id: "activity", after: "audit", cells: { view: "activity.view" } },
+  { id: "login_history", after: "activity", cells: { view: "login_history.view" } },
+  { id: "health", after: "settings", cells: { view: "health.view" } },
 ];
-for (const p of PARTS) {
+for (const p of [...OWN_ROWS, ...PARTS.map((p) => ({ ...p, specials: [] as string[] }))]) {
   const at = ROWS.findIndex((r) => r.id === p.after);
-  ROWS.splice(at < 0 ? ROWS.length : at + 1, 0, { id: p.id, cells: p.cells, specials: [] });
+  ROWS.splice(at < 0 ? ROWS.length : at + 1, 0, { id: p.id, cells: p.cells, specials: p.specials });
 }
+
+/** The grid's rows in order: each part of the system, its power per action and its extra powers. */
+export const PERMISSION_ROWS: readonly Row[] = ROWS;
 
 /** Rows = parts of the system, columns = actions, plus each row's extra powers. */
 export function PermissionMatrix({ value, onChange, grantable, readOnly = false }: Props) {

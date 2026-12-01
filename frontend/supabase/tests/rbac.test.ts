@@ -38,7 +38,22 @@ beforeAll(async () => {
 
 describe("catalog", () => {
   it("seeds 25 modules × 8 actions + 9 special permissions", async () => {
-    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(235);
+    // 235, plus Staff activity, Login history and System health (0322).
+    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(238);
+  });
+
+  it("Staff activity, Login history and System health have their own powers, given to whoever had the borrowed one (0322)", async () => {
+    // Super Admin has every power by itself (grants_all), so it isn't listed per power.
+    const holders = (key: string) =>
+      db.query<{ key: string }>(`select r.key from public.role_permissions rp join public.roles r on r.id = rp.role_id where rp.permission_key = $1 and not r.grants_all order by 1`, [key]).then((x) => x.rows.map((r) => r.key));
+    const audit = await holders("audit.view");
+    const settings = await holders("settings.view");
+    expect(await holders("activity.view")).toEqual(audit);
+    expect(await holders("login_history.view")).toEqual(audit);
+    expect(await holders("health.view")).toEqual(settings);
+    const src = await scalar<string>(db, `select prosrc from pg_proc where proname = 'staff_activity_list'`);
+    expect(src).toContain("assert_permission('activity.view')");
+    expect(await scalar<string>(db, `select prosrc from pg_proc where proname = 'system_health'`)).toContain("has_permission('health.view')");
   });
 
   it("seeds the 24 default roles with a protected Super Admin", async () => {

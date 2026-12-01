@@ -83,6 +83,9 @@ export const SPECIAL_PERMISSIONS = [
   "assistant.view",
   "verify.view",
   "deleted.view",
+  "activity.view",
+  "login_history.view",
+  "health.view",
 ] as const;
 export type SpecialPermission = (typeof SPECIAL_PERMISSIONS)[number];
 

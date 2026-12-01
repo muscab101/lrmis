@@ -18,7 +18,7 @@ export default async function LiveScreensPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const viewer = await requirePermission(locale, "audit.view");
+  const viewer = await requirePermission(locale, "activity.view");
   if (!viewer.isSuperAdmin) forbidden();
   const t = await getTranslations("staffActivity");
   const { u } = await searchParams;

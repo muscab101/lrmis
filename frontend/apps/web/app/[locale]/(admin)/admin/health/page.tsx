@@ -39,7 +39,7 @@ function configuration() {
 export default async function HealthPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requirePermission(locale, "settings.view");
+  await requirePermission(locale, "health.view");
   const t = await getTranslations("admin.health");
   const format = await getFormatter();
   const supabase = await createClient();

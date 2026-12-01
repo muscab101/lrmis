@@ -80,7 +80,7 @@ export default async function StaffWorkPage({
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  await requirePermission(locale, "audit.view");
+  await requirePermission(locale, "activity.view");
   if (!UUID.test(id)) notFound();
   const t = await getTranslations("staffActivity");
   const format = await getFormatter();

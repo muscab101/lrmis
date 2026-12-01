@@ -1498,7 +1498,15 @@
       "verify": "Verify",
       "chat": "Staff chat",
       "assistant": "Assistant",
-      "deleted": "Deleted items"
+      "deleted": "Deleted items",
+      "yet_to_register": "Yet to register",
+      "demolished": "Demolished",
+      "id_cards": "ID cards",
+      "printers": "Printers",
+      "signature_stamp": "Signature and stamp",
+      "activity": "Staff activity",
+      "login_history": "Login history",
+      "health": "System health"
     },
     "specials": {
       "payments_refund": "Refund",

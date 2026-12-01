@@ -48,7 +48,7 @@ export default async function StaffActivityPersonPage({
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  const viewer = await requirePermission(locale, "audit.view");
+  const viewer = await requirePermission(locale, "activity.view");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const t = await getTranslations("staffActivity");
   const format = await getFormatter();
