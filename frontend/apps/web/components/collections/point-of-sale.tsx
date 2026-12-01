@@ -64,7 +64,7 @@ export async function PointOfSaleTab({
     href({ pos: place.id, via: c.pos_id, cashier: c.cashier_id ?? "system", ...(c.online ? { online: "1" } : {}) });
   const rowName = (c: Row) => (c.online ? t("pos.onlineRow") : (c.cashier ?? t("online")));
 
-  const approveIcon = (place: PosCollections, c: Row) =>
+  const approveIcon = (c: Row) =>
     c.waiting_count > 0 && c.cashier_id && canApprove && (c.cashier_id !== me || superAdmin) ? (
       <GoApprove tab="accounting" iconOnly />
     ) : c.waiting_count === 0 ? (
@@ -151,7 +151,7 @@ export async function PointOfSaleTab({
                   <dd className={`text-lg font-semibold tabular-nums ${row.waiting > 0 ? "text-status-pending" : ""}`}>{usd(row.waiting)}</dd>
                 </div>
               </dl>
-              <div className="pt-3">{approveIcon(place, row)}</div>
+              <div className="pt-3">{approveIcon(row)}</div>
             </div>
           </div>
 
@@ -376,7 +376,7 @@ export async function PointOfSaleTab({
                             <Link href={rowLink(p, c)} className={ROW_ICON} aria-label={t("pos.info")} title={t("pos.info")}>
                               <Info aria-hidden />
                             </Link>
-                            {approveIcon(p, c)}
+                            {approveIcon(c)}
                           </span>
                         </TableCell>
                       </TableRow>
