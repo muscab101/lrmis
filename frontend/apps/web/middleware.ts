@@ -116,7 +116,8 @@ export async function middleware(request: NextRequest) {
       ...(claims?.amr ?? []).map((a) => (typeof a === "string" ? 0 : Number(a.timestamp) * 1000)),
     );
     if (lastSeen && lastSeen > signedInAt && Date.now() - lastSeen > IDLE_MINUTES * 60_000) {
-      await supabase.auth.signOut();
+      // Only this browser sat idle: sign it out, not the person's other devices (a stale tab used to end every session).
+      await supabase.auth.signOut({ scope: "local" });
       const res = redirectTo("/login", {
         error: "SESSION_EXPIRED",
         next: request.nextUrl.pathname,
