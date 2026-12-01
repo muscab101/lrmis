@@ -38,8 +38,21 @@ beforeAll(async () => {
 
 describe("catalog", () => {
   it("seeds 25 modules × 8 actions + 9 special permissions", async () => {
-    // 235, plus Staff activity, Login history and System health (0322), plus 6 extra powers (0323).
-    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(244);
+    // 235, plus Staff activity, Login history and System health (0322), 6 extra powers (0323), 24 report types (0324).
+    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(268);
+  });
+
+  it("each report type has a power, held by whoever can open Reports; Staff work only with Audit too (0324)", async () => {
+    const holders = (key: string) =>
+      db.query<{ key: string }>(`select r.key from public.role_permissions rp join public.roles r on r.id = rp.role_id where rp.permission_key = $1 and not r.grants_all order by 1`, [key]).then((x) => x.rows.map((r) => r.key));
+    const reports = await holders("reports.view");
+    const audit = new Set(await holders("audit.view"));
+    expect(await holders("reports.revenue")).toEqual(reports);
+    expect(await holders("reports.arrears")).toEqual(reports);
+    expect(await holders("reports.staff_activity")).toEqual(reports.filter((r) => audit.has(r)));
+    expect(await scalar<string>(db, `select prosrc from pg_proc where proname = 'report_revenue'`)).toContain("assert_permission('reports.revenue')");
+    // The Reports overview uses the income figures too, so that function stays on Reports → view.
+    expect(await scalar<string>(db, `select prosrc from pg_proc where proname = 'report_income_expense'`)).not.toContain("reports.income");
   });
 
   it("each extra power goes to whoever had the power it came from, and its task asks for it (0323)", async () => {

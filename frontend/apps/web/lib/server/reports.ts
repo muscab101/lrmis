@@ -1,4 +1,5 @@
 import "server-only";
+import type { PermissionKey } from "@dhulka/core/permissions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
@@ -243,8 +244,33 @@ export const DISTRICT_REPORTS: readonly ReportName[] = [
 export const AREA_REPORTS: readonly ReportName[] = DISTRICT_REPORTS.filter(
   (r) => !["income", "shortages", "staffActivity", "messages"].includes(r),
 );
-/** Reports only people who can see the activity log are offered. */
-export const AUDIT_REPORTS: readonly ReportName[] = ["staffActivity"];
+/** The power that opens each report (0324): shown as extra powers on the Reports row. */
+export const REPORT_POWER: Record<ReportName, PermissionKey> = {
+  revenue: "reports.revenue",
+  billing: "reports.billing",
+  invoices: "reports.invoices",
+  payments: "reports.payments",
+  paymentTypes: "reports.payment_types",
+  certificates: "reports.certificates",
+  parcels: "reports.parcels",
+  owners: "reports.owners",
+  locations: "reports.locations",
+  arrears: "reports.arrears",
+  collection: "reports.collection",
+  income: "reports.income",
+  registrations: "reports.registrations",
+  cashiers: "reports.cashiers",
+  collections: "reports.collections",
+  collectionsCashier: "reports.collections_cashier",
+  shortages: "reports.shortages",
+  unreconciled: "reports.unreconciled",
+  transfers: "reports.transfers",
+  demolished: "reports.demolished",
+  surveyZones: "reports.survey_zones",
+  certificateStatus: "reports.certificate_status",
+  staffActivity: "reports.staff_activity",
+  messages: "reports.messages",
+};
 
 /** Reports grouped by what they are about, in the order the page shows them. */
 export const REPORT_GROUPS: {

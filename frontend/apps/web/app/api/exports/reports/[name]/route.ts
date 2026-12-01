@@ -14,6 +14,7 @@ import {
   collectionBy,
   collectionsCompare,
   collectionsStatus,
+  REPORT_POWER,
   FINANCE_REPORTS,
   feeTypeCode,
   POS_REPORTS,
@@ -70,8 +71,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
   const report = name as ReportName;
   const supabase = await createClient();
-  const { data: allowed } = await supabase.rpc("has_permission", { p_key: "reports.export" });
-  if (!allowed) return NextResponse.json({ code: "PERMISSION_DENIED" }, { status: 403 });
+  const [{ data: allowed }, { data: mayOpen }] = await Promise.all([
+    supabase.rpc("has_permission", { p_key: "reports.export" }),
+    // And this report's own power (0324).
+    supabase.rpc("has_permission", { p_key: REPORT_POWER[report] }),
+  ]);
+  if (!allowed || !mayOpen) return NextResponse.json({ code: "PERMISSION_DENIED" }, { status: 403 });
   const sp = Object.fromEntries(request.nextUrl.searchParams);
   const { from, to } = reportRange(sp);
   const area = reportArea(sp);

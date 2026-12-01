@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   FileText,
 } from "lucide-react";
+import { forbidden } from "next/navigation";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { AreaFilter } from "@/components/reports/area-filter";
 import { AssistantPanel } from "@/components/reports/assistant-panel";
@@ -34,7 +35,7 @@ import { type Cell, type CellKind, reportTable } from "@/lib/server/report-table
 import {
   accountTotals,
   AREA_REPORTS,
-  AUDIT_REPORTS,
+  REPORT_POWER,
   BASIS_REPORTS,
   BILL_STATUSES,
   billStatus as parseBillStatus,
@@ -101,13 +102,16 @@ export default async function ReportsPage({
   const format = await getFormatter();
   const lang = await getLocale();
   const sp = await searchParams;
-  // Reports this person may open: the staff work report also needs the activity log.
-  const canOpen = (r: ReportName) => !AUDIT_REPORTS.includes(r) || viewer.can("audit.view");
+  // Reports this person may open: each report has its own power (0324).
+  const canOpen = (r: ReportName) => viewer.can(REPORT_POWER[r]);
   const groups = REPORT_GROUPS.map((g) => ({ ...g, reports: g.reports.filter(canOpen) })).filter(
     (g) => g.reports.length > 0,
   );
   const picked = (REPORTS as readonly string[]).includes(sp.r ?? "") ? (sp.r as ReportName) : null;
-  const report: ReportName = picked && canOpen(picked) ? picked : "revenue";
+  // The report asked for, else the first one they may open; none at all: they may not use Reports.
+  const first = groups[0]?.reports[0];
+  if (!first) forbidden();
+  const report: ReportName = picked && canOpen(picked) ? picked : first;
   const { from, to } = reportRange(sp);
   // Only the districts (and desks) the user covers are offered; the figures are limited by the database anyway.
   const districts = await myDistricts();
