@@ -1,20 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers/providers";
 import { routing } from "@/i18n/routing";
+import "../fonts.css";
 import "../globals.css";
 
-// One font for the whole system: Plus Jakarta Sans (narrower than Poppins, so tables fit better; clear at small sizes).
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
+// One font for the whole system: Plus Jakarta Sans (narrower than Poppins, so tables fit better; clear at small sizes),
+// kept in public/fonts and declared in ../fonts.css (not fetched from Google while building).
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -49,7 +44,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} suppressHydrationWarning className={jakarta.variable}>
+    <html lang={locale} suppressHydrationWarning>
       <body className="min-h-dvh font-sans antialiased">
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
