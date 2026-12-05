@@ -37,10 +37,7 @@ export default async function ManagersPage({ params, searchParams }: { params: P
     listDistricts(),
   ]);
   const parties = new Map(((partyRows ?? []) as unknown as PartyRow[]).map((p) => [p.id, p]));
-  const can = {
-    edit: viewer.can("owners.update"),
-    change: viewer.can("apartments.update") || viewer.can("parcels.update") || viewer.can("valuation.update"),
-  };
+  const can = { edit: viewer.can("owners.update") };
   const usd = (n: number) => format.number(n, { style: "currency", currency: "USD" });
   const building = (b: { pun: string | null; house_no: string | null }) => b.pun ?? b.house_no ?? "—";
 
@@ -96,7 +93,6 @@ export default async function ManagersPage({ params, searchParams }: { params: P
                     <ManagerRowActions
                       partyId={m.partyId}
                       party={m.partyId ? (parties.get(m.partyId) ?? null) : null}
-                      buildings={m.buildings.map((b) => ({ id: b.id, label: `${building(b)}${b.neighbourhood ? ` · ${b.neighbourhood}` : ""}` }))}
                       districts={districts}
                       can={can}
                     />
