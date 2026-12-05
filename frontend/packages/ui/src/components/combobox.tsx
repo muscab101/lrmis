@@ -88,6 +88,8 @@ export function AsyncCombobox({
           disabled={disabled}
           className={cn(
             "flex min-h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-1.5 text-start text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-danger",
+            // One choice: the same fixed height as a text box or select, so it does not grow taller beside them in a form row.
+            !multiple && "h-10",
           )}
           {...aria}
         >
