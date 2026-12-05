@@ -2,7 +2,7 @@ import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input } from "@dhulka/ui/input";
-import { EmptyState, KpiChip, Mono, PageHeader } from "@dhulka/ui/misc";
+import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@dhulka/ui/table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, ChevronDown, Download, Eye, Filter, Receipt } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -104,14 +104,24 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
     <>
       <PageHeader title={t("invoicesTitle")} description={t("invoicesSubtitle")}>
         {/* The totals of everything the filters match (cancelled bills left out). */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <KpiChip label={t("sums.count")} value={format.number(total)} />
-          <KpiChip label={t("sums.billed")} value={usd(sums.billed)} />
-          <KpiChip label={t("sums.paid")} value={usd(sums.paid)} tone="success" />
-          <KpiChip label={t("sums.outstanding")} value={usd(sums.outstanding)} tone={sums.outstanding > 0 ? "warning" : "default"} />
-          <Link href={link({ f: "overdue", page: undefined })} className="hover:opacity-80">
-            <KpiChip label={t("sums.overdue", { n: sums.overdue_count })} value={usd(sums.overdue)} tone={sums.overdue > 0 ? "danger" : "default"} />
-          </Link>
+        {/* One slim line of figures, and a thin bar: paid / still owed (not yet due) / overdue, as parts of what was billed. */}
+        <div className="space-y-2">
+          <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+            <Sum label={t("sums.count")} value={format.number(total)} />
+            <Sum label={t("sums.billed")} value={usd(sums.billed)} />
+            <Sum label={t("sums.paid")} value={usd(sums.paid)} dot="bg-success" />
+            <Sum label={t("sums.outstanding")} value={usd(sums.outstanding)} dot="bg-warning" />
+            <Link href={link({ f: "overdue", page: undefined })} className="hover:underline">
+              <Sum label={t("sums.overdue", { n: sums.overdue_count })} value={usd(sums.overdue)} dot="bg-danger" />
+            </Link>
+          </dl>
+          {sums.billed > 0 && (
+            <div className="bg-muted flex h-1.5 max-w-xl overflow-hidden rounded-full" aria-hidden>
+              <div className="bg-success" style={{ width: `${(sums.paid / sums.billed) * 100}%` }} />
+              <div className="bg-warning" style={{ width: `${(Math.max(sums.outstanding - sums.overdue, 0) / sums.billed) * 100}%` }} />
+              <div className="bg-danger" style={{ width: `${(sums.overdue / sums.billed) * 100}%` }} />
+            </div>
+          )}
         </div>
       </PageHeader>
       <Card className="overflow-hidden">
@@ -351,5 +361,18 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
         <NumberPager page={page} pages={Math.max(1, Math.ceil(total / size))} total={total} size={size} href={(p) => link({ page: String(p) })} />
       </Card>
     </>
+  );
+}
+
+/** One figure in the summary line: a small label, then the amount (with a coloured dot matching the bar below). */
+function Sum({ label, value, dot }: { label: string; value: string; dot?: string }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <dt className="text-muted-foreground inline-flex items-center gap-1.5">
+        {dot && <span className={`size-2 rounded-full ${dot}`} aria-hidden />}
+        {label}
+      </dt>
+      <dd className="font-semibold tabular-nums">{value}</dd>
+    </div>
   );
 }
