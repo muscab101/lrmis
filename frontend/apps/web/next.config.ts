@@ -40,7 +40,9 @@ const csp = [
 
 const nextConfig: NextConfig = {
   // The monorepo root (frontend/): there is a stray lockfile higher up, so Next.js is told where the project is.
-  outputFileTracingRoot: path.join(__dirname, "../.."),
+  // On Vercel the root must be the Git repository's root (one level above frontend/), or Vercel packages the
+  // server from the wrong folder ("Cannot find module next/dist/compiled/next-server/...").
+  outputFileTracingRoot: path.join(__dirname, process.env.VERCEL ? "../../.." : "../.."),
   // A separate build folder lets `next build` run while the dev server uses .next.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
