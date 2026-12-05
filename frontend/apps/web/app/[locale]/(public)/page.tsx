@@ -13,12 +13,12 @@ import { createClient } from "@/lib/supabase/server";
 const FEATURES = ["register", "pay", "verify"] as const;
 const AUDIENCES = ["owner", "buyer", "bank", "staff"] as const;
 const STEPS = [
-  { key: "apply", tag: "you" },
-  { key: "fee", tag: "office" },
+  { key: "zone", tag: "office" },
   { key: "survey", tag: "field" },
-  { key: "verify", tag: "office" },
-  { key: "notice", tag: "public" },
+  { key: "details", tag: "office" },
+  { key: "bill", tag: "office" },
   { key: "register", tag: "office" },
+  { key: "payment", tag: "you" },
   { key: "certificate", tag: "you" },
 ] as const;
 

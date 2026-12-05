@@ -17,7 +17,7 @@ import { listedFeeTypes } from "@/lib/fees";
 import { fullHouseNo } from "@/lib/house-no";
 import { requirePermission } from "@/lib/server/auth";
 import { billingCounts, INVOICE_LANDS, invoicePage, invoicePageFilters, type InvoiceFilter, type InvoicePageSort } from "@/lib/server/billing";
-import { listDistricts } from "@/lib/server/users";
+import { myDistricts } from "@/lib/server/scope";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
@@ -45,7 +45,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const [{ rows, total, sums }, counts, districts, fees, periods] = await Promise.all([
     invoicePage({ ...f, page, size }),
     billingCounts(),
-    listDistricts(),
+    myDistricts(),
     supabase.from("fee_types").select("code, name_so, name_en, active").order("sort").order("name_en"),
     supabase.from("invoices").select("period").order("period", { ascending: false }).limit(1000),
   ]);

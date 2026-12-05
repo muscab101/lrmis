@@ -32,7 +32,7 @@ import { bankAccountForEdit } from "@/lib/server/bank-account";
 import { TabCount, tabClass } from "@/components/shell/tabs";
 import { Pager } from "@/components/admin/pager";
 import { fullHouseNo } from "@/lib/house-no";
-import { listDistricts } from "@/lib/server/users";
+import { myDistricts } from "@/lib/server/scope";
 
 export async function generateMetadata() {
   const t = await getTranslations("payments");
@@ -116,7 +116,7 @@ export default async function PaymentsPage({
   } else {
     const filters = paymentFilters(sp);
     const page = Math.max(1, Number(sp.page) || 1);
-    const [{ rows, total, sum, month: thisMonth }, districts] = await Promise.all([queryPayments({ ...filters, page, size: 50 }), listDistricts()]);
+    const [{ rows, total, sum, month: thisMonth }, districts] = await Promise.all([queryPayments({ ...filters, page, size: 50 }), myDistricts()]);
     month = thisMonth;
     const keep = new URLSearchParams(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
     const exportHref = (fmt: string) => {

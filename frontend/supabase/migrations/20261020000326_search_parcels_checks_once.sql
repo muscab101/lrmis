@@ -2,8 +2,8 @@
 -- for each of the ~36,000 land rows, which applications the viewer may see, and ran the bill-number, owner-name and
 -- applicant-name searches once per land row. Now each is worked out once per search: the visible applications are
 -- read once, and the matching bills, owners and applicants are found once and compared as lists.
--- Same results (same tables, same access rules): compared old and new on the live data for 70 searches (empty, text,
--- numbers, names; every tab; a neighbourhood; Super Admin and three district-limited staff) — all identical.
+-- Same results (same tables, same access rules): compared old and new on the live data for 64 searches (empty, text,
+-- numbers, names; every tab; a neighbourhood; Super Admin and four other staff; 18 of them returned no rows) — all identical.
 -- Measured: name/number searches on Registered 8–12 s → 0.3–0.65 s; Paid / Not paid 4–9.5 s → 0.3–0.6 s; others unchanged.
 
 do $do$

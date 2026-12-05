@@ -666,11 +666,11 @@
     "citizenCta": "Bogga muwaadinka",
     "staffCta": "Gelitaanka shaqaalaha",
     "whatTitle": "Waxa LRMIS qabto",
-    "whatBody": "Hal diiwaan dadweyne oo loogu talagalay dhul kasta oo Muqdisho ah: khariidadda lagu sahamiyay, xafiiska dhulka hubiyay, loo daabacay diidmooyin, kadibna lagu diiwaangeliyay lambar gaar ah oo lagu kalsoonaan karo.",
+    "whatBody": "Hal diiwaan dadweyne oo loogu talagalay dhulka Muqdisho: khariidadda lagu sahamiyay, xafiiska dhulka hubiyay, kadibna lagu diiwaangeliyay lambar gaar ah oo lagu kalsoonaan karo.",
     "features": {
       "register": {
         "title": "Diiwaangeli dhulkaaga",
-        "body": "Ka codso onlayn ama xafiiska degmada. Sahamiye ayaa sawiraya dhulkaaga, waxaadna helaysaa Lambarka Gaarka ah ee Dhulka (PUN)."
+        "body": "Sahamiye ayaa xaafaddaada yimaada, dhulkaaga khariidadda geliya oo siiya Lambarka Gaarka ah ee Dhulka (PUN). Kadib xafiiska dhulka ayaa diiwaangeliya."
       },
       "pay": {
         "title": "Bixi biilka canshuurta",
@@ -678,7 +678,7 @@
       },
       "verify": {
         "title": "Hubi ka hor intaadan iibsan",
-        "body": "Dhul kasta oo diiwaangashan marka hore wuxuu maraa ogeysiis dadweyne, shahaado kastana waxay leedahay QR qof walba hubin karo."
+        "body": "Shahaado kasta waxay leedahay QR. Qof walba wuu sawiri karaa si uu u ogaado inay weli shaqaynayso."
       }
     },
     "whoTitle": "Cidda loogu talagalay",
@@ -689,7 +689,7 @@
       },
       "buyer": {
         "label": "Iibsadayaasha",
-        "text": "Ka hor intaadan lacag bixin, raadi dhulka, hubi cidda leh iyo in qof diiday ama muran furan yahay."
+        "text": "Intaadan lacag bixin, sawir QR-ka shahaadada: arag inay shaqaynayso, lambarka iyo cabbirka dhulka, iyo xarfaha hore ee magaca milkiilaha."
       },
       "bank": {
         "label": "Bangiyada",
@@ -697,46 +697,46 @@
       },
       "staff": {
         "label": "Shaqaalaha degmada",
-        "text": "Codsiyada, sahanka, hubinta iyo diiwaangelinta hal meel, go'aan kastana waa la diiwaangeliyaa oo qof labaad ayaa hubiya."
+        "text": "Sahanka, diiwaangelinta, biilasha, lacag bixinta iyo shahaadooyinka hal meel, tallaabo kastana waa la diiwaangeliyaa."
       }
     },
     "howTitle": "Sida diiwaangelintu u shaqeyso",
-    "howBody": "Toddoba tallaabo, mid kastana waa la diiwaangeliyaa. Codsigaaga waad la socon kartaa mar kasta adoo isticmaalaya lambarkiisa.",
+    "howBody": "Toddoba tallaabo, laga bilaabo sahanka goobta ilaa shahaadada, mid kastana waa la diiwaangeliyaa.",
     "steps": {
-      "apply": {
-        "when": "Maalinta 1",
-        "title": "Codso",
-        "body": "Milkiilayaasha, dukumentiyada iyo calaamad khariidadda — onlayn, xafiiska ama sarkaal goobta jooga."
-      },
-      "fee": {
-        "when": "Maalinta 1–3",
-        "title": "Khidmadda codsiga",
-        "body": "Lagu bixiyo lacag mobile ama khasnajiga, ama maaliyadda ayaa ka dhaafta sabab la qoray."
+      "zone": {
+        "when": "Booqashada ka hor",
+        "title": "Aagga sahanka",
+        "body": "Xafiiska dhulka ayaa doorta xaafad, qeexa tirada guryaha la sahaminayo, una xilsaara sahamiye."
       },
       "survey": {
-        "when": "2 toddobaad gudahood",
-        "title": "Sahan",
-        "body": "Sahamiye ayaa goobta ku cabbira dhulka oo sawira xuduuddiisa; isdul-fuulka deriska halkan ayaa lagu ogaadaa."
+        "when": "Goobta",
+        "title": "Sahanka goobta",
+        "body": "Sahamiyuhu guriga ayuu booqdaa, khariidadda ku calaamadiyaa oo milkiilaha diiwaangeliyaa. Dhulku wuxuu helayaa PUN iyo lambar akoon."
       },
-      "verify": {
+      "details": {
         "when": "Sahanka kadib",
-        "title": "Hubin",
-        "body": "Sarkaalka dhulka ayaa hubiya dukumentiyada, aqoonsiga iyo sahanka."
+        "title": "Dhammaystirka xogta",
+        "body": "Lambarka guriga, isticmaalka dhulka, ballaca iyo dhererka, nooca milkiilaha iyo telefoonka ayaa la buuxiyaa. Dhulka lama diiwaangelin karo ilaa ay dhammaystirmaan."
       },
-      "notice": {
-        "when": "14 maalmood",
-        "title": "Ogeysiis dadweyne",
-        "body": "Dhulka waa la daabacaa si qof kasta oo sheegasho leh u diido ka hor diiwaangelinta."
+      "bill": {
+        "when": "Marka cabbirka la qoro",
+        "title": "Biilka canshuurta",
+        "body": "Biilka waxaa lagu xisaabiyaa cabbirka dhulka iyo darajada aagga, waxaana lagu daraa khidmadda adeegga."
       },
       "register": {
-        "when": "Ogeysiiska kadib",
+        "when": "Marka xogtu dhammaystiranto",
         "title": "Diiwaangelin",
-        "body": "Diiwaangeliyaha ayaa ansixiya, dhulkuna wuxuu helayaa PUN iyo lambar akoon."
+        "body": "Xafiiska dhulka ayaa dhulka iyo milkiilayaashiisa ku qora diiwaanka dhulka."
+      },
+      "payment": {
+        "when": "Diiwaangelinta kadib",
+        "title": "Lacag bixin",
+        "body": "Waxaad ku bixisaa lacag mobile, bangi ama khasnajiga, rasiidna waad helaysaa."
       },
       "certificate": {
-        "when": "Diiwaangelinta kadib",
+        "when": "Marka biilasha sanadka la bixiyo",
         "title": "Shahaado",
-        "body": "Qaado shahaadada lahaanshaha iyo kaarka aqoonsiga hantida, mid kastana QR leh."
+        "body": "Waxaa la soo saaraa shahaadada iyo kaarka aqoonsiga hantida ee milkiile kasta, QR lagu hubiyo leh. Shahaadadu waxay shaqaynaysaa ilaa 31 Diseembar."
       }
     },
     "tags": {

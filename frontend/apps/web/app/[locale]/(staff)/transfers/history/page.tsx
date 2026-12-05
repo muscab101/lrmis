@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { fullHouseNo } from "@/lib/house-no";
 import { requirePermission } from "@/lib/server/auth";
 import { TRANSFER_STATES, type TransferHistoryFilters, transferHistory, type TransferState } from "@/lib/server/transfer-history";
-import { listDistricts } from "@/lib/server/users";
+import { myDistricts } from "@/lib/server/scope";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
@@ -48,7 +48,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
   const supabase = await createClient();
   const [{ rows, total, stats }, districts, types, hoods] = await Promise.all([
     transferHistory(filters),
-    listDistricts(),
+    myDistricts(),
     supabase.from("transfer_types").select("id, name_so, name_en").order("sort").order("name_en"),
     filters.district
       ? supabase.from("neighbourhoods").select("id, code, name_so, name_en").eq("district_id", filters.district).is("deleted_at", null).order("code")
