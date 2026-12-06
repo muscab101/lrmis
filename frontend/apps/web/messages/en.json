@@ -1849,6 +1849,7 @@
     "bills": "Bills",
     "billsPaid": "Paid",
     "billsOwing": "Owes {amount}",
+    "billsNextDue": "Paid · next bill {amount}, due {date}",
     "pinPartial": "Not registered yet",
     "measure": "Measure",
     "measureDistance": "Measure distance",

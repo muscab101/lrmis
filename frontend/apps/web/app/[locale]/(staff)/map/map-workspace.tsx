@@ -7,7 +7,7 @@ import { cn } from "@dhulka/ui/lib/cn";
 import { Mono } from "@dhulka/ui/misc";
 import type { FilterSpecification, MapGeoJSONFeature } from "maplibre-gl";
 import { Layers, MapPin, MapPinned, PencilRuler, X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DhulkaMap, type DhulkaMapHandle, type MapView } from "@/components/map/dhulka-map";
 import { DEMOLISHED_COLOUR, districtColourFor, LAYER_MINZOOM, LEGEND, PIN_COLOURS, PIN_OWING, PIN_PAID, type BaseMap, type BoundaryLayer } from "@/components/map/style";
@@ -49,6 +49,7 @@ export function MapWorkspace({
 }) {
   const t = useTranslations("map");
   const tc = useTranslations("common");
+  const format = useFormatter();
   const locale = useLocale();
   const mapRef = useRef<DhulkaMapHandle>(null);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
@@ -197,7 +198,7 @@ export function MapWorkspace({
     const p = selected?.props ?? {};
     if (p.demolished === true || (summary && summary !== "loading" && summary.building_state === "demolished")) return PIN_COLOURS.demolished;
     if (p.partial === true || ["draft", "surveyed", "verified"].includes(String(p.status ?? ""))) return PIN_COLOURS.partial;
-    const owes = summary && summary !== "loading" ? summary.owed > 0 : p.owing === true;
+    const owes = summary && summary !== "loading" ? summary.late : p.owing === true;
     return owes ? PIN_COLOURS.owing : PIN_COLOURS.paid;
   })();
   const houseMap = houseAt ? mapRef.current?.getMap() : undefined;
@@ -470,8 +471,13 @@ export function MapWorkspace({
                   <dt className="text-muted-foreground">{t("status")}</dt>
                   <dd>{t(`parcel_${summary.status}`)}</dd>
                   <dt className="text-muted-foreground">{t("bills")}</dt>
-                  <dd className={summary.owed > 0 ? "font-medium text-danger" : "text-primary"}>
-                    {summary.owed > 0 ? t("billsOwing", { amount: `$${summary.owed.toFixed(2)}` }) : t("billsPaid")}
+                  {/* Red only when a bill is late or nothing was ever paid (as the pin); a bill not due yet shows as the next one. */}
+                  <dd className={summary.late ? "font-medium text-danger" : "text-primary"}>
+                    {summary.late
+                      ? t("billsOwing", { amount: `$${summary.owed.toFixed(2)}` })
+                      : summary.owed > 0 && summary.nextDue
+                        ? t("billsNextDue", { amount: `$${summary.owed.toFixed(2)}`, date: format.dateTime(new Date(summary.nextDue), { dateStyle: "medium" }) })
+                        : t("billsPaid")}
                   </dd>
                 </dl>
               ) : (

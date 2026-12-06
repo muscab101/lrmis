@@ -471,17 +471,26 @@ export const parcelSummaryAction = defineAction("parcels.summary", z.object({ id
       .eq("parent_id", v.id)
       .is("deleted_at", null)
   ).data ?? []) as unknown as { id: string; unit_no: string; parcel_owners: typeof p.parcel_owners }[]);
-  const { data: open } = await ctx.supabase
-    .from("invoices")
-    .select("balance")
-    .in("parcel_id", [v.id, ...units.map((u) => u.id)])
-    .in("status", ["issued", "partially_paid"]);
+  const ids = [v.id, ...units.map((u) => u.id)];
+  const [{ data: open }, { count: paidBills }] = await Promise.all([
+    ctx.supabase.from("invoices").select("balance, due_date").in("parcel_id", ids).in("status", ["issued", "partially_paid"]),
+    ctx.supabase.from("invoices").select("id", { count: "exact", head: true }).in("parcel_id", ids).gt("paid", 0),
+  ]);
+  const openBills = (open ?? []) as { balance: number; due_date: string }[];
+  // Same rule as the map tiles (parcel_tile): red when an open bill is past its due date, or when nothing was ever
+  // paid. A bill not due yet (next year's) does not make a house that has paid red.
+  const today = new Date().toISOString().slice(0, 10);
+  const late = openBills.some((i) => i.due_date < today) || (openBills.length > 0 && !paidBills);
   const owners = p.layout === "house" ? parcel_owners : units.flatMap((u) => u.parcel_owners);
   return {
     ...rest,
     units: p.layout === "house" ? 0 : units.length,
-    /** Still owed on its bills: what makes its map pin red. */
-    owed: ((open ?? []) as { balance: number }[]).reduce((s, i) => s + Number(i.balance), 0),
+    /** Still owed on its open bills (including ones not due yet). */
+    owed: openBills.reduce((s, i) => s + Number(i.balance), 0),
+    /** What makes its map pin red: a bill past its due date, or nothing ever paid. */
+    late,
+    /** The earliest due date among open bills (for "paid · next bill due …"). */
+    nextDue: openBills.map((i) => i.due_date).sort()[0] ?? null,
     owners: owners.filter((o) => !o.valid_to && o.party).map((o) => ({ name: o.party!.full_name, phone: o.party!.phone, role: o.role })),
   };
 });

@@ -1849,6 +1849,7 @@
     "bills": "Biilasha",
     "billsPaid": "La bixiyay",
     "billsOwing": "Waxaa lagu leeyahay {amount}",
+    "billsNextDue": "La bixiyay · biilka xiga {amount}, ugu dambayn {date}",
     "pinPartial": "Weli lama diiwaangelin",
     "measure": "Cabbir",
     "measureDistance": "Cabbir masaafo",
