@@ -69,15 +69,6 @@ export function OwnerFields({
               ))}
           </NativeSelect>
         </Field>
-        <Field id="o-kind" label={t("kind")}>
-          <NativeSelect
-            value={value.kind ?? "person"}
-            onChange={(e) => set("kind", e.target.value as PartyInput["kind"])}
-          >
-            <option value="person">{t("kind_person")}</option>
-            <option value="organisation">{t("kind_organisation")}</option>
-          </NativeSelect>
-        </Field>
         <Field
           id="o-name"
           label={person ? t("fullName") : t("orgName")}
