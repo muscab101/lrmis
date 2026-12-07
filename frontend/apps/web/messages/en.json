@@ -3112,7 +3112,8 @@
       "flatSize": "Flat size (m²)",
       "blockTitle": "Building {name}",
       "blockAdd": "Add another building (A, B, C…)",
-      "blockRemove": "Remove"
+      "blockRemove": "Remove",
+      "floorBuilt": "Built up"
     },
     "rebillHintRegistered": "Saving re-bills this land's unpaid tax bills to the new size or type. Paid bills stay as they are.",
     "splitTitle": "Flats in this building",

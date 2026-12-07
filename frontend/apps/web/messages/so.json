@@ -3112,7 +3112,8 @@
       "flatSize": "Cabbirka flat-ka (m²)",
       "blockTitle": "Dhismaha {name}",
       "blockAdd": "Ku dar dhisme kale (A, B, C…)",
-      "blockRemove": "Ka saar"
+      "blockRemove": "Ka saar",
+      "floorBuilt": "La dhisay"
     },
     "rebillHintRegistered": "Keydintu waxay biilasha canshuurta ee aan la bixin u habaysaa cabbirka ama nooca cusub. Biilasha la bixiyay sidooda ayay ahaanayaan.",
     "splitTitle": "Guryaha dhismahan",

@@ -267,8 +267,13 @@ export function FlatsInputs({
                     {Array.from({ length: levels }, (_, floor) => {
                       const k = per[floor] ?? 0;
                       const floorArea = bBuilt > 0 ? bBuilt / levels : 0;
+                      // The floor's built-up area (its flats' sizes, as typed) and what its flats pay in a year.
+                      const onFloor = value.units.filter((u) => (!many || u.block === b.name) && Number(u.floor) === floor);
+                      const floorBuilt = area(onFloor);
+                      const floorPrice = floor === 0 ? prices.base : (prices.upper ?? prices.base);
+                      const floorTax = line(floorBuilt, floorPrice);
                       return (
-                        <div key={floor} className="grid items-center gap-3 border-s-4 p-3 text-sm sm:grid-cols-[11rem_8rem_1fr]" style={{ borderInlineStartColor: floorColor(floor) }}>
+                        <div key={floor} className="grid items-center gap-3 border-s-4 p-3 text-sm sm:grid-cols-[11rem_8rem_1fr_auto]" style={{ borderInlineStartColor: floorColor(floor) }}>
                           <span className="flex items-center gap-2">
                             <span className="size-2.5 shrink-0 rounded-full" style={{ background: floorColor(floor) }} aria-hidden />
                             {floor === 0 ? t("floorBase") : t("floorUpper", { floor })}
@@ -285,6 +290,13 @@ export function FlatsInputs({
                           <span className="text-muted-foreground text-xs">
                             {k > 0 && floorArea > 0 ? t("floorShare", { count: k, floorArea: m2(floorArea), each: m2(floorArea / k) }) : t("perFloor")}
                           </span>
+                          {floorBuilt > 0 && (
+                            <span className="text-end text-xs tabular-nums">
+                              <span className="text-muted-foreground">{t("floorBuilt")} </span>
+                              <span className="font-medium">{m2(floorBuilt)}</span>
+                              {floorTax != null && <span className="ms-2 font-semibold">{usd(floorTax)}</span>}
+                            </span>
+                          )}
                         </div>
                       );
                     })}
