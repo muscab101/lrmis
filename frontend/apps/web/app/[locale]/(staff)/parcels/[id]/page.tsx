@@ -444,6 +444,31 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
                     </p>
                   )}
                   {h.detail?.landUse && <p className="text-muted-foreground">{t("historyLandUse", { use: ts(`landUses.${h.detail.landUse}`) })}</p>}
+                  {h.detail?.typeChange && (
+                    <p className="text-muted-foreground">
+                      {t("historyType", {
+                        from: (lang === "so" ? h.detail.typeChange.from?.so : h.detail.typeChange.from?.en) ?? "—",
+                        to: (lang === "so" ? h.detail.typeChange.to?.so : h.detail.typeChange.to?.en) ?? "—",
+                      })}
+                    </p>
+                  )}
+                  {h.detail?.sizeChange && <p className="text-muted-foreground">{t("historySize", h.detail.sizeChange)}</p>}
+                  {h.detail?.upperFloors && <p className="text-muted-foreground">{t("historyUpperFloors", h.detail.upperFloors)}</p>}
+                  {h.detail?.bill && (
+                    <p className="text-muted-foreground">
+                      {h.detail.bill.credit !== undefined
+                        ? t("historyCredit", { number: h.detail.bill.number, amount: format.number(h.detail.bill.credit, { style: "currency", currency: "USD" }) })
+                        : h.detail.bill.creditUsed !== undefined
+                        ? t("historyCreditUsed", { number: h.detail.bill.number, amount: format.number(h.detail.bill.creditUsed, { style: "currency", currency: "USD" }) })
+                        : h.detail.bill.toPay !== undefined
+                        ? t("historyTopup", { number: h.detail.bill.number, amount: format.number(h.detail.bill.toPay, { style: "currency", currency: "USD" }) })
+                        : t("historyRebill", {
+                            number: h.detail.bill.number,
+                            from: format.number(h.detail.bill.from ?? 0, { style: "currency", currency: "USD" }),
+                            to: format.number(h.detail.bill.to ?? 0, { style: "currency", currency: "USD" }),
+                          })}
+                    </p>
+                  )}
                   {h.note && h.note !== h.detail?.number && <p className="text-muted-foreground">{h.note}</p>}
                 </li>
               ))}

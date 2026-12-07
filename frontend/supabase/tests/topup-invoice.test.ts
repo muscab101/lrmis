@@ -27,8 +27,8 @@ const pay = (parcel: string, invoice: string, amount: number) =>
 const edit = (parcel: string, p: Record<string, unknown>) =>
   asUser(db, admin, (tx) => tx.query(`select public.parcel_update_details($1, $2)`, [parcel, JSON.stringify(p)]));
 
-async function paidRegisteredVilla(houseNo: string): Promise<{ parcel: string; first: Bill }> {
-  const out = await asUser(db, surveyor, (tx) => scalar<{ parcel_id: string }>(tx, `select public.field_land_create($1)`, [JSON.stringify(land({ house_no: houseNo }))]));
+async function paidRegisteredVilla(houseNo: string, extra: Record<string, unknown> = {}): Promise<{ parcel: string; first: Bill }> {
+  const out = await asUser(db, surveyor, (tx) => scalar<{ parcel_id: string }>(tx, `select public.field_land_create($1)`, [JSON.stringify(land({ house_no: houseNo, ...extra }))]));
   await completeLand(db);
   await asUser(db, admin, (tx) => tx.query(`select public.parcel_register($1)`, [out.parcel_id]));
   const [first] = await taxBills(out.parcel_id);
@@ -123,11 +123,52 @@ describe("top-up invoice for paid land (0332)", () => {
     expect(await scalar<string>(db, `select private.num_text(12.00)`)).toBe("12");
   });
 
-  it("a cheaper type or no change: no top-up and no refund", async () => {
+  it("the land's history keeps what an Edit changed, before → after (0335)", async () => {
+    const { parcel } = await paidRegisteredVilla("48");
+    await edit(parcel, { property_type: "storey", plot_width_m: 10.5, plot_length_m: 10 });
+    const changes = await scalar<Record<string, unknown>>(
+      db, `select data -> 'changes' from public.parcel_history where parcel_id = $1 and action = 'details_updated' order by id desc limit 1`, [parcel]);
+    expect(changes).toEqual({ type: { from: "villa", to: "storey" }, size: { from: "10 × 10", to: "10.5 × 10" } });
+    await edit(parcel, { house_no: "48A" });
+    expect(await scalar<Record<string, unknown>>(
+      db, `select data -> 'changes' from public.parcel_history where parcel_id = $1 and action = 'details_updated' order by id desc limit 1`, [parcel])).toEqual({});
+  });
+
+  it("no change: no new bill and no credit", async () => {
     const { parcel } = await paidRegisteredVilla("44");
-    await edit(parcel, { property_type: "upper" }); // 100 × 0.20 = 20.00, below the 30.00 paid
     await edit(parcel, { house_no: "44A" });
     expect((await taxBills(parcel)).map((b) => [b.status, b.total])).toEqual([["paid", "30.00"]]);
+  });
+
+  it("Storey building with 2 upper floors paid, then a Villa: the bill comes down and the rest is credit (0336)", async () => {
+    // 100 m² × 0.40 + 2 × 100 × 0.20 = 80.00, paid.
+    const { parcel, first } = await paidRegisteredVilla("49", { property_type: "storey", upper_storeys: 2 });
+    expect(first.total).toBe("80.00");
+    const unallocated = () => scalar<string>(db, `select coalesce(sum(unallocated), 0)::text from public.payments where parcel_id = $1`, [parcel]);
+    await edit(parcel, { property_type: "villa" }); // 30 + 40 = 70 → 10.00 credit
+    await asUser(db, admin, (tx) => tx.query(`select public.parcel_set_upper_storeys($1, 0)`, [parcel])); // 30 → 40.00 more
+    const bills = await taxBills(parcel);
+    expect(bills.map((b) => [b.status, b.total, b.paid])).toEqual([["paid", "30.00", "30.00"]]);
+    expect(bills[0]!.lines).toContain("USD paid over is kept as credit for the next bill = -40.00");
+    expect(await unallocated()).toBe("50.00");
+    expect(await scalar<number>(db, `select count(*)::int from public.parcel_history where parcel_id = $1 and action = 'credited'`, [parcel])).toBe(2);
+    // On the books: 50.00 moved from what the owner owes (1200) to money held for them (2100).
+    const held = () =>
+      scalar<string>(db,
+        `select (coalesce(sum(l.credit), 0) - coalesce(sum(l.debit), 0))::text from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+          where l.account = '2100' and (e.source_id = $1 or e.source_id in (select id from public.payments where parcel_id = $2))`, [first.id, parcel]);
+    expect(await held()).toBe("50.00");
+
+    // The next year's bill takes the credit by itself.
+    const next = await scalar<string>(db,
+      `insert into public.invoices (number, parcel_id, district_id, fee_type_id, period, issue_date, due_date, total)
+       select 'INV-2099-TEST', parcel_id, district_id, fee_type_id, '2099', current_date, current_date + 30, 30
+         from public.invoices where id = $1 returning id`, [first.id]);
+    const nextBill = await db.query<{ status: string; paid: string }>(`select status::text, paid::text from public.invoices where id = $1`, [next]);
+    expect(nextBill.rows[0]).toEqual({ status: "paid", paid: "30.00" });
+    expect(await unallocated()).toBe("20.00");
+    expect(await held()).toBe("20.00");
+    expect(await scalar<number>(db, `select count(*)::int from public.parcel_history where parcel_id = $1 and action = 'credit_applied'`, [parcel])).toBe(1);
   });
 
   it("a top-up is let through the one-bill-a-year guard; a plain second bill is still refused", async () => {

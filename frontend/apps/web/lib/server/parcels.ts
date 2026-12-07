@@ -160,6 +160,12 @@ export interface HistoryDetail {
   /** Created from: the parcel it came from. Subdivided / merged: the parcels it became. */
   puns?: string[];
   landUse?: string;
+  /** An Edit: what changed, before → after. Types are named in both languages. */
+  typeChange?: { from: { so: string; en: string } | null; to: { so: string; en: string } | null };
+  sizeChange?: { from: string; to: string };
+  upperFloors?: { from: number; to: number };
+  /** A bill that followed the change: re-billed (from → to) or a new top-up (to pay). */
+  bill?: { number: string; from?: number; to?: number; toPay?: number; credit?: number; creditUsed?: number };
 }
 type HistoryEntry = { id: number; action: string; note: string | null; data?: Record<string, unknown>; at: string; detail?: HistoryDetail };
 
@@ -253,12 +259,23 @@ async function describeHistory(supabase: Awaited<ReturnType<typeof createClient>
     if (str(d.source_parcel)) parcelIds.add(str(d.source_parcel)!);
     if (Array.isArray(d.new_parcels)) for (const p of d.new_parcels) if (str(p)) parcelIds.add(p as string);
   }
-  const [transfers, changes, byNumber, parcels] = await Promise.all([
+  const typeOf = (h: HistoryEntry) => (h.data?.changes as { type?: { from?: unknown; to?: unknown } } | undefined)?.type;
+  const typeCodes = new Set<string>();
+  for (const h of rows) {
+    const t = typeOf(h);
+    if (str(t?.from)) typeCodes.add(str(t!.from)!);
+    if (str(t?.to)) typeCodes.add(str(t!.to)!);
+  }
+  const [transfers, changes, byNumber, parcels, grades] = await Promise.all([
     transferIds.size ? supabase.from("transfers").select("id, number, kind, from_owners, to_owners, type:transfer_types(name_so, name_en)").in("id", [...transferIds]) : null,
     changeIds.size ? supabase.from("parcel_changes").select("id, number, kind").in("id", [...changeIds]) : null,
     changeNumbers.size ? supabase.from("parcel_changes").select("id, number, kind").in("number", [...changeNumbers]) : null,
     parcelIds.size ? supabase.from("parcels").select("id, pun").in("id", [...parcelIds]) : null,
+    typeCodes.size ? supabase.from("property_grades").select("code, name_so, name_en").in("code", [...typeCodes]) : null,
   ]);
+  const grade = new Map(((grades?.data ?? []) as { code: string; name_so: string; name_en: string }[]).map((g) => [g.code, { so: g.name_so, en: g.name_en }]));
+  const typeName = (code: unknown) => (str(code) ? (grade.get(str(code)!) ?? { so: str(code)!, en: str(code)! }) : null);
+  const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v)) ? Number(v) : undefined);
   type Owner = { full_name?: string };
   const tr = new Map(
     ((transfers?.data ?? []) as unknown as { id: string; number: string; kind: string; from_owners: Owner[]; to_owners: Owner[]; type: { name_so: string; name_en: string } | null }[]).map((x) => [x.id, x]),
@@ -291,6 +308,19 @@ async function describeHistory(supabase: Awaited<ReturnType<typeof createClient>
     }
     if (Array.isArray(d.new_parcels)) detail.puns = (d.new_parcels as string[]).map((p) => pun.get(p)).filter((x): x is string => !!x);
     if (h.action === "use_changed" && str(d.land_use)) detail.landUse = str(d.land_use)!;
+    if (h.action === "details_updated") {
+      const ch = (d.changes ?? {}) as { type?: { from?: unknown; to?: unknown }; size?: { from?: unknown; to?: unknown } };
+      if (ch.type) detail.typeChange = { from: typeName(ch.type.from), to: typeName(ch.type.to) };
+      if (str(ch.size?.from) && str(ch.size?.to)) detail.sizeChange = { from: str(ch.size!.from)!, to: str(ch.size!.to)! };
+    }
+    if (h.action === "upper_storeys_changed" && num(d.from) !== undefined && num(d.to) !== undefined) {
+      detail.upperFloors = { from: num(d.from)!, to: num(d.to)! };
+    }
+    if ((h.action === "rebilled" || h.action === "topup_billed") && str(d.invoice)) {
+      detail.bill = { number: str(d.invoice)!, from: num(d.from), to: num(d.to), toPay: num(d.to_pay) };
+    }
+    if (h.action === "credited" && str(d.invoice)) detail.bill = { number: str(d.invoice)!, credit: num(d.amount) };
+    if (h.action === "credit_applied" && str(d.invoice)) detail.bill = { number: str(d.invoice)!, creditUsed: num(d.amount) };
     if (Object.keys(detail).length) h.detail = detail;
     delete h.data;
   }

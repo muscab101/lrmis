@@ -2766,7 +2766,12 @@
       "payment_corrected": "Lacag bixinta waa la saxay",
       "appeal_deleted": "Racfaanka waa la tirtiray",
       "assessment_deleted": "Qiimaynta waa la tirtiray",
-      "exemption_deleted": "Dhaafka waa la tirtiray"
+      "exemption_deleted": "Dhaafka waa la tirtiray",
+      "upper_storeys_changed": "Dabaqyada sare waa la beddelay",
+      "rebilled": "Biilka waa la cusboonaysiiyay",
+      "topup_billed": "Biil dheeraad ah ayaa la soo saaray",
+      "credited": "Lacag dheeraad ah: waa loo hayaa",
+      "credit_applied": "Lacagta loo hayay waa la isticmaalay"
     },
     "actions": "Ficillo",
     "actionView": "Eeg faahfaahinta",
@@ -3109,7 +3114,14 @@
     "splitToggle": "U kala qaybi guryo (flats), mid walba milkiilihiisa",
     "splitHint": "Geli dabaqyada iyo guryaha sida sahanka. {owner} wuxuu noqonayaa maamulaha dhismaha, wuxuuna bixinayaa dhulka banaan. Guri aan milkiile loo qorin wuxuu ku harayaa {owner}.",
     "splitBills": "Kaydintu waxay guri walba ka dhigaysaa dhul gooni ah oo biilal u gaar ah leh. Biilasha aan la bixin waa la joojinayaa (mid qayb la bixiyay waxaa lagu xirayaa inta la bixiyay); biilasha la bixiyay way harayaan.",
-    "splitDone": "{count} guri ayaa la sameeyay"
+    "splitDone": "{count} guri ayaa la sameeyay",
+    "historyType": "Nooca: {from} → {to}",
+    "historySize": "Cabbirka: {from} m → {to} m",
+    "historyUpperFloors": "Dabaqyada sare: {from} → {to}",
+    "historyRebill": "Biilka {number}: {from} → {to}",
+    "historyTopup": "{number}: {amount} ayaa weli la bixinayaa",
+    "historyCredit": "{number}: {amount} oo dheeraad ah ayaa loo hayaa biilka xiga",
+    "historyCreditUsed": "{amount} oo loo hayay ayaa lagu bixiyay {number}"
   },
   "notices": {
     "eyebrow": "Ogeysiis dadweyne",

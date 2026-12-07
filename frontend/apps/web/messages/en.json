@@ -2766,7 +2766,12 @@
       "payment_corrected": "Payment corrected",
       "appeal_deleted": "Appeal deleted",
       "assessment_deleted": "Assessment deleted",
-      "exemption_deleted": "Exemption deleted"
+      "exemption_deleted": "Exemption deleted",
+      "upper_storeys_changed": "Upper floors changed",
+      "rebilled": "Bill updated",
+      "topup_billed": "Top-up invoice issued",
+      "credited": "Paid over: kept as credit",
+      "credit_applied": "Credit used"
     },
     "actions": "Actions",
     "actionView": "View details",
@@ -3109,7 +3114,14 @@
     "splitToggle": "Split into flats, each with its own owner",
     "splitHint": "Set the floors and flats like in the survey. {owner} becomes the building's manager and pays the empty land. A flat with no owner typed stays with {owner}.",
     "splitBills": "Saving makes every flat its own land with its own bills. The land's unpaid bills are cancelled (a part-paid one is closed at what was paid); paid bills stay.",
-    "splitDone": "{count} flats made"
+    "splitDone": "{count} flats made",
+    "historyType": "Type: {from} → {to}",
+    "historySize": "Size: {from} m → {to} m",
+    "historyUpperFloors": "Upper floors: {from} → {to}",
+    "historyRebill": "Bill {number}: {from} → {to}",
+    "historyTopup": "{number}: {amount} still to pay",
+    "historyCredit": "{number}: {amount} paid over, kept as credit for the next bill",
+    "historyCreditUsed": "{amount} credit used on {number}"
   },
   "notices": {
     "eyebrow": "Public notice",
