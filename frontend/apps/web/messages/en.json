@@ -3767,7 +3767,8 @@
       "paid": "Paid",
       "outstanding": "Still owed",
       "overdue": "Overdue ({n})"
-    }
+    },
+    "parcelCredit": "Credit {amount}: pays the next bill by itself · held on"
   },
   "pay": {
     "title": "Pay your invoice",

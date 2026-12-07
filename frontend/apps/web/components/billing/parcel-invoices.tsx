@@ -3,6 +3,7 @@ import { Mono } from "@dhulka/ui/misc";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { listInvoices, recurringFeeTypes } from "@/lib/server/billing";
+import { createClient } from "@/lib/supabase/server";
 import { NewFeeInvoiceButton } from "./invoice-actions";
 import { InvoiceStatusBadge } from "./status";
 
@@ -11,7 +12,15 @@ export async function ParcelInvoices({ parcelId, canCreate }: { parcelId: string
   const t = await getTranslations("billing");
   const format = await getFormatter();
   const lang = await getLocale();
-  const [{ rows }, fees] = await Promise.all([listInvoices({ filter: "any", q: "", parcelId }), canCreate ? recurringFeeTypes() : []]);
+  const supabase = await createClient();
+  const [{ rows }, fees, credits] = await Promise.all([
+    listInvoices({ filter: "any", q: "", parcelId }),
+    canCreate ? recurringFeeTypes() : [],
+    // Money paid over and kept for the owner: the land's next tax bill takes it by itself (0336).
+    supabase.from("payments").select("id, receipt_no, unallocated").eq("parcel_id", parcelId).eq("status", "completed").gt("unallocated", 0).order("received_at"),
+  ]);
+  const creditRows = (credits.data ?? []) as { id: string; receipt_no: string; unallocated: number }[];
+  const credit = creditRows.reduce((s, c) => s + Number(c.unallocated), 0);
   const usd = (n: number) => format.number(Number(n), { style: "currency", currency: "USD" });
   const owed = rows.filter((r) => r.status === "issued" || r.status === "partially_paid").reduce((s, r) => s + Number(r.balance), 0);
   return (
@@ -20,6 +29,19 @@ export async function ParcelInvoices({ parcelId, canCreate }: { parcelId: string
         <div>
           <CardTitle className="text-base">{t("invoicesTitle")}</CardTitle>
           <p className="text-sm text-muted-foreground">{t("parcelOwed", { amount: usd(owed) })}</p>
+          {credit > 0 && (
+            <p className="text-sm text-success">
+              {t("parcelCredit", { amount: usd(credit) })}{" "}
+              {creditRows.map((c, n) => (
+                <span key={c.id}>
+                  {n > 0 && ", "}
+                  <Link href={`/payments/${c.id}`} className="hover:text-primary underline-offset-2 hover:underline">
+                    <Mono>{c.receipt_no}</Mono>
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
         {canCreate && <NewFeeInvoiceButton parcelId={parcelId} feeTypes={fees} />}
       </CardHeader>

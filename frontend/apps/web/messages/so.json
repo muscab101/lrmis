@@ -3767,7 +3767,8 @@
       "paid": "La bixiyay",
       "outstanding": "Weli lagu leeyahay",
       "overdue": "Waqtigii ka dhacay ({n})"
-    }
+    },
+    "parcelCredit": "Lacag loo hayo {amount}: waxay bixinaysaa biilka xiga · waxay ku jirtaa"
   },
   "pay": {
     "title": "Bixi biilkaaga",
