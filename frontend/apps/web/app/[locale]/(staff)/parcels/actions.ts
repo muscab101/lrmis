@@ -466,6 +466,8 @@ export const addLandWithUnitsAction = defineAction(
             land_use: v.landUse,
             floors: v.floors,
             footprint_m2: v.footprintM2,
+            // Every floor covers the whole built area (0337): the ground floor is the building's footprint.
+            floor_covers_footprint: v.layout === "flats",
             manager_party_id: v.managerPartyId,
             manager_name: v.managerName,
             manager_phone: v.managerPhone,

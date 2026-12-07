@@ -5,12 +5,12 @@ import { startUnits } from "@/components/parcels/land-units-inputs";
 describe("flats in several buildings", () => {
   const base = { ...startUnits("flats"), ownership: "each" as const };
 
-  it("one building keeps 01, 02…", () => {
+  it("one building keeps 01, 02…; every floor is the whole built area", () => {
     const rows = buildFlats({ ...base, levels: "2", perFloor: ["1", "2"], footprint: "100" });
     expect(rows.map((r) => [r.no, r.floor, r.own])).toEqual([
-      ["01", "0", "50"],
-      ["02", "1", "25"],
-      ["03", "1", "25"],
+      ["01", "0", "100"],
+      ["02", "1", "50"],
+      ["03", "1", "50"],
     ]);
   });
 
@@ -25,8 +25,8 @@ describe("flats in several buildings", () => {
     expect(rows.map((r) => [r.no, r.block, r.floor, r.own])).toEqual([
       ["A01", "A", "0", "50"],
       ["A02", "A", "0", "50"],
-      ["B01", "B", "0", "30"],
-      ["B02", "B", "1", "30"],
+      ["B01", "B", "0", "60"],
+      ["B02", "B", "1", "60"],
     ]);
     // The database takes 1–6 letters or numbers as a flat number.
     expect(rows.every((r) => /^[A-Z0-9]{1,6}$/.test(r.no))).toBe(true);

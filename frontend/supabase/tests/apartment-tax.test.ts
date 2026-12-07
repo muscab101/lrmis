@@ -130,3 +130,24 @@ describe("apartments: flats by floor, the rest of the plot to the manager", () =
     expect(Number(rows.rows[0]!.amount)).toBe(150);
   });
 });
+
+describe("every floor covers the whole built area (0337)", () => {
+  // 40 × 30 = 1,200 m² plot; a 600 m² building with 4 floors (ground + 3), one 600 m² flat on each floor.
+  const units = Array.from({ length: 4 }, (_, i) => ({ unit_no: String(i + 1).padStart(2, "0"), floor: i, own_m2: 600, owner_name: `Floor Owner ${i + 1}` }));
+
+  it("the ground floor is the footprint: the manager pays 1,200 − 600 = 600 m² of empty land", async () => {
+    const r = await create({ house_no: "40", plot_width_m: 40, plot_length_m: 30, floors: 3, units, floor_covers_footprint: true });
+    expect(Number(await scalar<string>(db, `select footprint_m2::text from public.parcels where id = $1`, [r.parcel_id]))).toBe(600);
+    expect(Number(await bill(r.parcel_id))).toBe(300);
+    // Ground floor 600 × $2, each upper floor 600 × $1.
+    const flats = await db.query<{ id: string }>(`select id from public.parcels where parent_id = $1 order by unit_no`, [r.parcel_id]).then((x) => x.rows);
+    expect(await Promise.all(flats.map((f) => bill(f.id).then(Number)))).toEqual([1200, 600, 600, 600]);
+  });
+
+  it("buildings made the old way keep all flats together as the footprint", async () => {
+    const old = units.map((u) => ({ ...u, own_m2: 150 }));
+    const r = await create({ house_no: "41", plot_width_m: 40, plot_length_m: 30, floors: 3, units: old });
+    expect(Number(await scalar<string>(db, `select footprint_m2::text from public.parcels where id = $1`, [r.parcel_id]))).toBe(600);
+    expect(await scalar<boolean>(db, `select floor_covers_footprint from public.parcels where id = $1`, [r.parcel_id])).toBe(false);
+  });
+});

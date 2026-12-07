@@ -66,7 +66,7 @@ describe("split land into flats from its Edit", () => {
     pun = await scalar<string>(db, `select pun from public.parcels where id = $1`, [parcel]);
     await expectError(split(parcel, { floors: 1, units: [flats[0]] }), "VALIDATION: units_few");
     await expectError(split(parcel, { units: flats }), "VALIDATION: unit_floors");
-    await expectError(split(parcel, { floors: 1, units: flats.map((f) => ({ ...f, own_m2: 40 })) }), "VALIDATION: flats_too_big");
+    await expectError(split(parcel, { floors: 1, units: flats.map((f) => ({ ...f, own_m2: 80 })) }), "VALIDATION: flats_too_big");
     await expectError(split(parcel, { floors: 1, units: [flats[0], { ...flats[1], owner_name: "Al" }] }), "VALIDATION: owner_name");
     await expectError(split(parcel, { floors: 1, units: [flats[0], { ...flats[1], unit_no: "01" }] }), "VALIDATION: unit_no_twice");
     expect(await scalar<string>(db, `select layout from public.parcels where id = $1`, [parcel])).toBe("house");
@@ -81,9 +81,10 @@ describe("split land into flats from its Edit", () => {
       `select f.code, i.status, i.total::text, i.paid::text from public.invoices i join public.fee_types f on f.id = i.fee_type_id where i.parcel_id = $1 order by i.created_at, f.code`,
       [parcel],
     );
-    // The old tax bill (144 m² × 0.3 = 43.20) is now this year's manager's bill: the empty land (144 − 120 = 24 m² × 0.1
-    // = 2.40), but never below the 5.00 paid, so 5.00, paid. Its service charge is cancelled. No second bill this year.
-    expect(bills.rows.filter((b) => b.code === "property_bill")).toEqual([{ code: "property_bill", status: "paid", total: "5.00", paid: "5.00" }]);
+    // The old tax bill (144 m² × 0.3 = 43.20) is now this year's manager's bill: the empty land. Every floor covers the
+    // built area (0337), so the footprint is the ground floor's 2 × 30 = 60 m²: 144 − 60 = 84 m² × 0.1 = 8.40, with the
+    // 5.00 already paid on it. Its service charge is cancelled. No second bill this year.
+    expect(bills.rows.filter((b) => b.code === "property_bill")).toEqual([{ code: "property_bill", status: "partially_paid", total: "8.40", paid: "5.00" }]);
     expect(bills.rows.filter((b) => b.code === "service_charge").every((b) => b.status === "cancelled")).toBe(true);
   });
 
@@ -94,14 +95,14 @@ describe("split land into flats from its Edit", () => {
       `select f.code, i.status, i.total::text from public.invoices i join public.fee_types f on f.id = i.fee_type_id where i.parcel_id = $1 order by i.created_at, f.code`,
       [other],
     );
-    expect(bills.rows.filter((b) => b.status !== "cancelled")).toEqual([{ code: "property_bill", status: "issued", total: "2.40" }]);
+    expect(bills.rows.filter((b) => b.status !== "cancelled")).toEqual([{ code: "property_bill", status: "issued", total: "8.40" }]);
     expect(bills.rows.filter((b) => b.status === "cancelled").length).toBeGreaterThan(0);
   });
 
   it("the owner becomes the manager; each flat is registered land with its own owner and bills", async () => {
     const l = await db.query<{ layout: string; floors: number; units: number; footprint_m2: string; manager_name: string }>(
       `select layout, floors, units, footprint_m2::text, manager_name from public.parcels where id = $1`, [parcel]);
-    expect(l.rows[0]).toMatchObject({ layout: "flats", floors: 1, units: 4, footprint_m2: "120.00", manager_name: "Cabdi Xasan Nuur" });
+    expect(l.rows[0]).toMatchObject({ layout: "flats", floors: 1, units: 4, footprint_m2: "60.00", manager_name: "Cabdi Xasan Nuur" });
     const roles = await db.query<{ role: string; ended: boolean }>(`select role::text, valid_to is not null ended from public.parcel_owners where parcel_id = $1 order by created_at`, [parcel]);
     expect(roles.rows).toEqual([{ role: "owner", ended: true }, { role: "manager", ended: false }]);
 

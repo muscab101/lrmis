@@ -9,9 +9,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { FlatBlock, UnitRow, UnitsValue } from "@/components/parcels/land-units-inputs";
 
 /**
- * A block of flats, the simple way (owner's rule, 2026-11-21):
+ * A block of flats, the simple way (owner's rule, 2026-11-21; every floor the whole built area, 2026-12-07):
  *   plot 40 × 30 = 1,200 m²; the building covers 600 m², so 1,200 − 600 = 600 m² is empty land.
- *   600 m² over 3 floors = 200 m² a floor; a floor with 2 flats = 100 m² a flat (each floor may have its own count).
+ *   Every floor covers the built area: 600 m² a floor; a floor with 2 flats = 300 m² a flat (each floor may have its own count).
  *   A ground-floor flat pays its m² × the base (Apartment) price, a flat above × the Upper Floors price,
  *   and the empty land × the Empty Land price.
  * One owner: they pay all of it. Each flat its own owner: every flat owner pays their flat, the manager the empty land.
@@ -33,8 +33,8 @@ export const blocksOf = (value: UnitsValue): FlatBlock[] =>
 /** Each floor's number of flats in one building (floor 0, the ground floor, first). */
 const counts = (b: FlatBlock) => b.perFloor.slice(0, Math.floor(n(b.levels))).map((x) => Math.floor(n(x)));
 
-/** The flats building by building, floor by floor (the ground floor is floor 0): each floor has an equal share of its
- *  building's built area, shared by its flats. With more than one building the flats are A01, A02… B01… */
+/** The flats building by building, floor by floor (the ground floor is floor 0): every floor is the building's whole
+ *  built area, shared by its flats. With more than one building the flats are A01, A02… B01… */
 export function buildFlats(value: UnitsValue): UnitRow[] {
   const blocks = blocksOf(value);
   const many = blocks.length > 1;
@@ -47,12 +47,9 @@ export function buildFlats(value: UnitsValue): UnitRow[] {
     const per = counts(b);
     if (!levels || per.length < levels || per.some((k) => k < 1)) return [];
     const built = n(b.footprint);
-    let given = 0;
     let inBlock = 0;
     per.forEach((k, floor) => {
-      // The last floor takes the rounding so all flats add up to the built area exactly.
-      const floorArea = floor === levels - 1 ? round2(built - given) : round2(built / levels);
-      given += floorArea;
+      const floorArea = round2(built);
       const each = round2(floorArea / k);
       for (let j = 0; j < k; j++) {
         const no = many ? `${b.name}${flatNo(inBlock)}` : flatNo(inBlock);
@@ -60,7 +57,7 @@ export function buildFlats(value: UnitsValue): UnitRow[] {
         const old = byNo.get(no) ?? (many ? undefined : value.units[rows.length]);
         const own = built > 0 ? (j === k - 1 ? round2(floorArea - each * (k - 1)) : each) : 0;
         // A size typed by hand stays while the flat stays on its floor.
-        const kept = old?.sized && old.floor === String(floor);
+        const kept = old?.sized && old.floor === String(floor) && n(old.own) > 0;
         rows.push({
           no,
           floor: String(floor),
@@ -266,7 +263,7 @@ export function FlatsInputs({
                   <div className="divide-y rounded-md border">
                     {Array.from({ length: levels }, (_, floor) => {
                       const k = per[floor] ?? 0;
-                      const floorArea = bBuilt > 0 ? bBuilt / levels : 0;
+                      const floorArea = bBuilt;
                       // The floor's built-up area (its flats' sizes, as typed) and what its flats pay in a year.
                       const onFloor = value.units.filter((u) => (!many || u.block === b.name) && Number(u.floor) === floor);
                       const floorBuilt = area(onFloor);
