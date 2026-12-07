@@ -1,0 +1,133 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { beforeAll, describe, expect, it } from "vitest";
+import { asUser, bootstrapSuperAdmin, completeLand, createDb, createStaff, scalar, square } from "./harness";
+
+// A paid land whose type, size or upper floors change gets a new top-up invoice (0332): the year's bill now, less what
+// was already paid on the old invoice, so its amount due is the balance the owner still has to pay.
+let db: PGlite;
+let admin: string;
+let surveyor: string;
+let hodan: string;
+let nbhd: string;
+
+const land = (extra: Record<string, unknown> = {}) => ({
+  district_id: hodan, neighbourhood_id: nbhd, pin_lon: 45.3, pin_lat: 2.04, plot_width_m: 10, plot_length_m: 10,
+  property_type: "villa", land_use: "residential", owner_name: "Cabdi Xasan Nuur", owner_phone: "+252615550177", ...extra,
+});
+type Bill = { id: string; number: string; status: string; total: string; paid: string; topup_of: string | null; lines: string };
+const taxBills = (parcel: string) =>
+  db.query<Bill>(
+    `select i.id, i.number, i.status::text, i.total::text, i.paid::text, i.topup_of,
+            (select string_agg(l.description || ' = ' || l.amount, ' | ' order by l.created_at, l.amount desc) from public.invoice_lines l where l.invoice_id = i.id) lines
+       from public.invoices i join public.fee_types f on f.id = i.fee_type_id
+      where i.parcel_id = $1 and f.code in ('property_bill', 'property_tax') and i.status <> 'cancelled'
+      order by i.created_at, i.number`, [parcel]).then((r) => r.rows);
+const pay = (parcel: string, invoice: string, amount: number) =>
+  db.query(`select private.record_payment(jsonb_build_object('parcel_id', $1::text, 'invoice_id', $2::text, 'method', 'cash', 'amount', $3::numeric))`, [parcel, invoice, amount]);
+const edit = (parcel: string, p: Record<string, unknown>) =>
+  asUser(db, admin, (tx) => tx.query(`select public.parcel_update_details($1, $2)`, [parcel, JSON.stringify(p)]));
+
+async function paidRegisteredVilla(houseNo: string): Promise<{ parcel: string; first: Bill }> {
+  const out = await asUser(db, surveyor, (tx) => scalar<{ parcel_id: string }>(tx, `select public.field_land_create($1)`, [JSON.stringify(land({ house_no: houseNo }))]));
+  await completeLand(db);
+  await asUser(db, admin, (tx) => tx.query(`select public.parcel_register($1)`, [out.parcel_id]));
+  const [first] = await taxBills(out.parcel_id);
+  await pay(out.parcel_id, first!.id, Number(first!.total));
+  return { parcel: out.parcel_id, first: first! };
+}
+
+beforeAll(async () => {
+  db = await createDb();
+  const region = await scalar<string>(db, `insert into public.regions (code, name_so, name_en) values ('BN','Banaadir','Banadir') returning id`);
+  hodan = await scalar<string>(db, `insert into public.districts (region_id, code, name_so, name_en) values ($1,'HDN','Hodan','Hodan') returning id`, [region]);
+  const section = await scalar<string>(db, `insert into public.sections (district_id, code, name_so, name_en) values ($1,'S1','S','S') returning id`, [hodan]);
+  const sector = await scalar<string>(db, `insert into public.sectors (section_id, code, name_so, name_en) values ($1,'K1','K','K') returning id`, [section]);
+  nbhd = await scalar<string>(
+    db,
+    `insert into public.neighbourhoods (sector_id, code, name_so, name_en, geom)
+     values ($1,'012','Taleex','Taleh', extensions.st_multi(extensions.st_setsrid(extensions.st_geomfromgeojson($2), 4326))) returning id`,
+    [sector, JSON.stringify(square(45.3, 2.04, 0.004))],
+  );
+  admin = await bootstrapSuperAdmin(db);
+  surveyor = await createStaff(db, admin, "surveyor@gmail.com", ["surveyor"], [hodan]);
+  for (const [code, name, amount] of [["villa", "Villa", 0.3], ["storey", "Storey building", 0.4], ["upper", "Upper Floors", 0.2]] as const) {
+    await db.query(
+      `insert into public.property_grades (code, name_so, name_en, amount) values ($1, $2, $2, $3) on conflict (code) do update set amount = $3, active = true`,
+      [code, name, amount],
+    );
+  }
+});
+
+describe("top-up invoice for paid land (0332)", () => {
+  it("Villa paid, then a Storey building with 4 upper floors: a new invoice for the rest", async () => {
+    const { parcel, first } = await paidRegisteredVilla("41");
+    expect(first.total).toBe("30.00"); // 100 m² × 0.30
+    await edit(parcel, { property_type: "storey" });
+    await asUser(db, admin, (tx) => tx.query(`select public.parcel_set_upper_storeys($1, 4)`, [parcel]));
+
+    const bills = await taxBills(parcel);
+    expect(bills).toHaveLength(2);
+    // The paid Villa bill stays as it was.
+    expect(bills[0]).toMatchObject({ number: first.number, status: "paid", total: "30.00", paid: "30.00" });
+    // The top-up: 100 × 0.40 + 4 × 100 × 0.20 = 120.00 now, less the 30.00 paid = 90.00 to pay.
+    const topup = bills[1]!;
+    expect(topup).toMatchObject({ status: "issued", total: "90.00", paid: "0.00", topup_of: first.id });
+    expect(topup.lines).toContain(`Already paid for ${new Date().getFullYear()} on ${first.number} (30.00 USD) = -30.00`);
+    expect(topup.lines).toContain("Upper storeys changed from 0 to 4");
+  });
+
+  it("paid in full; then more upper floors: a second top-up for the rest only", async () => {
+    const { parcel } = await paidRegisteredVilla("42");
+    await edit(parcel, { property_type: "storey" });
+    let bills = await taxBills(parcel);
+    expect(bills.map((b) => b.total)).toEqual(["30.00", "10.00"]); // 40.00 now, 30.00 paid
+    await pay(parcel, bills[1]!.id, 10);
+    await asUser(db, admin, (tx) => tx.query(`select public.parcel_set_upper_storeys($1, 1)`, [parcel]));
+    bills = await taxBills(parcel);
+    expect(bills.map((b) => [b.status, b.total])).toEqual([["paid", "30.00"], ["paid", "10.00"], ["issued", "20.00"]]);
+    expect(bills[2]!.lines).toContain(`on ${bills[0]!.number} (30.00 USD), ${bills[1]!.number} (10.00 USD) = -40.00`);
+  });
+
+  it("an open top-up follows the next change, never doubling the year's bill", async () => {
+    const { parcel } = await paidRegisteredVilla("43");
+    await edit(parcel, { property_type: "storey" });
+    await edit(parcel, { plot_width_m: 20, plot_length_m: 10 }); // 200 m² × 0.40 = 80.00 now
+    const bills = await taxBills(parcel);
+    expect(bills.map((b) => [b.status, b.total])).toEqual([["paid", "30.00"], ["issued", "50.00"]]);
+  });
+
+  it("a top-up brings no service charge and no registration fees (0333)", async () => {
+    const { parcel } = await paidRegisteredVilla("46");
+    const others = () =>
+      scalar<number>(db, `select count(*)::int from public.invoices i join public.fee_types f on f.id = i.fee_type_id
+                           where i.parcel_id = $1 and f.code not in ('property_bill', 'property_tax') and i.status <> 'cancelled'`, [parcel]);
+    const before = await others();
+    // A registration fee set up after this land was registered (like land from the old system): a first bill would
+    // charge it; a top-up must not.
+    await asUser(db, admin, (tx) =>
+      tx.query(`select public.valuation_save_fee_type(null, $1)`, [
+        JSON.stringify({ code: "garbage", name_so: "garbage", name_en: "garbage", interval: "one_off", amount: 0.05, active: true, charge_on: ["registration"], factors: ["area"] }),
+      ]),
+    );
+    await edit(parcel, { property_type: "storey" });
+    expect((await taxBills(parcel)).map((b) => b.total)).toEqual(["30.00", "10.00"]);
+    expect(await others()).toBe(before);
+  });
+
+  it("a cheaper type or no change: no top-up and no refund", async () => {
+    const { parcel } = await paidRegisteredVilla("44");
+    await edit(parcel, { property_type: "upper" }); // 100 × 0.20 = 20.00, below the 30.00 paid
+    await edit(parcel, { house_no: "44A" });
+    expect((await taxBills(parcel)).map((b) => [b.status, b.total])).toEqual([["paid", "30.00"]]);
+  });
+
+  it("a top-up is let through the one-bill-a-year guard; a plain second bill is still refused", async () => {
+    const { parcel, first } = await paidRegisteredVilla("45");
+    await expect(
+      db.query(`insert into public.invoices (number, parcel_id, district_id, fee_type_id, period, issue_date, due_date, total)
+                select 'INV-COPY', parcel_id, district_id, fee_type_id, period, issue_date, due_date, total from public.invoices where id = $1`, [first.id]),
+    ).rejects.toThrow(/duplicate_bill/);
+    await edit(parcel, { property_type: "storey" });
+    expect((await taxBills(parcel)).map((b) => b.total)).toEqual(["30.00", "10.00"]);
+  });
+});
