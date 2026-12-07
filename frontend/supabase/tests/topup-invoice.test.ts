@@ -114,6 +114,15 @@ describe("top-up invoice for paid land (0332)", () => {
     expect(await others()).toBe(before);
   });
 
+  it("bill lines write sizes plainly, not rounded (0334)", async () => {
+    const out = await asUser(db, surveyor, (tx) =>
+      scalar<{ parcel_id: string }>(tx, `select public.field_land_create($1)`, [JSON.stringify(land({ house_no: "47", plot_width_m: 11.5, plot_length_m: 14.5 }))]));
+    const [bill] = await taxBills(out.parcel_id);
+    expect(bill!.lines).toContain("Villa: 11.5 m × 14.5 m = 166.75 m² × 0.30 USD per m²");
+    expect(await scalar<string>(db, `select private.num_text(12.5000000000000000)`)).toBe("12.5");
+    expect(await scalar<string>(db, `select private.num_text(12.00)`)).toBe("12");
+  });
+
   it("a cheaper type or no change: no top-up and no refund", async () => {
     const { parcel } = await paidRegisteredVilla("44");
     await edit(parcel, { property_type: "upper" }); // 100 × 0.20 = 20.00, below the 30.00 paid
