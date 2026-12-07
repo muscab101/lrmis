@@ -138,7 +138,7 @@ function partyInput(o: PartyDb): PartyInput {
 }
 
 export const parcelEditInfoAction = defineAction("parcels.edit_info", z.object({ id: z.uuid() }), async (v, ctx) => {
-  const [{ data: parcel }, { data: types }, { data: canEditOwner }] = await Promise.all([
+  const [{ data: parcel }, { data: types }, { data: canEditOwner }, { data: buildingTypes }] = await Promise.all([
     ctx.supabase
       .from("parcels")
       .select("property_type, flat_no, plot_width_m, plot_length_m, land_use, units, status, parent_id, own_m2, unit_floor, layout, upper_storeys, parcel_owners(role, valid_to, party:parties(id, kind, full_name, mother_name, gender, date_of_birth, nationality, id_type, id_number, phone, email, address, next_of_kin, org_registration_no, district_id, owner_type_id))")
@@ -146,6 +146,8 @@ export const parcelEditInfoAction = defineAction("parcels.edit_info", z.object({
       .maybeSingle(),
     ctx.supabase.from("property_grades").select("code, name_so, name_en, active, amount").order("sort").order("name_en"),
     ctx.supabase.rpc("has_permission", { p_key: "owners.update" }),
+    // The field form's building types (Valuation → Building types): the type picker works the same in Edit.
+    ctx.supabase.from("building_types").select("id, name_so, name_en, layout, grade_code").eq("active", true).not("grade_code", "is", null).order("sort").order("name_en"),
   ]);
   const p = parcel as {
     property_type: string | null;
@@ -196,6 +198,10 @@ export const parcelEditInfoAction = defineAction("parcels.edit_info", z.object({
         }
       : null,
     types: (types ?? []) as { code: string; name_so: string; name_en: string; active: boolean; amount: number | null }[],
+    /** One house or a building of flats (a compound can't be made from one land here). */
+    buildingTypes: ((buildingTypes ?? []) as { id: string; name_so: string; name_en: string; layout: string; grade_code: string }[]).filter(
+      (b) => b.layout === "house" || b.layout === "flats",
+    ) as { id: string; name_so: string; name_en: string; layout: "house" | "flats"; grade_code: string }[],
   };
 });
 

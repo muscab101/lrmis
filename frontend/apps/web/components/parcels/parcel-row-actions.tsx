@@ -6,7 +6,7 @@ import { Field } from "@dhulka/ui/field";
 import { NativeSelect, Tooltip } from "@dhulka/ui/form-controls";
 import { LAND_USES } from "@dhulka/core/schemas";
 import { Input, Textarea } from "@dhulka/ui/input";
-import { BadgeCheck, Building2, Ellipsis, Info, Lock, LockOpen, MapPin, Pencil, Trash2, UserRound } from "lucide-react";
+import { BadgeCheck, Ellipsis, Info, Lock, LockOpen, MapPin, Pencil, Trash2, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { type BillCheck, deleteParcelAction, lockParcelAction, parcelBillCheckAction, parcelEditInfoAction, registerParcelAction, splitIntoFlatsAction, unlockParcelAction, updateParcelDetailsAction } from "@/app/[locale]/(staff)/parcels/actions";
@@ -61,24 +61,29 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
   // The size and type when the edit opened: a change to them shows Re-bill and Approve after saving.
   const [sizeBefore, setSizeBefore] = useState("");
   const [bill, setBill] = useState<NonNullable<BillCheck> | null>(null);
-  // An apartment saved as one house can be split into flats here, each with its own owner (as in the survey).
-  const [split, setSplit] = useState(false);
-  const [flatsValue, setFlatsValue] = useState<UnitsValue>(() => ({ ...startUnits("flats"), ownership: "each" }));
+  // A building of flats, as in the field form: one owner (upper storeys on one bill), or an apartment split into flats
+  // with an owner for each flat. It opens as it is saved: one owner, with its upper storeys.
+  const [flatsValue, setFlatsValue] = useState<UnitsValue>(() => startUnits("flats"));
   useEffect(() => {
     if (dialog !== "edit") return;
     setInfo(null);
-    setSplit(false);
-    setFlatsValue({ ...startUnits("flats"), ownership: "each" });
+    setFlatsValue(startUnits("flats"));
     void parcelEditInfoAction({ id: parcel.id }).then((r) => {
       if (!r.ok) return;
       setInfo(r.data);
+      setFlatsValue({ ...startUnits("flats"), ownership: "one", upper: r.data.upperStoreys ?? "" });
       setSizeBefore(sizeKey(r.data));
     });
   }, [dialog, parcel.id]);
   const apartment = !!info && isApartmentType(info.propertyType, info.types);
-  // Upper storeys only mean something for a storey building (or a one-owner apartment).
-  const splitting = apartment && !!info?.canSplit && split;
-  const storeyed = !!info && !splitting && (info.propertyType === "storey" || info.propertyType === "apartment");
+  // The building type (Valuation → Building types) of the land's price grade, grouped as in the field form.
+  const buildingType = info?.buildingTypes.find((b) => b.grade_code === info.propertyType) ?? null;
+  const flatsType = buildingType?.layout === "flats";
+  // A storey building always has one owner; an apartment asks (when it has an owner to be the manager).
+  const chooseOwnership = flatsType && info?.propertyType !== "storey" && !!info?.canSplit;
+  const splitting = chooseOwnership && flatsValue.ownership === "each";
+  // Upper storeys only mean something for a building of flats with one owner.
+  const storeyed = !!info && flatsType && !splitting;
   const priceOf = (code: string) => info?.types.find((g) => g.code === code && g.active)?.amount ?? null;
   const locked = !!parcel.locked_at;
   const partial = parcel.status === "draft" || parcel.status === "surveyed" || parcel.status === "verified";
@@ -203,7 +208,7 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
             if (sized && !(Number(info.widthM) > 0)) need.widthM = ["validation.required"];
             if (sized && !(Number(info.lengthM) > 0)) need.lengthM = ["validation.required"];
             if (info.unit?.partial && !(Number(info.unit.ownM2) > 0)) need.ownM2 = ["validation.required"];
-            if (info.propertyType === "storey" && info.upperStoreys !== null && !(Math.floor(Number(info.upperStoreys)) >= 1))
+            if (info.propertyType === "storey" && info.upperStoreys !== null && !(Math.floor(Number(flatsValue.upper)) >= 1))
               need.upperStoreys = ["validation.required"];
             if (info.ownerDetails) {
               if (!info.ownerDetails.input.ownerTypeId) need["owner.ownerTypeId"] = ["validation.required"];
@@ -221,7 +226,7 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
                   ...(info.unit ? {} : { flatNo: apartment ? info.flatNo : "" }),
                   landUse: info.landUse,
                   // Another type has no upper storeys: they go back to 0 so they are no longer billed.
-                  ...(info.upperStoreys !== null ? { upperStoreys: storeyed ? info.upperStoreys : "0" } : {}),
+                  ...(info.upperStoreys !== null ? { upperStoreys: storeyed ? flatsValue.upper || "0" : "0" } : {}),
                   ...(info.unit
                     ? info.unit.partial
                       ? { ownM2: info.unit.ownM2, ...(info.unit.flats ? { unitFloor: info.unit.floor } : {}) }
@@ -273,16 +278,50 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
                 </Field>
                 {/* Registered land keeps the size and type its bills and certificate were made from. */}
                 {(partial || info?.registeredSize) && (
-                  <Field id={`type-${parcel.id}`} label={ta("propertyType")} error={fe("propertyType")} required>
-                    <NativeSelect value={info?.propertyType ?? ""} disabled={!info} onChange={(e) => info && setInfo({ ...info, propertyType: e.target.value })}>
+                  <Field
+                    id={`type-${parcel.id}`}
+                    label={tf("houseType")}
+                    hint={buildingType ? tf(`layoutHint_${buildingType.layout}`) : tf("houseTypeHint")}
+                    error={fe("propertyType")}
+                    required
+                  >
+                    {/* The same choice as the field form: one house, or a building of flats (a storey building or an apartment). */}
+                    <NativeSelect
+                      value={buildingType ? buildingType.id : info?.propertyType ? `grade:${info.propertyType}` : ""}
+                      disabled={!info}
+                      onChange={(e) => {
+                        if (!info || e.target.value.startsWith("grade:")) return;
+                        const b = info.buildingTypes.find((x) => x.id === e.target.value);
+                        setInfo({ ...info, propertyType: b?.grade_code ?? "" });
+                        if (b?.layout === "flats") {
+                          const ownership = b.grade_code === "storey" || !info.canSplit ? "one" : "each";
+                          setFlatsValue((u) => (u.ownership === ownership ? u : { ...startUnits("flats"), ownership, upper: u.upper }));
+                        }
+                      }}
+                    >
                       <option value="">{ta("choose")}</option>
-                      {(info?.types ?? [])
-                        .filter((p) => p.active || p.code === info?.propertyType)
-                        .map((p) => (
-                          <option key={p.code} value={p.code}>
-                            {locale === "so" ? p.name_so : p.name_en}
-                          </option>
-                        ))}
+                      {/* A type saved before that has no building type now stays as it is until another is picked. */}
+                      {info?.propertyType && !buildingType && (
+                        <option value={`grade:${info.propertyType}`}>
+                          {(() => {
+                            const g = info.types.find((x) => x.code === info.propertyType);
+                            return g ? (locale === "so" ? g.name_so : g.name_en) : info.propertyType;
+                          })()}
+                        </option>
+                      )}
+                      {(["house", "flats"] as const).map((l) =>
+                        info?.buildingTypes.some((x) => x.layout === l) ? (
+                          <optgroup key={l} label={tf(`houseTypeGroup_${l}`)}>
+                            {info.buildingTypes
+                              .filter((x) => x.layout === l)
+                              .map((x) => (
+                                <option key={x.id} value={x.id}>
+                                  {locale === "so" ? x.name_so : x.name_en}
+                                </option>
+                              ))}
+                          </optgroup>
+                        ) : null,
+                      )}
                     </NativeSelect>
                   </Field>
                 )}
@@ -295,12 +334,6 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
                     ))}
                   </NativeSelect>
                 </Field>
-                {/* Storeys above the ground floor: billed on the same invoice at the Upper Floors price. */}
-                {info && info.upperStoreys !== null && storeyed && (
-                  <Field id={`storeys-${parcel.id}`} label={tf("upperStoreys")} hint={tf("upperStoreysEditHint")} error={fe("upperStoreys")} required={info.propertyType === "storey"}>
-                    <Input type="number" inputMode="numeric" min={0} max={100} value={info.upperStoreys} onChange={(e) => setInfo({ ...info, upperStoreys: e.target.value })} />
-                  </Field>
-                )}
                 {apartment && !info?.unit && !splitting && (
                   <Field id={`flat-${parcel.id}`} label={ta("flatNo")} hint={ta("flatNoHint")} error={fe("flatNo")} className="sm:col-span-2">
                     <Input value={info!.flatNo} maxLength={20} onChange={(e) => setInfo({ ...info!, flatNo: e.target.value })} />
@@ -340,32 +373,24 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
               </div>
             </fieldset>
 
-            {/* An apartment saved as one house: its floors and flats, each flat with its own owner (as in the survey). */}
-            {apartment && info?.canSplit && (
-              <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="flex items-center gap-1.5 px-1 text-sm font-medium">
-                  <Building2 className="size-4" aria-hidden />
-                  {t("splitTitle")}
-                </legend>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={split} onChange={(e) => setSplit(e.target.checked)} />
-                  {t("splitToggle")}
-                </label>
-                {split && (
-                  <>
-                    <p className="text-muted-foreground text-xs">{t("splitHint", { owner: info.currentOwner?.full_name ?? "" })}</p>
-                    <FlatsInputs
-                      landArea={Number(info.widthM) * Number(info.lengthM) || 0}
-                      value={flatsValue}
-                      onChange={(next) => setFlatsValue({ ...next, ownership: "each" })}
-                      fixedOwner={info.currentOwner}
-                      prices={{ base: priceOf("apartment"), upper: priceOf("upper"), empty: priceOf("warehouse") }}
-                    />
-                    {fe("flats") && <p className="text-danger text-xs font-medium">{fe("flats")}</p>}
-                    <p className="bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-xs">{t("splitBills")}</p>
-                  </>
-                )}
-              </fieldset>
+            {/* A building of flats, as in the field form: one owner with its upper storeys on one bill, or (an apartment)
+                floors and flats with an owner for each flat; the land's owner becomes the manager. */}
+            {info && info.upperStoreys !== null && flatsType && (partial || info.registeredSize) && (
+              <div className="space-y-2">
+                {splitting && <p className="text-muted-foreground text-xs">{t("splitHint", { owner: info.currentOwner?.full_name ?? "" })}</p>}
+                <FlatsInputs
+                  landArea={Number(info.widthM) * Number(info.lengthM) || 0}
+                  value={flatsValue}
+                  onChange={setFlatsValue}
+                  fixedOwner={info.currentOwner}
+                  prices={{ base: priceOf("apartment"), upper: priceOf("upper"), empty: priceOf("warehouse") }}
+                  buildingPrice={info.propertyType ? priceOf(info.propertyType) : null}
+                  chooseOwnership={chooseOwnership}
+                  storeysError={fe("upperStoreys")}
+                />
+                {splitting && fe("flats") && <p className="text-danger text-xs font-medium">{fe("flats")}</p>}
+                {splitting && <p className="bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-xs">{t("splitBills")}</p>}
+              </div>
             )}
 
             {/* The owner, saved in the same go. */}
