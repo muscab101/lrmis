@@ -144,7 +144,7 @@ export const parcelEditInfoAction = defineAction("parcels.edit_info", z.object({
       .select("property_type, flat_no, plot_width_m, plot_length_m, land_use, units, status, parent_id, own_m2, unit_floor, layout, upper_storeys, parcel_owners(role, valid_to, party:parties(id, kind, full_name, mother_name, gender, date_of_birth, nationality, id_type, id_number, phone, email, address, next_of_kin, org_registration_no, district_id, owner_type_id))")
       .eq("id", v.id)
       .maybeSingle(),
-    ctx.supabase.from("property_grades").select("code, name_so, name_en, active").order("sort").order("name_en"),
+    ctx.supabase.from("property_grades").select("code, name_so, name_en, active, amount").order("sort").order("name_en"),
     ctx.supabase.rpc("has_permission", { p_key: "owners.update" }),
   ]);
   const p = parcel as {
@@ -181,6 +181,10 @@ export const parcelEditInfoAction = defineAction("parcels.edit_info", z.object({
     ownerDetails: p && p.status !== "archived" && owner && canEditOwner === true ? { id: owner.id, input: partyInput(owner) } : null,
     /** Registered house (not flats, a compound or a unit): its type and size can change; this year's tax bill follows. */
     registeredSize: !!p && !p.parent_id && p.layout === "house" && !["draft", "surveyed", "verified"].includes(p.status),
+    /** One house (not a unit, flats or a compound) with an owner: an apartment can be split into flats here. */
+    canSplit: !!p && !p.parent_id && p.layout === "house" && p.status !== "archived" && !!owner,
+    /** Who becomes the manager when it is split into flats. */
+    currentOwner: owner ? { full_name: owner.full_name, phone: owner.phone } : null,
     /** A flat or compound house: its size is its own m², not a width and length. */
     unit: p?.parent_id
       ? {
@@ -191,7 +195,7 @@ export const parcelEditInfoAction = defineAction("parcels.edit_info", z.object({
           partial: ["draft", "surveyed", "verified"].includes(p.status),
         }
       : null,
-    types: (types ?? []) as { code: string; name_so: string; name_en: string; active: boolean }[],
+    types: (types ?? []) as { code: string; name_so: string; name_en: string; active: boolean; amount: number | null }[],
   };
 });
 
@@ -343,6 +347,55 @@ const landError = (err: unknown): never => {
   }
   throw err;
 };
+
+/**
+ * Land saved as one house split into a block of flats from its Edit (0331): the current owner becomes the manager,
+ * every flat its own land with the owner typed for it (empty: the current owner keeps it); unpaid bills are billed per flat.
+ */
+export const splitIntoFlatsAction = defineAction(
+  "parcels.splitFlats",
+  z.object({
+    id: z.uuid(),
+    /** Storeys above the ground floor (the database counts floors 0 … this). */
+    floors: z.number().int().min(1).max(100),
+    units: z
+      .array(
+        z.object({
+          no: z.string().trim().max(6, "validation.too_long"),
+          floor: z.number().int().min(0).max(100),
+          ownM2: z.number().positive(),
+          ownerName: z.string().trim().max(200, "validation.too_long").default(""),
+          ownerPhone: z.string().trim().max(30, "validation.too_long").default(""),
+        }),
+      )
+      .min(2)
+      .max(200),
+  }),
+  async (v, ctx) => {
+    try {
+      const out = unwrap(
+        await ctx.supabase.rpc("parcel_split_flats", {
+          p_parcel: v.id,
+          p: {
+            floors: v.floors,
+            units: v.units.map((u) => ({ unit_no: u.no, floor: u.floor, own_m2: u.ownM2, owner_name: u.ownerName, owner_phone: u.ownerPhone })),
+          },
+        }),
+        "split into flats",
+      ) as { flats: number };
+      refresh();
+      revalidatePath("/[locale]/invoices", "layout");
+      revalidatePath("/[locale]/owners", "layout");
+      return out;
+    } catch (err) {
+      // The land has no owner to become the manager.
+      if (err instanceof AppFailure && err.code === "VALIDATION" && err.values?.detail === "owner") {
+        throw new AppFailure("CONFLICT", { ...err.values, detail: "split_no_owner" });
+      }
+      throw err;
+    }
+  },
+);
 
 /** A flats building or a shared compound with all its units. */
 export const addLandWithUnitsAction = defineAction(

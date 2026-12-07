@@ -368,7 +368,11 @@
       "missing": "Fill these in before registering: {list}.",
       "needs_documents": "More documents are needed before this transfer can be approved.",
       "document_type": "Only PDF, Word, JPG, PNG, MP4, MOV, WebM, MP3, WAV, M4A, AAC or OGG files can be attached.",
-      "cashier_partial": "This land isn't registered yet, so its bills aren't collected at the cashier. Register the land first; its bills then appear here."
+      "cashier_partial": "This land isn't registered yet, so its bills aren't collected at the cashier. Register the land first; its bills then appear here.",
+      "flats_too_big": "The flats together are bigger than the plot. Lower the area the building covers.",
+      "flats_already": "This land is already a block of flats or is part of one.",
+      "owner_name": "Each owner's name needs at least 3 letters, or leave it empty.",
+      "split_no_owner": "This land has no owner, so nobody can become the building's manager. Add the owner first."
     },
     "blockers": {
       "demolished": "the land is demolished",
@@ -3100,7 +3104,12 @@
       "billUpperStoreys": "{count, plural, one {# upper storey} other {# upper storeys}} × {area}",
       "oneInvoiceNote": "All on one invoice for the owner. Prices from Valuation: the building type’s price for the base, Upper Floors for each storey above."
     },
-    "rebillHintRegistered": "Saving re-bills this land's unpaid tax bills to the new size or type. Paid bills stay as they are."
+    "rebillHintRegistered": "Saving re-bills this land's unpaid tax bills to the new size or type. Paid bills stay as they are.",
+    "splitTitle": "Flats in this building",
+    "splitToggle": "Split into flats, each with its own owner",
+    "splitHint": "Set the floors and flats like in the survey. {owner} becomes the building's manager and pays the empty land. A flat with no owner typed stays with {owner}.",
+    "splitBills": "Saving makes every flat its own land with its own bills. The land's unpaid bills are cancelled (a part-paid one is closed at what was paid); paid bills stay.",
+    "splitDone": "{count} flats made"
   },
   "notices": {
     "eyebrow": "Public notice",

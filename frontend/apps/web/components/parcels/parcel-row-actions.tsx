@@ -6,13 +6,15 @@ import { Field } from "@dhulka/ui/field";
 import { NativeSelect, Tooltip } from "@dhulka/ui/form-controls";
 import { LAND_USES } from "@dhulka/core/schemas";
 import { Input, Textarea } from "@dhulka/ui/input";
-import { BadgeCheck, Ellipsis, Info, Lock, LockOpen, MapPin, Pencil, Trash2, UserRound } from "lucide-react";
+import { BadgeCheck, Building2, Ellipsis, Info, Lock, LockOpen, MapPin, Pencil, Trash2, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { type BillCheck, deleteParcelAction, lockParcelAction, parcelBillCheckAction, parcelEditInfoAction, registerParcelAction, unlockParcelAction, updateParcelDetailsAction } from "@/app/[locale]/(staff)/parcels/actions";
+import { type BillCheck, deleteParcelAction, lockParcelAction, parcelBillCheckAction, parcelEditInfoAction, registerParcelAction, splitIntoFlatsAction, unlockParcelAction, updateParcelDetailsAction } from "@/app/[locale]/(staff)/parcels/actions";
 import { FormDialog } from "@/components/forms/form-dialog";
 import { OwnerFields } from "@/components/owners/owner-fields";
+import { FlatsInputs } from "@/components/parcels/flats-inputs";
 import { HouseNoSelect } from "@/components/parcels/house-no-select";
+import { startUnits, type UnitsValue } from "@/components/parcels/land-units-inputs";
 import { PartialRebillDialog } from "@/components/parcels/partial-rebill";
 import { Link, useRouter } from "@/i18n/navigation";
 import { isApartmentType } from "@/lib/apartment";
@@ -59,9 +61,14 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
   // The size and type when the edit opened: a change to them shows Re-bill and Approve after saving.
   const [sizeBefore, setSizeBefore] = useState("");
   const [bill, setBill] = useState<NonNullable<BillCheck> | null>(null);
+  // An apartment saved as one house can be split into flats here, each with its own owner (as in the survey).
+  const [split, setSplit] = useState(false);
+  const [flatsValue, setFlatsValue] = useState<UnitsValue>(() => ({ ...startUnits("flats"), ownership: "each" }));
   useEffect(() => {
     if (dialog !== "edit") return;
     setInfo(null);
+    setSplit(false);
+    setFlatsValue({ ...startUnits("flats"), ownership: "each" });
     void parcelEditInfoAction({ id: parcel.id }).then((r) => {
       if (!r.ok) return;
       setInfo(r.data);
@@ -70,7 +77,9 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
   }, [dialog, parcel.id]);
   const apartment = !!info && isApartmentType(info.propertyType, info.types);
   // Upper storeys only mean something for a storey building (or a one-owner apartment).
-  const storeyed = !!info && (info.propertyType === "storey" || info.propertyType === "apartment");
+  const splitting = apartment && !!info?.canSplit && split;
+  const storeyed = !!info && !splitting && (info.propertyType === "storey" || info.propertyType === "apartment");
+  const priceOf = (code: string) => info?.types.find((g) => g.code === code && g.active)?.amount ?? null;
   const locked = !!parcel.locked_at;
   const partial = parcel.status === "draft" || parcel.status === "surveyed" || parcel.status === "verified";
   const canDelete = !!can.delete && !locked;
@@ -175,13 +184,13 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
         open={dialog === "edit"}
         onOpenChange={close}
         title={t("editTitle", { pun: name })}
-        className={partial || info?.ownerDetails || info?.registeredSize ? "sm:max-w-2xl" : undefined}
+        className={splitting ? "sm:max-w-3xl" : partial || info?.ownerDetails || info?.registeredSize ? "sm:max-w-2xl" : undefined}
         description={partial ? t("editBody") : t("editBodyRegistered")}
         confirmLabel={tc("saveChanges")}
         successMessage={tc("saved")}
         onDone={() => {
           // Partial land with a new size or type: show its bill now and the new one, with Re-bill and Approve.
-          if (!partial || !info || sizeKey(info) === sizeBefore) return;
+          if (splitting || !partial || !info || sizeKey(info) === sizeBefore) return;
           void parcelBillCheckAction({ id: parcel.id }).then((r) => r.ok && r.data && setBill(r.data));
         }}
         submit={() => {
@@ -201,8 +210,9 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
               if (!(info.ownerDetails.input.phone ?? "").trim()) need["owner.phone"] = ["validation.required"];
             } else if (info.owner && !info.owner.phone.trim()) need.ownerPhone = ["validation.required"];
           }
+          if (splitting && flatsValue.units.length < 2) need.flats = ["validation.required"];
           if (Object.keys(need).length) return Promise.resolve({ ok: false as const, error: { code: "VALIDATION" as const, requestId: "", fieldErrors: need } });
-          return updateParcelDetailsAction({
+          const saved = updateParcelDetailsAction({
             id: parcel.id,
             ...v,
             ...(info
@@ -233,6 +243,17 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
                 }
               : {}),
           });
+          if (!splitting) return saved;
+          // The land's details first (its size), then the flats: the floors above the ground floor and each flat.
+          return saved.then((res) =>
+            !res.ok
+              ? res
+              : splitIntoFlatsAction({
+                  id: parcel.id,
+                  floors: Math.max(Math.floor(Number(flatsValue.levels)) - 1, 1),
+                  units: flatsValue.units.map((u) => ({ no: u.no, floor: Number(u.floor), ownM2: Number(u.own), ownerName: u.ownerName, ownerPhone: u.ownerPhone })),
+                }),
+          );
         }}
       >
         {(fe) => (
@@ -280,7 +301,7 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
                     <Input type="number" inputMode="numeric" min={0} max={100} value={info.upperStoreys} onChange={(e) => setInfo({ ...info, upperStoreys: e.target.value })} />
                   </Field>
                 )}
-                {apartment && !info?.unit && (
+                {apartment && !info?.unit && !splitting && (
                   <Field id={`flat-${parcel.id}`} label={ta("flatNo")} hint={ta("flatNoHint")} error={fe("flatNo")} className="sm:col-span-2">
                     <Input value={info!.flatNo} maxLength={20} onChange={(e) => setInfo({ ...info!, flatNo: e.target.value })} />
                   </Field>
@@ -318,6 +339,34 @@ export function ParcelRowActions({ parcel, can, onDetail = false }: { parcel: Pa
                     )}
               </div>
             </fieldset>
+
+            {/* An apartment saved as one house: its floors and flats, each flat with its own owner (as in the survey). */}
+            {apartment && info?.canSplit && (
+              <fieldset className="space-y-3 rounded-md border p-3">
+                <legend className="flex items-center gap-1.5 px-1 text-sm font-medium">
+                  <Building2 className="size-4" aria-hidden />
+                  {t("splitTitle")}
+                </legend>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+                  {t("splitToggle")}
+                </label>
+                {split && (
+                  <>
+                    <p className="text-muted-foreground text-xs">{t("splitHint", { owner: info.currentOwner?.full_name ?? "" })}</p>
+                    <FlatsInputs
+                      landArea={Number(info.widthM) * Number(info.lengthM) || 0}
+                      value={flatsValue}
+                      onChange={(next) => setFlatsValue({ ...next, ownership: "each" })}
+                      fixedOwner={info.currentOwner}
+                      prices={{ base: priceOf("apartment"), upper: priceOf("upper"), empty: priceOf("warehouse") }}
+                    />
+                    {fe("flats") && <p className="text-danger text-xs font-medium">{fe("flats")}</p>}
+                    <p className="bg-muted/50 text-muted-foreground rounded-md px-3 py-2 text-xs">{t("splitBills")}</p>
+                  </>
+                )}
+              </fieldset>
+            )}
 
             {/* The owner, saved in the same go. */}
             {info?.ownerDetails ? (

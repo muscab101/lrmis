@@ -368,7 +368,11 @@
       "missing": "Buuxi kuwan ka hor diiwaangelinta: {list}.",
       "needs_documents": "Dukumentiyo kale ayaa loo baahan yahay ka hor inta aan wareejintan la ansixin.",
       "document_type": "Kaliya faylasha PDF, Word, JPG, PNG, MP4, MOV, WebM, MP3, WAV, M4A, AAC ama OGG ayaa lagu lifaaqi karaa.",
-      "cashier_partial": "Dhulkan weli lama diiwaangelin, sidaas darteed biilashiisa laguma qaado khasnajiga. Marka hore diiwaangeli dhulka; kadib biilashiisu halkan ayay ka muuqan doonaan."
+      "cashier_partial": "Dhulkan weli lama diiwaangelin, sidaas darteed biilashiisa laguma qaado khasnajiga. Marka hore diiwaangeli dhulka; kadib biilashiisu halkan ayay ka muuqan doonaan.",
+      "flats_too_big": "Guryaha oo dhan waxay ka weyn yihiin dhulka. Yaree bedka dhismuhu ku fadhiyo.",
+      "flats_already": "Dhulkan horay ayuu u ahaa dhismo guryo (flats) ah ama qayb ka mid ah.",
+      "owner_name": "Magaca milkiile kasta waa inuu lahaadaa ugu yaraan 3 xaraf, ama banaan ka dhig.",
+      "split_no_owner": "Dhulkan milkiile ma leh, sidaa darteed qofna ma noqon karo maamulaha dhismaha. Marka hore ku dar milkiilaha."
     },
     "blockers": {
       "demolished": "dhulka waa la dumiyay",
@@ -3100,7 +3104,12 @@
       "billUpperStoreys": "{count, plural, one {# dabaq sare} other {# dabaq oo sare}} × {area}",
       "oneInvoiceNote": "Dhammaan hal biil oo milkiilaha ah. Qiimayaasha Qiimaynta: qiimaha nooca dhismaha salka, Dabaqyada sare dabaq kasta oo sare."
     },
-    "rebillHintRegistered": "Keydintu waxay biilasha canshuurta ee aan la bixin u habaysaa cabbirka ama nooca cusub. Biilasha la bixiyay sidooda ayay ahaanayaan."
+    "rebillHintRegistered": "Keydintu waxay biilasha canshuurta ee aan la bixin u habaysaa cabbirka ama nooca cusub. Biilasha la bixiyay sidooda ayay ahaanayaan.",
+    "splitTitle": "Guryaha dhismahan",
+    "splitToggle": "U kala qaybi guryo (flats), mid walba milkiilihiisa",
+    "splitHint": "Geli dabaqyada iyo guryaha sida sahanka. {owner} wuxuu noqonayaa maamulaha dhismaha, wuxuuna bixinayaa dhulka banaan. Guri aan milkiile loo qorin wuxuu ku harayaa {owner}.",
+    "splitBills": "Kaydintu waxay guri walba ka dhigaysaa dhul gooni ah oo biilal u gaar ah leh. Biilasha aan la bixin waa la joojinayaa (mid qayb la bixiyay waxaa lagu xirayaa inta la bixiyay); biilasha la bixiyay way harayaan.",
+    "splitDone": "{count} guri ayaa la sameeyay"
   },
   "notices": {
     "eyebrow": "Ogeysiis dadweyne",
