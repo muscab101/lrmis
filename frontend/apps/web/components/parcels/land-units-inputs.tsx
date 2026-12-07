@@ -16,6 +16,10 @@ export interface UnitRow {
   width?: string;
   length?: string;
   own: string;
+  /** Flats: the building (A, B, C…) when the land has more than one. */
+  block?: string;
+  /** Flats: the size was typed by hand, so laying the flats out again keeps it. */
+  sized?: boolean;
   /** Compound: the house's own type (a property grade code); each house is billed at its own type's rate. */
   type?: string;
   ownerName: string;
@@ -24,6 +28,12 @@ export interface UnitRow {
 export interface SpaceRow {
   name: string;
   area: string;
+}
+export interface FlatBlock {
+  name: string;
+  levels: string;
+  perFloor: string[];
+  footprint: string;
 }
 export interface UnitsValue {
   floors: string;
@@ -36,6 +46,9 @@ export interface UnitsValue {
   upper: string;
   /** Flats: the ground the building covers (m², the built area); the rest of the plot is empty land. */
   footprint: string;
+  /** Flats: the buildings on the land (A, B, C…), each with its floors, flats per floor and built area. levels and
+   *  footprint above are then the most floors and the built area of them all. Left out: one building. */
+  blocks?: FlatBlock[];
   managerName: string;
   managerPhone: string;
   split: "equal" | "by_size";

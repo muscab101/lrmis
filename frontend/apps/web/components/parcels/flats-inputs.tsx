@@ -2,9 +2,11 @@
 
 import { Field } from "@dhulka/ui/field";
 import { NativeSelect } from "@dhulka/ui/form-controls";
+import { Button } from "@dhulka/ui/button";
 import { Input } from "@dhulka/ui/input";
+import { Plus, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import type { UnitRow, UnitsValue } from "@/components/parcels/land-units-inputs";
+import type { FlatBlock, UnitRow, UnitsValue } from "@/components/parcels/land-units-inputs";
 
 /**
  * A block of flats, the simple way (owner's rule, 2026-11-21):
@@ -21,31 +23,56 @@ const n = (x: string | undefined) => {
 };
 const flatNo = (i: number) => String(i + 1).padStart(2, "0");
 const round2 = (x: number) => Math.round(x * 100) / 100;
+/** Each floor its own colour, so a flat's floor is seen at a glance (the same colour on the floor and its flats). */
+export const floorColor = (floor: number) => `hsl(${(floor * 47 + 200) % 360} 70% 55%)`;
 
-/** Each floor's number of flats (floor 0, the ground floor, first). */
-const counts = (value: UnitsValue) => value.perFloor.slice(0, Math.floor(n(value.levels))).map((x) => Math.floor(n(x)));
+/** The buildings on the land; a land with one building keeps it in levels / perFloor / footprint. */
+export const blocksOf = (value: UnitsValue): FlatBlock[] =>
+  value.blocks?.length ? value.blocks : [{ name: "A", levels: value.levels, perFloor: value.perFloor, footprint: value.footprint }];
 
-/** The flats floor by floor (the ground floor is floor 0): each floor has an equal share of the built area, shared by its flats. */
+/** Each floor's number of flats in one building (floor 0, the ground floor, first). */
+const counts = (b: FlatBlock) => b.perFloor.slice(0, Math.floor(n(b.levels))).map((x) => Math.floor(n(x)));
+
+/** The flats building by building, floor by floor (the ground floor is floor 0): each floor has an equal share of its
+ *  building's built area, shared by its flats. With more than one building the flats are A01, A02… B01… */
 export function buildFlats(value: UnitsValue): UnitRow[] {
-  const levels = Math.floor(n(value.levels));
-  const per = counts(value);
-  const total = per.reduce((a, b) => a + b, 0);
-  if (!levels || per.length < levels || per.some((k) => k < 1) || total > 200) return [];
-  const built = n(value.footprint);
+  const blocks = blocksOf(value);
+  const many = blocks.length > 1;
+  const total = blocks.reduce((s, b) => s + counts(b).reduce((a, k) => a + k, 0), 0);
+  if (total > 200) return [];
+  const byNo = new Map(value.units.map((u) => [u.no, u]));
   const rows: UnitRow[] = [];
-  let given = 0;
-  per.forEach((k, floor) => {
-    // The last floor takes the rounding so all flats add up to the built area exactly.
-    const floorArea = floor === levels - 1 ? round2(built - given) : round2(built / levels);
-    given += floorArea;
-    const each = round2(floorArea / k);
-    for (let j = 0; j < k; j++) {
-      const i = rows.length;
-      const old = value.units[i];
-      const own = built > 0 ? (j === k - 1 ? round2(floorArea - each * (k - 1)) : each) : 0;
-      rows.push({ no: flatNo(i), floor: String(floor), own: own > 0 ? String(own) : "", ownerName: old?.ownerName ?? "", ownerPhone: old?.ownerPhone ?? "" });
-    }
-  });
+  for (const b of blocks) {
+    const levels = Math.floor(n(b.levels));
+    const per = counts(b);
+    if (!levels || per.length < levels || per.some((k) => k < 1)) return [];
+    const built = n(b.footprint);
+    let given = 0;
+    let inBlock = 0;
+    per.forEach((k, floor) => {
+      // The last floor takes the rounding so all flats add up to the built area exactly.
+      const floorArea = floor === levels - 1 ? round2(built - given) : round2(built / levels);
+      given += floorArea;
+      const each = round2(floorArea / k);
+      for (let j = 0; j < k; j++) {
+        const no = many ? `${b.name}${flatNo(inBlock)}` : flatNo(inBlock);
+        inBlock++;
+        const old = byNo.get(no) ?? (many ? undefined : value.units[rows.length]);
+        const own = built > 0 ? (j === k - 1 ? round2(floorArea - each * (k - 1)) : each) : 0;
+        // A size typed by hand stays while the flat stays on its floor.
+        const kept = old?.sized && old.floor === String(floor);
+        rows.push({
+          no,
+          floor: String(floor),
+          ...(many ? { block: b.name } : {}),
+          own: kept ? old.own : own > 0 ? String(own) : "",
+          ...(kept ? { sized: true } : {}),
+          ownerName: old?.ownerName ?? "",
+          ownerPhone: old?.ownerPhone ?? "",
+        });
+      }
+    });
+  }
   return rows;
 }
 
@@ -86,28 +113,42 @@ export function FlatsInputs({
   const m2 = (x: number) => `${format.number(round2(x), { maximumFractionDigits: 2 })} m²`;
   const usd = (x: number) => format.number(x, { style: "currency", currency: "USD" });
 
-  // Change one of the numbers and lay the flats out again.
-  const setNums = (patch: Partial<UnitsValue>) => {
-    const next = { ...value, ...patch };
-    onChange({ ...next, units: buildFlats(next) });
+  // Change the buildings and lay the flats out again. levels and footprint stay the most floors and all the built area
+  // (the land's floors and empty land are worked out from them).
+  const blocks = blocksOf(value);
+  const setBlocks = (next: FlatBlock[]) => {
+    const v: UnitsValue = {
+      ...value,
+      blocks: next,
+      levels: String(Math.max(0, ...next.map((b) => Math.floor(n(b.levels))))),
+      perFloor: next[0]?.perFloor ?? [],
+      footprint: String(round2(next.reduce((s, b) => s + n(b.footprint), 0))),
+    };
+    onChange({ ...v, units: buildFlats(v) });
   };
-  const setLevels = (levels: string) => {
+  const setBlock = (bi: number, patch: Partial<FlatBlock>) => setBlocks(blocks.map((b, i) => (i === bi ? { ...b, ...patch } : b)));
+  const setLevels = (bi: number, levels: string) => {
+    const b = blocks[bi]!;
     const L = Math.min(Math.floor(n(levels)), 100);
-    const per = Array.from({ length: L }, (_, i) => value.perFloor[i] ?? value.perFloor[value.perFloor.length - 1] ?? "1");
-    setNums({ levels, perFloor: per });
+    const per = Array.from({ length: L }, (_, i) => b.perFloor[i] ?? b.perFloor[b.perFloor.length - 1] ?? "1");
+    setBlock(bi, { levels, perFloor: per });
   };
-  const setFloorCount = (floor: number, x: string) => setNums({ perFloor: value.perFloor.map((c, i) => (i === floor ? x : c)) });
+  const setFloorCount = (bi: number, floor: number, x: string) => setBlock(bi, { perFloor: blocks[bi]!.perFloor.map((c, i) => (i === floor ? x : c)) });
+  // A, B, C…: the next letter not taken.
+  const addBlock = () => {
+    const name = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").find((l) => !blocks.some((b) => b.name === l));
+    if (name) setBlocks([...blocks, { name, levels: "", perFloor: [], footprint: "" }]);
+  };
   const setUnit = (i: number, patch: Partial<UnitRow>) => onChange({ ...value, units: value.units.map((u, j) => (j === i ? { ...u, ...patch } : u)) });
 
   const land = Number.isFinite(landArea) && landArea > 0 ? landArea : 0;
-  const levels = Math.floor(n(value.levels));
-  const per = counts(value);
-  const built = n(value.footprint);
-  const total = per.reduce((a, b) => a + b, 0);
+  const built = round2(blocks.reduce((s, b) => s + n(b.footprint), 0));
+  const total = blocks.reduce((s, b) => s + counts(b).reduce((a, k) => a + k, 0), 0);
+  const many = blocks.length > 1;
   const empty = land - built;
   const tooBig = land > 0 && built > 0 && empty < 0;
   const tooMany = total > 200;
-  const ready = land > 0 && built > 0 && levels > 0 && value.units.length > 0 && !tooBig && !tooMany;
+  const ready = land > 0 && blocks.every((b) => n(b.footprint) > 0 && Math.floor(n(b.levels)) > 0) && value.units.length > 0 && !tooBig && !tooMany;
   // Ground floor (base) and upper floors: how many flats and how many m² each.
   const baseUnits = value.units.filter((u) => Number(u.floor) === 0);
   const upperUnits = value.units.filter((u) => Number(u.floor) > 0);
@@ -123,6 +164,35 @@ export function FlatsInputs({
   const oneUpper = land > 0 && upperPrice != null ? round2(storeys * land * upperPrice) : null;
   const oneTotal = oneBase != null && (storeys === 0 || oneUpper != null) ? round2(oneBase + (oneUpper ?? 0)) : null;
   const sum = ready && [baseTax, upperUnits.length ? upperTax : 0, emptyTax].every((x) => x != null) ? round2((baseTax ?? 0) + (upperTax ?? 0) + (emptyTax ?? 0)) : null;
+
+  // One flat: its number, floor (in the floor's colour), size (typed by hand if need be) and owner.
+  const flatRow = (u: UnitRow, i: number) => {
+    const floor = Number(u.floor);
+    return (
+      <div key={u.no} className="grid items-center gap-3 border-s-4 p-3 text-sm sm:grid-cols-[4rem_7rem_7rem_1fr_12rem]" style={{ borderInlineStartColor: floorColor(floor) }}>
+        <span className="font-mono font-medium">{u.no}</span>
+        <span className="flex items-center gap-1.5 text-xs" style={{ color: floorColor(floor) }}>
+          <span className="size-2 shrink-0 rounded-full" style={{ background: floorColor(floor) }} aria-hidden />
+          {floor === 0 ? t("floorBase") : t("floorUpper", { floor })}
+        </span>
+        <div className="relative">
+          <Input
+            aria-label={t("flatSize")}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="0.01"
+            className="pe-9 tabular-nums"
+            value={u.own}
+            onChange={(e) => setUnit(i, { own: e.target.value, sized: true })}
+          />
+          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs">m²</span>
+        </div>
+        <Input aria-label={tu("owner")} placeholder={tu("owner")} allow="letters" autoComplete="off" value={u.ownerName} onChange={(e) => setUnit(i, { ownerName: e.target.value })} />
+        <Input aria-label={tu("phone")} placeholder="+252…" type="tel" autoComplete="off" value={u.ownerPhone} onChange={(e) => setUnit(i, { ownerPhone: e.target.value })} />
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-4 rounded-md border p-4">
@@ -144,45 +214,106 @@ export function FlatsInputs({
         </div>
       )}
 
-      {!one && (
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="floors" label={t("levels")} hint={t("levelsHint")} required>
-          <Input type="number" inputMode="numeric" min={1} max={100} value={value.levels} onChange={(e) => setLevels(e.target.value)} />
-        </Field>
-        <Field id="built" label={t("built")} hint={t("builtHint")} required>
-          <Input type="number" inputMode="decimal" min={0} step="0.1" value={value.footprint} onChange={(e) => setNums({ footprint: e.target.value })} />
-        </Field>
-      </div>
-      )}
-
-      {/* How many flats on each floor: floor 0 is the ground floor (base), the others are upper floors. */}
-      {!one && levels > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">{t("perFloorTitle")}</h3>
-          <div className="divide-y rounded-md border">
-            {Array.from({ length: levels }, (_, floor) => {
-              const k = per[floor] ?? 0;
-              const floorArea = built > 0 ? built / levels : 0;
-              return (
-                <div key={floor} className="grid items-center gap-3 p-3 text-sm sm:grid-cols-[11rem_8rem_1fr]">
-                  <span>{floor === 0 ? t("floorBase") : t("floorUpper", { floor })}</span>
-                  <Input
-                    aria-label={t("perFloor")}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={200}
-                    value={value.perFloor[floor] ?? ""}
-                    onChange={(e) => setFloorCount(floor, e.target.value)}
-                  />
-                  <span className="text-muted-foreground text-xs">
-                    {k > 0 && floorArea > 0 ? t("floorShare", { count: k, floorArea: m2(floorArea), each: m2(floorArea / k) }) : t("perFloor")}
-                  </span>
-                </div>
-              );
-            })}
+      {/* Who pays: the single owner (everything), or the manager (the empty land) with an owner for every flat. */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold">{one ? t("ownerTitle") : t("managerTitle")}</h3>
+        {fixedOwner ? (
+          <Field id="manager-name" label={one ? t("ownerName") : tu("managerName")} hint={one ? t("ownerPays") : t("managerPays")}>
+            <Input readOnly value={`${fixedOwner.full_name}${fixedOwner.phone ? ` · ${fixedOwner.phone}` : ""}`} />
+          </Field>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="manager-name" label={one ? t("ownerName") : tu("managerName")} hint={one ? t("ownerPays") : t("managerPays")} required>
+              <Input allow="letters" value={value.managerName} maxLength={200} onChange={(e) => onChange({ ...value, managerName: e.target.value })} />
+            </Field>
+            <Field id="manager-phone" label={tu("phone")}>
+              <Input type="tel" inputMode="tel" placeholder="+252…" value={value.managerPhone} onChange={(e) => onChange({ ...value, managerPhone: e.target.value })} />
+            </Field>
           </div>
-        </div>
+        )}
+      </div>
+
+      {/* Each building on the land (A, B, C…): its floors, built area and flats on each floor. */}
+      {!one &&
+        blocks.map((b, bi) => {
+          const levels = Math.floor(n(b.levels));
+          const per = counts(b);
+          const bBuilt = n(b.footprint);
+          return (
+            <div key={b.name} className={many ? "space-y-3 rounded-md border p-3" : "space-y-3"}>
+              {many && (
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold">{t("blockTitle", { name: b.name })}</h3>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setBlocks(blocks.filter((_, i) => i !== bi))}>
+                    <Trash2 aria-hidden />
+                    {t("blockRemove")}
+                  </Button>
+                </div>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id={`floors-${b.name}`} label={t("levels")} hint={t("levelsHint")} required>
+                  <Input type="number" inputMode="numeric" min={1} max={100} value={b.levels} onChange={(e) => setLevels(bi, e.target.value)} />
+                </Field>
+                <Field id={`built-${b.name}`} label={t("built")} hint={t("builtHint")} required>
+                  <Input type="number" inputMode="decimal" min={0} step="0.1" value={b.footprint} onChange={(e) => setBlock(bi, { footprint: e.target.value })} />
+                </Field>
+              </div>
+
+              {/* How many flats on each floor: floor 0 is the ground floor (base), the others are upper floors. */}
+              {levels > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold">{t("perFloorTitle")}</h4>
+                  <div className="divide-y rounded-md border">
+                    {Array.from({ length: levels }, (_, floor) => {
+                      const k = per[floor] ?? 0;
+                      const floorArea = bBuilt > 0 ? bBuilt / levels : 0;
+                      return (
+                        <div key={floor} className="grid items-center gap-3 border-s-4 p-3 text-sm sm:grid-cols-[11rem_8rem_1fr]" style={{ borderInlineStartColor: floorColor(floor) }}>
+                          <span className="flex items-center gap-2">
+                            <span className="size-2.5 shrink-0 rounded-full" style={{ background: floorColor(floor) }} aria-hidden />
+                            {floor === 0 ? t("floorBase") : t("floorUpper", { floor })}
+                          </span>
+                          <Input
+                            aria-label={t("perFloor")}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={200}
+                            value={b.perFloor[floor] ?? ""}
+                            onChange={(e) => setFloorCount(bi, floor, e.target.value)}
+                          />
+                          <span className="text-muted-foreground text-xs">
+                            {k > 0 && floorArea > 0 ? t("floorShare", { count: k, floorArea: m2(floorArea), each: m2(floorArea / k) }) : t("perFloor")}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* This building's flats and their owners, before the next building starts. */}
+              {value.units.some((u) => !many || u.block === b.name) && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold">
+                    {t("flatsTitle", { count: value.units.filter((u) => !many || u.block === b.name).length })}
+                  </h4>
+                  <p className="text-muted-foreground text-xs">
+                    {t("flatsEachOwner")} {t("flatsSizeHint")}
+                  </p>
+                  <div className="divide-y rounded-md border">
+                    {value.units.map((u, i) => (many && u.block !== b.name ? null : flatRow(u, i)))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      {!one && blocks.length < 26 && (
+        <Button type="button" variant="outline" size="sm" onClick={addBlock}>
+          <Plus aria-hidden />
+          {t("blockAdd")}
+        </Button>
       )}
 
       {!one && tooBig && (
@@ -216,54 +347,6 @@ export function FlatsInputs({
             <dd className="font-semibold tabular-nums">{total}</dd>
           </div>
         </dl>
-      )}
-
-      {/* Who pays: the single owner (everything), or the manager (the empty land) with an owner for every flat. */}
-      <div className="space-y-3 border-t pt-4">
-        <h3 className="text-sm font-semibold">{one ? t("ownerTitle") : t("managerTitle")}</h3>
-        {fixedOwner ? (
-          <Field id="manager-name" label={one ? t("ownerName") : tu("managerName")} hint={one ? t("ownerPays") : t("managerPays")}>
-            <Input readOnly value={`${fixedOwner.full_name}${fixedOwner.phone ? ` · ${fixedOwner.phone}` : ""}`} />
-          </Field>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="manager-name" label={one ? t("ownerName") : tu("managerName")} hint={one ? t("ownerPays") : t("managerPays")} required>
-              <Input allow="letters" value={value.managerName} maxLength={200} onChange={(e) => onChange({ ...value, managerName: e.target.value })} />
-            </Field>
-            <Field id="manager-phone" label={tu("phone")}>
-              <Input type="tel" inputMode="tel" placeholder="+252…" value={value.managerPhone} onChange={(e) => onChange({ ...value, managerPhone: e.target.value })} />
-            </Field>
-          </div>
-        )}
-      </div>
-
-      {!one && value.units.length > 0 && (
-        <div className="space-y-2 border-t pt-4">
-          <h3 className="text-sm font-semibold">{t("flatsTitle", { count: value.units.length })}</h3>
-          {one ? (
-            <p className="text-muted-foreground text-xs">{t("flatsAllOwner")}</p>
-          ) : (
-            <p className="text-muted-foreground text-xs">{t("flatsEachOwner")}</p>
-          )}
-          <div className="divide-y rounded-md border">
-            {value.units.map((u, i) => {
-              const base = Number(u.floor) === 0;
-              return (
-                <div key={u.no} className={`grid items-center gap-3 p-3 text-sm ${one ? "grid-cols-3" : "sm:grid-cols-[4rem_7rem_6rem_1fr_12rem]"}`}>
-                  <span className="font-mono font-medium">{u.no}</span>
-                  <span className="text-muted-foreground text-xs">{base ? t("floorBase") : t("floorUpper", { floor: u.floor })}</span>
-                  <span className="tabular-nums">{n(u.own) > 0 ? m2(n(u.own)) : "—"}</span>
-                  {!one && (
-                    <>
-                      <Input aria-label={tu("owner")} placeholder={tu("owner")} allow="letters" autoComplete="off" value={u.ownerName} onChange={(e) => setUnit(i, { ownerName: e.target.value })} />
-                      <Input aria-label={tu("phone")} placeholder="+252…" type="tel" autoComplete="off" value={u.ownerPhone} onChange={(e) => setUnit(i, { ownerPhone: e.target.value })} />
-                    </>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
       )}
 
       {/* One owner: one invoice, the base and the upper storeys. */}

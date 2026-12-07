@@ -3070,7 +3070,7 @@
       "ownershipEach": "Many owners: each flat has its own owner, and a manager",
       "ownershipOneHint": "One land and one invoice for the owner: the base (width × length) plus every upper storey.",
       "ownershipEachHint": "First enter the building’s manager (pays the empty land), then the owner of each flat (pays their flat).",
-      "levels": "Floors",
+      "levels": "Floors (units)",
       "levelsHint": "Count the ground floor too: ground + 2 upper floors = 3. Floor 0 is the ground floor (base).",
       "perFloor": "Flats on this floor",
       "built": "Built area (m²)",
@@ -3107,7 +3107,12 @@
       "oneInvoiceTitle": "Invoice",
       "billBaseArea": "Base (ground floor) {area}",
       "billUpperStoreys": "{count, plural, one {# upper storey} other {# upper storeys}} × {area}",
-      "oneInvoiceNote": "All on one invoice for the owner. Prices from Valuation: the building type’s price for the base, Upper Floors for each storey above."
+      "oneInvoiceNote": "All on one invoice for the owner. Prices from Valuation: the building type’s price for the base, Upper Floors for each storey above.",
+      "flatsSizeHint": "Each flat's size is filled in from the built area; type a flat's own size to change it.",
+      "flatSize": "Flat size (m²)",
+      "blockTitle": "Building {name}",
+      "blockAdd": "Add another building (A, B, C…)",
+      "blockRemove": "Remove"
     },
     "rebillHintRegistered": "Saving re-bills this land's unpaid tax bills to the new size or type. Paid bills stay as they are.",
     "splitTitle": "Flats in this building",

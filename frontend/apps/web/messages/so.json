@@ -3070,7 +3070,7 @@
       "ownershipEach": "Milkiilayaal badan: guri kasta milkiile u gaar ah, iyo maamule",
       "ownershipOneHint": "Hal dhul iyo hal biil oo milkiilaha ah: salka (ballac × dherer) iyo dabaq kasta oo sare.",
       "ownershipEachHint": "Marka hore geli maamulaha dhismaha (wuxuu bixiyaa dhulka bannaan), kadibna milkiilaha abaartamaan kasta (wuxuu bixiyaa abaartamaankiisa).",
-      "levels": "Dabaqyada",
+      "levels": "Dabaqyada (unugyo)",
       "levelsHint": "Ku tiri dabaqa hoose sidoo kale: hoose + 2 dabaq oo sare = 3. Dabaqa 0 waa dabaqa hoose (salka).",
       "perFloor": "Abaartamaanada dabaqan",
       "built": "Dhulka la dhisay (m²)",
@@ -3107,7 +3107,12 @@
       "oneInvoiceTitle": "Biilka",
       "billBaseArea": "Salka (dabaqa hoose) {area}",
       "billUpperStoreys": "{count, plural, one {# dabaq sare} other {# dabaq oo sare}} × {area}",
-      "oneInvoiceNote": "Dhammaan hal biil oo milkiilaha ah. Qiimayaasha Qiimaynta: qiimaha nooca dhismaha salka, Dabaqyada sare dabaq kasta oo sare."
+      "oneInvoiceNote": "Dhammaan hal biil oo milkiilaha ah. Qiimayaasha Qiimaynta: qiimaha nooca dhismaha salka, Dabaqyada sare dabaq kasta oo sare.",
+      "flatsSizeHint": "Cabbirka flat kasta waxaa laga buuxiyaa dhulka la dhisay; qor cabbirka flat-ka si aad u beddesho.",
+      "flatSize": "Cabbirka flat-ka (m²)",
+      "blockTitle": "Dhismaha {name}",
+      "blockAdd": "Ku dar dhisme kale (A, B, C…)",
+      "blockRemove": "Ka saar"
     },
     "rebillHintRegistered": "Keydintu waxay biilasha canshuurta ee aan la bixin u habaysaa cabbirka ama nooca cusub. Biilasha la bixiyay sidooda ayay ahaanayaan.",
     "splitTitle": "Guryaha dhismahan",
