@@ -129,6 +129,8 @@ export interface ParcelDetail {
   geom: GeoJSON.Polygon;
   /** Put on the map by guess (no survey yet): shown as a small square, to be remapped. */
   geom_provisional: boolean;
+  /** The place itself was guessed (old land without GPS, Excel import), not only the outline. */
+  location_guessed: boolean;
   application_id: string | null;
   application: { id: string; number: string } | null;
   /** Check if it exists: pending while a surveyor goes; confirmed or not_found once answered. */
@@ -175,7 +177,7 @@ async function loadParcel(id: string) {
   const res = await supabase
     .from("parcels")
     .select(
-      `id, pun, account_no, status, land_use, ownership, developed, layout, floors, footprint_m2, manager_name, manager_phone, unit_factor, shared_split, building_state, building_no, parent_id, unit_no, unit_floor, own_m2, shared_m2, area_m2, perimeter_m, plot_no, deed_no, govt_file_no, house_no, flat_no, govt_receipt_no, property_type, locked_at, lock_reason, registered_at, tax_anniversary, geom, geom_provisional, application_id,
+      `id, pun, account_no, status, land_use, ownership, developed, layout, floors, footprint_m2, manager_name, manager_phone, unit_factor, shared_split, building_state, building_no, parent_id, unit_no, unit_floor, own_m2, shared_m2, area_m2, perimeter_m, plot_no, deed_no, govt_file_no, house_no, flat_no, govt_receipt_no, property_type, locked_at, lock_reason, registered_at, tax_anniversary, geom, geom_provisional, location_guessed, application_id,
        site_check_status, site_check_surveyor, site_check_requested_at, site_check_done_at, site_check_note,
        remap_status, remap_surveyor, remap_requested_at, remap_note,
        application:applications!parcels_application_id_fkey(id, number),

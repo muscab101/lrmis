@@ -41,7 +41,7 @@ export default async function RemapPage({ params, searchParams }: { params: Prom
         parcelId={p.id}
         current={p.geom as GeoJSON.Polygon}
         recordedM2={p.area_m2 == null ? null : Number(p.area_m2)}
-        placedByGuess={Boolean(p.geom_provisional)}
+        placedByGuess={Boolean(p.location_guessed)}
         pinState={partial ? "partial" : owing ? "owing" : "paid"}
         backTo={backTo}
         canCorners={viewer.can("map.draw_corners")}

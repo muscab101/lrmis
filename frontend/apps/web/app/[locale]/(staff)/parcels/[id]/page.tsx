@@ -1,4 +1,5 @@
 import { zebraRows } from "@dhulka/ui/table";
+import { MapPinOff } from "lucide-react";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { Alert, Mono, PageHeader } from "@dhulka/ui/misc";
@@ -275,7 +276,16 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
             </dl>
           </CardContent>
         </Card>
-        <GeometryPreview geometry={p.geom} className="h-72 md:h-full" pin pinState={archived ? "demolished" : partial ? "partial" : (owed ?? 0) > 0 ? "owing" : "paid"} />
+        {p.location_guessed ? (
+          // Came with no location (imported from Excel): no map until a surveyor remaps it.
+          <div className="bg-muted/40 text-muted-foreground flex h-72 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center md:h-full">
+            <MapPinOff className="size-8" aria-hidden />
+            <div className="text-foreground font-medium">{tj("noMapTitle")}</div>
+            <p className="max-w-xs text-sm">{remapOpen ? tj("noMapWith", { name: remapWith ?? "—" }) : tj("noMapBody")}</p>
+          </div>
+        ) : (
+          <GeometryPreview geometry={p.geom} className="h-72 md:h-full" pin pinState={archived ? "demolished" : partial ? "partial" : (owed ?? 0) > 0 ? "owing" : "paid"} />
+        )}
         {land && (
           <Card className="md:col-span-2">
             <CardHeader>

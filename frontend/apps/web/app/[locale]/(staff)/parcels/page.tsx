@@ -1,9 +1,10 @@
 import { StatusBadge } from "@dhulka/ui/badge";
+import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { Input } from "@dhulka/ui/input";
 import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@dhulka/ui/table";
-import { Lock, MapPinned } from "lucide-react";
+import { FileSpreadsheet, Lock, MapPinned } from "lucide-react";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { ParcelRowActions } from "@/components/parcels/parcel-row-actions";
 import { ParcelStatusBadge } from "@/components/parcels/parcel-status-badge";
@@ -47,7 +48,21 @@ export default async function ParcelsPage({ params, searchParams }: { params: Pr
   return (
     <>
       {/* Partial / Registered: at the top, under the title. */}
-      <PageHeader title={t("title")} description={t(`stageBody_${stage}`)}>
+      <PageHeader
+        title={t("title")}
+        description={t(`stageBody_${stage}`)}
+        actions={
+          // Owners and land kept in Excel, added like new registrations (staff who may add land).
+          viewer.can("surveys.create") || viewer.can("applications.create") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/parcels/import">
+                <FileSpreadsheet aria-hidden />
+                {t("import.open")}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      >
         {/* Partial registration · Registered · Apartments. */}
         <ParcelsTabs viewer={viewer} active={stage} query={{ ...(q ? { q } : {}), ...(nbhdId ? { nbhd: nbhdId } : {}) }} />
       </PageHeader>

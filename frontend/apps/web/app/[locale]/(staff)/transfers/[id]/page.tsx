@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
+import { MapPinOff } from "lucide-react";
 import { Alert, Mono, PageHeader } from "@dhulka/ui/misc";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
@@ -34,6 +35,7 @@ export default async function TransferPage({ params }: { params: Promise<{ local
   const td = await getTranslations("legal.detail");
   const ta = await getTranslations("applications");
   const tst = await getTranslations("legal.states");
+  const tm = await getTranslations("parcels.remapJob");
   const format = await getFormatter();
   const lang = await getLocale();
   const tr = await getTransfer(id);
@@ -210,12 +212,21 @@ export default async function TransferPage({ params }: { params: Promise<{ local
                 />
               </CardContent>
             </Card>
-            <GeometryPreview
-              geometry={land.geom}
-              className="h-72 md:h-full"
-              pin
-              pinState={land.building_state === "demolished" ? "demolished" : ["draft", "surveyed", "verified"].includes(land.status) ? "partial" : "paid"}
-            />
+            {/* Land that came with no location has no map until it is remapped. */}
+            {land.location_guessed ? (
+              <div className="bg-muted/40 text-muted-foreground flex h-72 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center md:h-full">
+                <MapPinOff className="size-8" aria-hidden />
+                <div className="text-foreground font-medium">{tm("noMapTitle")}</div>
+                <p className="max-w-xs text-sm">{tm("noMapBody")}</p>
+              </div>
+            ) : (
+              <GeometryPreview
+                geometry={land.geom}
+                className="h-72 md:h-full"
+                pin
+                pinState={land.building_state === "demolished" ? "demolished" : ["draft", "surveyed", "verified"].includes(land.status) ? "partial" : "paid"}
+              />
+            )}
           </>
         )}
 

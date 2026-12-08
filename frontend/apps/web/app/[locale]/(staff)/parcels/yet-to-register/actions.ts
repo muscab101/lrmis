@@ -44,18 +44,19 @@ export const closeZoneAction = defineAction("surveys.zone_close", z.object({ id:
   return null;
 });
 
-/** What a neighbourhood has to remap: all the plots, those placed by guess, those already given out. */
-export const neighbourhoodRemapSummaryAction = defineAction("parcels.remap_summary", z.object({ neighbourhoodId: z.uuid() }), async ({ neighbourhoodId }, ctx) => {
-  const rows = unwrap(await ctx.supabase.rpc("neighbourhood_remap_summary", { p_neighbourhood: neighbourhoodId }), "remap summary") as { total: number; guessed: number; assigned: number }[];
+const area = z.object({ level: z.enum(["district", "section", "sector", "neighbourhood"]), id: z.uuid("validation.neighbourhood") });
+
+/** What a district, section, sector or neighbourhood has to remap: all the land, land placed by guess, land already given out. */
+export const areaRemapSummaryAction = defineAction("parcels.remap_summary_area", area, async ({ level, id }, ctx) => {
+  const rows = unwrap(await ctx.supabase.rpc("area_remap_summary", { p_level: level, p_id: id }), "remap summary") as { total: number; guessed: number; assigned: number }[];
   const r = rows[0];
   return { total: Number(r?.total ?? 0), guessed: Number(r?.guessed ?? 0), assigned: Number(r?.assigned ?? 0) };
 });
 
-/** Give the remapping of a whole neighbourhood (or only its plots placed by guess) to one surveyor. */
-export const assignNeighbourhoodRemapAction = defineAction(
-  "parcels.remap_assign_neighbourhood",
-  z.object({
-    neighbourhoodId: z.uuid("validation.neighbourhood"),
+/** Give the remapping of a whole district, section, sector or neighbourhood (or only its land placed by guess) to one surveyor. */
+export const assignAreaRemapAction = defineAction(
+  "parcels.remap_assign_area",
+  area.extend({
     surveyorId: z.uuid("validation.surveyor"),
     note: z.string().trim().max(400, "validation.too_long").default(""),
     onlyGuessed: z.boolean().default(false),
@@ -64,8 +65,8 @@ export const assignNeighbourhoodRemapAction = defineAction(
     try {
       const count = Number(
         unwrap(
-          await ctx.supabase.rpc("neighbourhood_remap_assign", { p_neighbourhood: v.neighbourhoodId, p_surveyor: v.surveyorId, p_note: v.note || null, p_only_guessed: v.onlyGuessed }),
-          "assign neighbourhood remap",
+          await ctx.supabase.rpc("area_remap_assign", { p_level: v.level, p_id: v.id, p_surveyor: v.surveyorId, p_note: v.note || null, p_only_guessed: v.onlyGuessed }),
+          "assign area remap",
         ),
       );
       refresh();

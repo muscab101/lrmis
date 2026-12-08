@@ -80,3 +80,56 @@ export async function listRemapZones(mine: boolean, withDone = false) {
   const rows = unwrap(await supabase.rpc("remap_zone_list", { p_mine: mine, p_with_done: withDone }), "remap zones") as RemapZoneRow[];
   return rows.map((r) => ({ ...r, total: Number(r.total), done: Number(r.done), guessed: Number(r.guessed) }));
 }
+
+export interface UnmappedLandRow {
+  id: string;
+  pun: string;
+  house_no: string | null;
+  owners: string | null;
+  area_m2: number | null;
+  property_type: string | null;
+  neighbourhood_id: string | null;
+  nbhd_code: string | null;
+  nbhd_so: string | null;
+  nbhd_en: string | null;
+  district_so: string;
+  district_en: string;
+  remap_status: string | null;
+  surveyor_id: string | null;
+  surveyor: string | null;
+  created_at: string;
+}
+
+export const UNMAPPED_PAGE = 50;
+
+/**
+ * Land with no real map yet (placed by guess, e.g. imported from Excel): everywhere the caller works or in one area,
+ * waiting, given out, or all. Also how many there are in the area (all, waiting, given out).
+ */
+export async function listUnmappedLand(area: { level: string; id: string } | null, state: "all" | "waiting" | "assigned", page: number) {
+  const supabase = await createClient();
+  const rows = unwrap(
+    await supabase.rpc("unmapped_land_list", {
+      p_level: area?.level ?? null,
+      p_id: area?.id ?? null,
+      p_state: state,
+      p_limit: UNMAPPED_PAGE,
+      p_offset: (page - 1) * UNMAPPED_PAGE,
+    }),
+    "land without a map",
+  ) as (UnmappedLandRow & { total: number; waiting: number; assigned: number })[];
+  // An empty page still says how many there are in the area.
+  const first =
+    rows[0] ??
+    (state !== "all" || page > 1
+      ? ((unwrap(await supabase.rpc("unmapped_land_list", { p_level: area?.level ?? null, p_id: area?.id ?? null, p_state: "all", p_limit: 1, p_offset: 0 }), "land without a map") as {
+          total: number;
+          waiting: number;
+          assigned: number;
+        }[])[0] ?? null)
+      : null);
+  return {
+    rows: rows.map(({ total: _t, waiting: _w, assigned: _a, ...r }) => ({ ...r, area_m2: r.area_m2 === null ? null : Number(r.area_m2) })),
+    counts: first ? { all: Number(first.total), waiting: Number(first.waiting), assigned: Number(first.assigned) } : null,
+  };
+}

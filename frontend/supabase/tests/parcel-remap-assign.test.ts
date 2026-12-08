@@ -67,8 +67,8 @@ describe("Remap given to a surveyor (0263)", () => {
     const add = (pun: string, lon: number, guessed: boolean) =>
       scalar<string>(
         db,
-        `insert into public.parcels (pun, account_no, district_id, neighbourhood_id, status, registered_at, area_m2, geom, geom_provisional)
-         values ($1, $1, $2, $3, 'registered', now(), 56, extensions.st_setsrid(extensions.st_geomfromgeojson($4), 4326), $5) returning id`,
+        `insert into public.parcels (pun, account_no, district_id, neighbourhood_id, status, registered_at, area_m2, geom, geom_provisional, location_guessed)
+         values ($1, $1, $2, $3, 'registered', now(), 56, extensions.st_setsrid(extensions.st_geomfromgeojson($4), 4326), $5, $5) returning id`,
         [pun, district, nbhd, JSON.stringify(square(lon, 2.04, 0.00004)), guessed],
       );
     await add("391140", 45.31, true);

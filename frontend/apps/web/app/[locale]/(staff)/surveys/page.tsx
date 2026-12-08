@@ -134,7 +134,7 @@ export default async function SurveysPage({ params, searchParams }: { params: Pr
                       <Link href={`/parcels/${r.id}`} className="hover:text-primary">
                         <Mono>{r.pun ?? (r.house_no ? `${tp("houseNoShort")} ${fullHouseNo(r.neighbourhood?.name_so, r.house_no)}` : tp("noPun"))}</Mono>
                       </Link>
-                      {r.geom_provisional && <div className="text-status-pending text-xs">{t("remapGuessed")}</div>}
+                      {r.location_guessed && <div className="text-status-pending text-xs">{t("remapGuessed")}</div>}
                     </TableCell>
                     <TableCell className="hidden text-sm whitespace-nowrap lg:table-cell">{format.dateTime(new Date(r.remap_requested_at), { dateStyle: "medium" })}</TableCell>
                     <TableCell className="hidden text-sm sm:table-cell">

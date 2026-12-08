@@ -210,6 +210,8 @@ export interface RemapJobRow {
   pun: string | null;
   house_no: string | null;
   geom_provisional: boolean;
+  /** The place itself was guessed (old land without GPS, Excel import), not only the outline. */
+  location_guessed: boolean;
   remap_surveyor: string;
   remap_requested_at: string;
   remap_note: string | null;
@@ -227,7 +229,7 @@ export async function queryRemapJobs(mine: boolean, neighbourhoodId?: string, su
   } = await supabase.auth.getUser();
   let req = supabase
     .from("parcels")
-    .select("id, pun, house_no, geom_provisional, remap_surveyor, remap_requested_at, remap_note, district:districts(name_so, name_en), neighbourhood:neighbourhoods(name_so, name_en)")
+    .select("id, pun, house_no, geom_provisional, location_guessed, remap_surveyor, remap_requested_at, remap_note, district:districts(name_so, name_en), neighbourhood:neighbourhoods(name_so, name_en)")
     .eq("remap_status", "assigned")
     .is("deleted_at", null);
   if (mine) req = req.eq("remap_surveyor", user?.id ?? "");

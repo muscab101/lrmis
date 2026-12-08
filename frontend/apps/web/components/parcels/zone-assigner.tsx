@@ -3,13 +3,13 @@
 import type { AppError } from "@dhulka/core/errors";
 import { Button } from "@dhulka/ui/button";
 import { Field } from "@dhulka/ui/field";
-import { Checkbox, NativeSelect } from "@dhulka/ui/form-controls";
+import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input } from "@dhulka/ui/input";
 import { toast } from "@dhulka/ui/toaster";
 import { MapPinned, UserCheck } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { assignNeighbourhoodRemapAction, assignZoneAction, districtSurveyorsAction, neighbourhoodRemapSummaryAction } from "@/app/[locale]/(staff)/parcels/yet-to-register/actions";
+import { areaRemapSummaryAction, assignAreaRemapAction, assignZoneAction, districtSurveyorsAction } from "@/app/[locale]/(staff)/parcels/yet-to-register/actions";
 import { FormError } from "@/components/forms/form-error";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -29,17 +29,21 @@ interface Props {
   initialNeighbourhood?: string | null;
   /** Start on this job: a survey zone (register new land) or remapping the land already in the system. */
   initialJob?: "zone" | "remap";
+  /** Remapping: start with this area chosen (the list below follows it). */
+  initialArea?: { level: RemapLevel; id: string } | null;
 }
+
+export type RemapLevel = "district" | "section" | "sector" | "neighbourhood";
 
 /**
  * District → section → sector → neighbourhood, then its capacity, then the surveyor who takes it. Or, for Remapping,
- * the neighbourhood's land already in the system goes to one surveyor to put where it really is on the map.
+ * the land already in the system of the area chosen (a whole district, section or sector, or one neighbourhood) goes
+ * to one surveyor to put where it really is on the map.
  */
-export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, status, initialNeighbourhood = null, initialJob = "zone" }: Props) {
+export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, status, initialNeighbourhood = null, initialJob = "zone", initialArea = null }: Props) {
   const t = useTranslations("yetToRegister.assign");
   const [job, setJob] = useState<"zone" | "remap">(initialJob);
   const [remap, setRemap] = useState<{ total: number; guessed: number; assigned: number } | null>(null);
-  const [onlyGuessed, setOnlyGuessed] = useState(false);
   // Follow the page's address (a link back to the zones, the browser's back button).
   useEffect(() => setJob(initialJob), [initialJob]);
   const locale = useLocale();
@@ -49,11 +53,14 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const name = (o: { name_so: string; name_en: string }) => (locale === "so" ? o.name_so : o.name_en);
-  // A neighbourhood picked from a row fills in its sector, section and district.
-  const start = neighbourhoods.find((n) => n.id === initialNeighbourhood);
-  const startSector = start ? sectors.find((k) => k.id === start.parent) : undefined;
-  const startSection = startSector ? sections.find((s) => s.id === startSector.parent) : undefined;
-  const [district, setDistrict] = useState(startSection?.parent ?? (districts.length === 1 ? districts[0]!.id : ""));
+  // A neighbourhood picked from a row (or the remapping area in the address) fills in the places above it.
+  const startId = initialNeighbourhood ?? initialArea?.id ?? null;
+  const startLevel: RemapLevel = initialNeighbourhood ? "neighbourhood" : (initialArea?.level ?? "neighbourhood");
+  const start = startLevel === "neighbourhood" ? neighbourhoods.find((n) => n.id === startId) : undefined;
+  const startSector = start ? sectors.find((k) => k.id === start.parent) : startLevel === "sector" ? sectors.find((k) => k.id === startId) : undefined;
+  const startSection = startSector ? sections.find((s) => s.id === startSector.parent) : startLevel === "section" ? sections.find((s) => s.id === startId) : undefined;
+  const startDistrict = startSection?.parent ?? (startLevel === "district" && districts.some((d) => d.id === startId) ? startId! : undefined);
+  const [district, setDistrict] = useState(startDistrict ?? (districts.length === 1 ? districts[0]!.id : ""));
   const [section, setSection] = useState(startSection?.id ?? "");
   const [sector, setSector] = useState(startSector?.id ?? "");
   const [nbhd, setNbhd] = useState(start?.id ?? "");
@@ -77,27 +84,72 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
     void districtSurveyorsAction({ districtId: district }).then((r) => r.ok && setSurveyors(r.data));
   }, [district]);
 
-  // Remapping: what the chosen neighbourhood has to remap.
+  // Remapping works on the deepest place chosen: a whole district, section or sector, or one neighbourhood.
+  const area: { level: RemapLevel; id: string } | null = nbhd
+    ? { level: "neighbourhood", id: nbhd }
+    : sector
+      ? { level: "sector", id: sector }
+      : section
+        ? { level: "section", id: section }
+        : district
+          ? { level: "district", id: district }
+          : null;
+  const areaName =
+    area?.level === "neighbourhood"
+      ? chosen && (chosen.code === name(chosen) ? chosen.code : `${chosen.code} · ${name(chosen)}`)
+      : area?.level === "sector"
+        ? name(sectors.find((k) => k.id === sector) ?? { name_so: "", name_en: "" })
+        : area?.level === "section"
+          ? name(sections.find((k) => k.id === section) ?? { name_so: "", name_en: "" })
+          : area
+            ? name(districts.find((d) => d.id === district) ?? { name_so: "", name_en: "" })
+            : "";
+  const [refreshed, setRefreshed] = useState(0);
+
+  // Remapping: what the area has to remap.
   useEffect(() => {
     setRemap(null);
-    if (job !== "remap" || !nbhd) return;
-    void neighbourhoodRemapSummaryAction({ neighbourhoodId: nbhd }).then((r) => {
-      if (!r.ok) return;
+    if (job !== "remap" || !area) return;
+    let live = true;
+    void areaRemapSummaryAction(area).then((r) => {
+      if (!live || !r.ok) return;
       setRemap(r.data);
-      setOnlyGuessed(r.data.guessed > 0 && r.data.guessed < r.data.total);
     });
-  }, [job, nbhd]);
-  const remapCount = remap ? (onlyGuessed ? remap.guessed : remap.total) : 0;
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the area is its level and id
+  }, [job, area?.level, area?.id, refreshed]);
+  // Only the houses with no map yet are given out.
+  const remapCount = remap?.guessed ?? 0;
+
+  // The list of land without a map below follows the area chosen here.
+  useEffect(() => {
+    if (job !== "remap") return;
+    const q = new URLSearchParams(searchParams.toString());
+    if ((q.get("level") ?? "") === (area?.level ?? "") && (q.get("area") ?? "") === (area?.id ?? "")) return;
+    if (area) {
+      q.set("level", area.level);
+      q.set("area", area.id);
+    } else {
+      q.delete("level");
+      q.delete("area");
+    }
+    q.delete("upage");
+    router.replace(`${pathname}?${q}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the area changes (the job switch sets it itself)
+  }, [area?.level, area?.id]);
 
   const assignRemap = async () => {
+    if (!area) return;
     setSaving(true);
     setError(null);
-    const res = await assignNeighbourhoodRemapAction({ neighbourhoodId: nbhd, surveyorId: surveyor, note, onlyGuessed });
+    const res = await assignAreaRemapAction({ ...area, surveyorId: surveyor, note, onlyGuessed: true });
     setSaving(false);
     if (!res.ok) return setError(res.error);
     toast.success(t("remapAssigned", { count: res.data.count }));
-    setNbhd("");
     setNote("");
+    setRefreshed((n) => n + 1);
     router.refresh();
   };
 
@@ -130,8 +182,19 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
               const q = new URLSearchParams(searchParams.toString());
               q.set("tab", "zones");
               q.delete("page");
-              if (j === "remap") q.set("job", "remap");
-              else q.delete("job");
+              if (j === "remap") {
+                q.set("job", "remap");
+                if (area) {
+                  q.set("level", area.level);
+                  q.set("area", area.id);
+                }
+              } else {
+                q.delete("job");
+                q.delete("level");
+                q.delete("area");
+                q.delete("upage");
+                q.delete("list");
+              }
               router.replace(`${pathname}?${q}`, { scroll: false });
             }}
             className={`rounded px-3 py-1.5 font-medium transition-colors ${job === j ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
@@ -160,7 +223,7 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
             ))}
           </NativeSelect>
         </Field>
-        <Field id="zoneSection" label={t("section")} required>
+        <Field id="zoneSection" label={t("section")} required={job === "zone"}>
           <NativeSelect
             value={section}
             disabled={!district}
@@ -170,7 +233,7 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
               setNbhd("");
             }}
           >
-            <option value="">{sectionList.length ? t("choose") : t("none")}</option>
+            <option value="">{!sectionList.length ? t("none") : job === "remap" ? t("whole") : t("choose")}</option>
             {sectionList.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.code} · {name(s)}
@@ -178,7 +241,7 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
             ))}
           </NativeSelect>
         </Field>
-        <Field id="zoneSector" label={t("sector")} required>
+        <Field id="zoneSector" label={t("sector")} required={job === "zone"}>
           <NativeSelect
             value={sector}
             disabled={!section}
@@ -187,7 +250,7 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
               setNbhd("");
             }}
           >
-            <option value="">{sectorList.length ? t("choose") : t("none")}</option>
+            <option value="">{!sectorList.length ? t("none") : job === "remap" ? t("whole") : t("choose")}</option>
             {sectorList.map((s) => (
               <option key={s.id} value={s.id}>
                 {name(s)}
@@ -195,9 +258,9 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
             ))}
           </NativeSelect>
         </Field>
-        <Field id="neighbourhoodId" label={t("neighbourhood")} error={fe("neighbourhoodId")} required>
+        <Field id="neighbourhoodId" label={t("neighbourhood")} error={fe("neighbourhoodId")} required={job === "zone"}>
           <NativeSelect value={nbhd} disabled={!sector} onChange={(e) => setNbhd(e.target.value)}>
-            <option value="">{nbhdList.length ? t("choose") : t("none")}</option>
+            <option value="">{!nbhdList.length ? t("none") : job === "remap" ? t("whole") : t("choose")}</option>
             {nbhdList.map((n) => (
               <option key={n.id} value={n.id}>
                 {/* Banaadir blocks are named by their code (BDSYKW01): say it once. */}
@@ -208,29 +271,14 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
         </Field>
       </div>
 
-      {chosen && job === "remap" && (
+      {area && job === "remap" && (
         <div className="space-y-3 rounded-md border bg-muted/30 p-3 text-sm">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <div className="label-caps text-muted-foreground">{t("remapTotal")}</div>
-              <div className="text-lg font-semibold tabular-nums">{remap ? format.number(remap.total) : "…"}</div>
-            </div>
-            <div>
-              <div className="label-caps text-muted-foreground">{t("remapGuessed")}</div>
-              <div className="text-lg font-semibold tabular-nums">{remap ? format.number(remap.guessed) : "…"}</div>
-            </div>
-            <div>
-              <div className="label-caps text-muted-foreground">{t("remapAlready")}</div>
-              <div className="text-muted-foreground text-lg font-semibold tabular-nums">{remap ? format.number(remap.assigned) : "…"}</div>
-            </div>
+          <div className="font-medium">{t(`remapArea_${area.level}`, { name: areaName ?? "" })}</div>
+          <div>
+            <div className="label-caps text-muted-foreground">{t("remapNeed")}</div>
+            <div className="text-lg font-semibold tabular-nums">{remap ? format.number(remap.guessed) : "…"}</div>
           </div>
-          {remap && remap.guessed > 0 && (
-            <label className="flex items-center gap-2">
-              <Checkbox checked={onlyGuessed} onCheckedChange={(on) => setOnlyGuessed(on === true)} />
-              {t("remapOnlyGuessed")}
-            </label>
-          )}
-          {remap && remap.total === 0 && <p className="text-muted-foreground">{t("remapNothing")}</p>}
+          {remap && remap.guessed === 0 && <p className="text-muted-foreground">{t("remapNothing")}</p>}
         </div>
       )}
 
@@ -276,7 +324,7 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
       <FormError error={error} />
       <div className="flex justify-end">
         {job === "remap" ? (
-          <Button onClick={() => void assignRemap()} loading={saving} disabled={!nbhd || !surveyor || remapCount === 0}>
+          <Button onClick={() => void assignRemap()} loading={saving} disabled={!area || !surveyor || remapCount === 0}>
             <MapPinned aria-hidden />
             {t("remapSubmit", { count: remapCount })}
           </Button>

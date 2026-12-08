@@ -11,7 +11,8 @@ import { requirePermission } from "@/lib/server/auth";
 import { ZoneAssigner } from "@/components/parcels/zone-assigner";
 import { ZoneTable } from "@/components/parcels/zone-table";
 import { neighbourhoodStatus } from "@/lib/server/parcels";
-import { listRemapZones, listZones, zonePlaces } from "@/lib/server/zones";
+import { listRemapZones, listUnmappedLand, listZones, UNMAPPED_PAGE, zonePlaces } from "@/lib/server/zones";
+import { UnmappedLandTable } from "@/components/parcels/unmapped-land-table";
 import { RemapZoneTable } from "@/components/parcels/remap-zone-table";
 import { listDistricts } from "@/lib/server/users";
 import { createClient } from "@/lib/supabase/server";
@@ -63,11 +64,22 @@ export default async function YetToRegisterPage({
   const canAssign = viewer.can("surveys.assign");
   // The Zones tab shows survey zones (new land), or with job=remap the remapping given out and how it goes.
   const remapView = sp.job === "remap";
-  const [status, zones, remapZones, places] = await Promise.all([
+  // Remapping shows the land with no real map yet (default), or the remapping given out and how it goes.
+  const remapList = sp.list === "given" ? "given" : "unmapped";
+  const LEVELS = ["district", "section", "sector", "neighbourhood"] as const;
+  const remapArea =
+    LEVELS.includes(sp.level as (typeof LEVELS)[number]) && /^[0-9a-f-]{36}$/i.test(sp.area ?? "")
+      ? { level: sp.level as (typeof LEVELS)[number], id: sp.area! }
+      : null;
+  const unmappedPage = Math.max(Number(sp.upage) || 1, 1);
+  const [status, zones, remapZones, places, unmapped] = await Promise.all([
     neighbourhoodStatus(district || null),
     seesZones ? listZones(!canAssign, sp.closed === "1" ? "any" : "open") : Promise.resolve([]),
     seesZones && remapView ? listRemapZones(!canAssign, sp.closed === "1") : Promise.resolve([]),
     canAssign ? zonePlaces(districts.map((d) => d.id)) : Promise.resolve(null),
+    seesZones && remapView && remapList === "unmapped"
+      ? listUnmappedLand(remapArea ?? (district ? { level: "district", id: district } : null), "all", unmappedPage).catch(() => ({ rows: [], counts: null }))
+      : Promise.resolve(null),
   ]);
   const shownZones = district ? zones.filter((z) => z.district_id === district) : zones;
   const shownRemaps = district ? remapZones.filter((z) => z.district_id === district) : remapZones;
@@ -130,6 +142,7 @@ export default async function YetToRegisterPage({
             <ZoneAssigner
               key={sp.assign ?? ""}
               initialJob={sp.job === "remap" ? "remap" : "zone"}
+              initialArea={remapArea}
               districts={districts}
               sections={places.sections}
               sectors={places.sectors}
@@ -162,7 +175,23 @@ export default async function YetToRegisterPage({
             </NativeSelect>
           </AutoSubmitForm>
         )}
-        {tab === "zones" && (
+        {tab === "zones" && remapView && (
+          <div role="tablist" className="flex gap-4 border-b px-3 pt-2 text-sm">
+            {(["unmapped", "given"] as const).map((l) => (
+              <Link
+                key={l}
+                role="tab"
+                aria-selected={remapList === l}
+                scroll={false}
+                href={`/parcels/yet-to-register?${new URLSearchParams({ tab: "zones", job: "remap", ...(district ? { district } : {}), ...(remapArea ? { level: remapArea.level, area: remapArea.id } : {}), ...(l === "given" ? { list: "given" } : {}) })}`}
+                className={`-mb-px border-b-2 px-1 pb-2 font-medium ${remapList === l ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"}`}
+              >
+                {l === "unmapped" ? t("unmapped.tab") : t("unmapped.tabGiven", { count: n(shownRemaps.filter((z) => z.done < z.total).length) })}
+              </Link>
+            ))}
+          </div>
+        )}
+        {tab === "zones" && !(remapView && remapList === "unmapped") && (
           <div className="border-b px-3 py-2 text-end text-xs">
             <Link
               href={`/parcels/yet-to-register?${new URLSearchParams({ tab: "zones", ...(district ? { district } : {}), ...(sp.closed === "1" ? {} : { closed: "1" }), ...(remapView ? { job: "remap" } : {}) })}`}
@@ -174,7 +203,25 @@ export default async function YetToRegisterPage({
         )}
         {tab === "zones" ? (
           // The table follows the assign box's choice: Survey zone shows the new-land zones, Remapping the remapping given out.
-          remapView ? (
+          remapView && remapList === "unmapped" && unmapped ? (
+            <>
+              <UnmappedLandTable
+                rows={unmapped.rows}
+                me={viewer.user.id}
+              />
+              {unmapped.counts && (
+                <NumberPager
+                  page={unmappedPage}
+                  pages={Math.max(1, Math.ceil(unmapped.counts.all / UNMAPPED_PAGE))}
+                  total={unmapped.counts.all}
+                  size={UNMAPPED_PAGE}
+                  href={(p) =>
+                    `/parcels/yet-to-register?${new URLSearchParams({ tab: "zones", job: "remap", ...(district ? { district } : {}), ...(remapArea ? { level: remapArea.level, area: remapArea.id } : {}), upage: String(p) })}`
+                  }
+                />
+              )}
+            </>
+          ) : remapView ? (
             <RemapZoneTable
               rows={shownRemaps}
               me={viewer.user.id}
