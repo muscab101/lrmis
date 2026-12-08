@@ -14,6 +14,7 @@ import { getParcel } from "@/lib/server/parcels";
 import { createClient } from "@/lib/supabase/server";
 import { listDistricts } from "@/lib/server/users";
 import { normalizePun, punFilter } from "@/lib/pun";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("legal");
@@ -54,7 +55,7 @@ export default async function TransfersPage({ params, searchParams }: { params: 
       </PageHeader>
       <Card className="mb-5">
         <CardContent className="pt-5">
-          <form className="flex flex-wrap items-end gap-2" role="search">
+          <SearchForm className="flex flex-wrap items-end gap-2" role="search">
             <label className="grid min-w-0 flex-1 basis-60 gap-1 text-sm">
               <span className="text-muted-foreground text-xs">{t("findParcel")}</span>
               <Input name="pun" defaultValue={pun} placeholder="3441712" className="font-mono" autoComplete="off" />
@@ -63,7 +64,7 @@ export default async function TransfersPage({ params, searchParams }: { params: 
               <Search aria-hidden />
               {t("find")}
             </Button>
-          </form>
+          </SearchForm>
           {pun && !parcel && <p className="text-muted-foreground mt-3 text-sm">{t("parcelNotFound", { pun })}</p>}
         </CardContent>
       </Card>

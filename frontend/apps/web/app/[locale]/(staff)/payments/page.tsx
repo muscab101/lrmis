@@ -33,6 +33,7 @@ import { TabCount, tabClass } from "@/components/shell/tabs";
 import { Pager } from "@/components/admin/pager";
 import { fullHouseNo } from "@/lib/house-no";
 import { myDistricts } from "@/lib/server/scope";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("payments");
@@ -126,7 +127,7 @@ export default async function PaymentsPage({
     };
     body = (
       <>
-        <form className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
+        <SearchForm className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
           <Input name="q" defaultValue={filters.q} placeholder={t("searchPayments")} aria-label={t("searchPayments")} className="lg:col-span-2" />
           <NativeSelect name="status" defaultValue={filters.status ?? ""} aria-label={t("statusLabel")}>
             <option value="">{t("anyStatus")}</option>
@@ -194,7 +195,7 @@ export default async function PaymentsPage({
               </span>
             )}
           </div>
-        </form>
+        </SearchForm>
         {rows.length === 0 ? (
           <EmptyState icon={<Banknote />} title={t("noPayments")} description={t("noPaymentsBody")} />
         ) : (

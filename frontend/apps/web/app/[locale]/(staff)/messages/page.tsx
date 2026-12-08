@@ -26,6 +26,7 @@ import {
   type MessageStatus,
 } from "@/lib/server/messages";
 import { myDistricts } from "@/lib/server/scope";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("messages");
@@ -71,7 +72,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
     };
     body = (
       <>
-        <form className="flex flex-wrap items-end gap-2 border-b p-3" role="search">
+        <SearchForm className="flex flex-wrap items-end gap-2 border-b p-3" role="search">
           <input type="hidden" name="s" value={section} />
           <Input name="q" defaultValue={q} placeholder={t("history.search")} aria-label={t("history.search")} className="w-56" />
           {section === "history" && (
@@ -113,7 +114,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
               </Button>
             </span>
           )}
-        </form>
+        </SearchForm>
         <CampaignHistory rows={rows} me={viewer.user.id} can={can} approveOwn={await canApproveOwn(viewer.user.id, viewer.isSuperAdmin)} />
         <Pager
           page={page}
@@ -144,11 +145,11 @@ export default async function MessagesPage({ params, searchParams }: { params: P
               </Link>
             ))}
           </nav>
-          <form className="ms-auto" role="search">
+          <SearchForm className="ms-auto" role="search">
             <input type="hidden" name="s" value="outbox" />
             <input type="hidden" name="f" value={filter} />
             <Input name="q" defaultValue={q} inputMode="tel" placeholder={t("searchPhone")} aria-label={t("searchPhone")} className="w-56" />
-          </form>
+          </SearchForm>
         </div>
         <Outbox rows={rows} can={{ retry: can.retry, cancel: can.cancel }} />
         <Pager page={page} pages={Math.max(1, Math.ceil(total / 50))} href={(p) => `/messages?s=outbox&f=${filter}&page=${p}${q ? `&q=${encodeURIComponent(q)}` : ""}`} />

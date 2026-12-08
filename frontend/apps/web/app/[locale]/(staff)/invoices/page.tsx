@@ -19,6 +19,7 @@ import { requirePermission } from "@/lib/server/auth";
 import { billingCounts, INVOICE_LANDS, invoicePage, invoicePageFilters, type InvoiceFilter, type InvoicePageSort } from "@/lib/server/billing";
 import { myDistricts } from "@/lib/server/scope";
 import { createClient } from "@/lib/supabase/server";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("billing");
@@ -126,14 +127,14 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
       </PageHeader>
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b p-3">
-          <form className="flex w-full items-center text-sm sm:w-auto" role="search">
+          <SearchForm className="flex w-full items-center text-sm sm:w-auto" role="search">
             {Object.entries(query)
               .filter(([k]) => k !== "q")
               .map(([k, v]) => (
                 <input key={k} type="hidden" name={k} value={v} />
               ))}
             <Input id="invoice-search" name="q" defaultValue={f.q} placeholder={t("searchInvoicesMore")} aria-label={t("table.search")} className="w-full sm:w-80" />
-          </form>
+          </SearchForm>
           <details className="relative">
             <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground select-none">
               <Filter className="size-4" aria-hidden />
@@ -141,7 +142,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
               {filtered && <span className="rounded bg-primary-foreground/20 px-1.5 text-xs">✓</span>}
               <ChevronDown className="size-4" aria-hidden />
             </summary>
-            <form className="absolute start-0 z-20 mt-2 grid w-[min(22rem,calc(100vw-3rem))] gap-3 rounded-lg border bg-popover p-4 shadow-sm">
+            <SearchForm className="absolute start-0 z-20 mt-2 grid w-[min(22rem,calc(100vw-3rem))] gap-3 rounded-lg border bg-popover p-4 shadow-sm">
               <input type="hidden" name="size" value={size} />
               {f.q && <input type="hidden" name="q" value={f.q} />}
               <label className="grid gap-1 text-sm">
@@ -220,7 +221,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                   {t("table.apply")}
                 </Button>
               </div>
-            </form>
+            </SearchForm>
           </details>
           <EntriesSelect size={size} query={query} />
           {filtered && (

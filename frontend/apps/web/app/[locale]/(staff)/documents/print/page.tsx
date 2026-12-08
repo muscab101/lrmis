@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
 import { certificatesCounts, listDocuments, listReprints, parcelsToCertify } from "@/lib/server/certificates";
 import { TabCount, tabClass } from "@/components/shell/tabs";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("documents");
@@ -74,10 +75,10 @@ export default async function DocumentsPage({ params, searchParams }: { params: 
     body = (
       <>
         {tab === "documents" && (
-          <form className="border-b p-3" role="search">
+          <SearchForm className="border-b p-3" role="search">
             <input type="hidden" name="tab" value={tab} />
             <Input name="q" defaultValue={sp.q ?? ""} placeholder={t("search")} aria-label={t("search")} className="max-w-sm" />
-          </form>
+          </SearchForm>
         )}
         {rows.length === 0 ? (
           <EmptyState icon={<BadgeCheck />} title={tab === "print" ? t("nothingToPrint") : t("noDocuments")} description={tab === "print" ? t("nothingToPrintBody") : t("noDocumentsBody")} />

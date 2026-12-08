@@ -11,6 +11,7 @@ import { requirePermission } from "@/lib/server/auth";
 import { cardPrintPayments, listDocuments } from "@/lib/server/certificates";
 import { createClient } from "@/lib/supabase/server";
 import { TabCount, tabClass } from "@/components/shell/tabs";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("idCards");
@@ -70,10 +71,10 @@ export default async function IdCardsPage({ params, searchParams }: { params: Pr
         </nav>
       </PageHeader>
       <Card className="overflow-hidden">
-        <form className="border-b p-3" role="search">
+        <SearchForm className="border-b p-3" role="search">
           <input type="hidden" name="tab" value={tab} />
           <Input name="q" defaultValue={q} placeholder={td("search")} aria-label={td("search")} className="max-w-sm" />
-        </form>
+        </SearchForm>
         {rows.length === 0 ? (
           <EmptyState icon={<IdCard />} title={t("empty")} description={t("emptyBody")} />
         ) : tab === "print" ? (

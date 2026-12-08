@@ -15,6 +15,7 @@ import { requirePermission } from "@/lib/server/auth";
 import { TRANSFER_STATES, type TransferHistoryFilters, transferHistory, type TransferState } from "@/lib/server/transfer-history";
 import { myDistricts } from "@/lib/server/scope";
 import { createClient } from "@/lib/supabase/server";
+import { SearchForm } from "@/components/forms/search-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("legal.history");
@@ -99,7 +100,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
       </PageHeader>
 
       <Card className="overflow-hidden">
-        <form className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
+        <SearchForm className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
           <Input name="q" defaultValue={filters.q} placeholder={t("search")} aria-label={t("search")} className="lg:col-span-2" />
           <NativeSelect name="district" defaultValue={filters.district ?? ""} aria-label={t("district")}>
             <option value="">{t("anyDistrict")}</option>
@@ -167,7 +168,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
               </Button>
             </span>
           </div>
-        </form>
+        </SearchForm>
 
         {rows.length === 0 ? (
           <EmptyState icon={<ArrowRightLeft />} title={t("empty")} description={t("emptyBody")} />
