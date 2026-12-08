@@ -91,7 +91,8 @@ const isDay = (v: string | undefined) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 export async function listDemolitions(f: DemolitionFilters, limit = 300) {
   const supabase = await createClient();
   let req = supabase.from("demolitions").select(COLS);
-  if (f.tab === "archive") req = req.eq("status", "approved");
+  // Demolished land; once registered again it leaves this list (it is normal land again).
+  if (f.tab === "archive") req = req.eq("status", "approved").is("rebuilt_at", null);
   if (f.tab === "pending") req = req.eq("status", "pending");
   if (f.tab === "closed") req = req.in("status", ["rejected", "restored"]);
   if (isId(f.d)) req = req.eq("district_id", f.d!);
