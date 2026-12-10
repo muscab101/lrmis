@@ -152,7 +152,7 @@ export async function reportXlsx(table: ReportTable, meta: ReportMeta): Promise<
     const img = wb.addImage({ base64: logo, extension: "png" });
     ws.addImage(img, { tl: { col: 0.1, row: 0.15 }, ext: { width: 58, height: 58 } });
   }
-  // About this report: one label and value a row, on a light panel.
+  // About this report: one label and value a row.
   ws.addRow([]);
   band(w.details, { bold: true, size: 9, color: { argb: "FF555555" } }, 16);
   for (const [label, value] of detailPairs(table, meta, ref)) {
@@ -161,7 +161,6 @@ export async function reportXlsx(table: ReportTable, meta: ReportMeta): Promise<
     row.getCell(1).font = { size: 9, color: { argb: "FF666666" } };
     row.getCell(2).font = { size: 9, bold: true, color: { argb: navy } };
     row.getCell(2).alignment = { horizontal: "left", wrapText: false };
-    for (let c = 1; c <= last; c++) row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F6FA" } };
   }
   ws.addRow([]);
   const header = ws.addRow(["#", ...table.columns.map((c) => c.label)]);
@@ -276,14 +275,14 @@ export async function reportPdf(table: ReportTable, meta: ReportMeta): Promise<A
   doc.setLineWidth(1.6);
   doc.line(margin, ruleY, right, ruleY);
 
-  // About this report: label and value pairs on a light panel, the reference's barcode on its right.
+  // About this report: label and value pairs, the reference's barcode on their right.
   const pairs = detailPairs(table, meta, ref, false);
   const barW = 150;
   const panelX = margin;
   const panelW = right - margin;
   const pad = 10;
   const cols = pairs.length > 6 && panelW > 600 ? 2 : 1;
-  const colW = (panelW - pad * 2 - barW - 16) / cols;
+  const colW = (panelW - barW - 16) / cols;
   const labelW = 92;
   doc.setFontSize(8.5);
   const cells = pairs.map(([label, value]) => {
@@ -296,17 +295,17 @@ export async function reportPdf(table: ReportTable, meta: ReportMeta): Promise<A
   const titleH = 16;
   const panelY = ruleY + 12;
   const panelH = Math.max(Math.max(...colHeights) + titleH + pad * 2, 70);
-  doc.setFillColor(243, 246, 250);
+  // No background: just a thin line under the details, so the page stays plain white.
   doc.setDrawColor(220, 226, 235);
   doc.setLineWidth(0.6);
-  doc.roundedRect(panelX, panelY, panelW, panelH, 5, 5, "FD");
+  doc.line(panelX, panelY + panelH, panelX + panelW, panelY + panelH);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   doc.setTextColor(110);
-  doc.text(w.details.toUpperCase(), panelX + pad, panelY + pad + 6, { charSpace: 0.8 });
+  doc.text(w.details.toUpperCase(), panelX, panelY + pad + 6, { charSpace: 0.8 });
   for (let c = 0; c < cols; c++) {
     let y = panelY + pad + titleH + 6;
-    const x0 = panelX + pad + c * colW;
+    const x0 = panelX + c * colW;
     for (const cell of cells.slice(c * perCol, (c + 1) * perCol)) {
       if (cell.label) {
         doc.setFont("helvetica", "normal");
@@ -325,11 +324,9 @@ export async function reportPdf(table: ReportTable, meta: ReportMeta): Promise<A
   const bars = code128(ref);
   const modules = bars.reduce((a, b) => a + b, 0);
   const unit = barW / modules;
-  const barX = right - pad - barW;
+  const barX = right - barW;
   const barH = 30;
   const barY = panelY + (panelH - barH - 12) / 2;
-  doc.setFillColor(255, 255, 255);
-  doc.rect(barX - 6, barY - 6, barW + 12, barH + 22, "F");
   doc.setFillColor(0, 0, 0);
   let x = barX;
   bars.forEach((b, i) => {
