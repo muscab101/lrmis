@@ -30,7 +30,7 @@ export interface InvoiceSheetData {
 }
 
 /** The A4 invoice, with a QR code to the public pay page. Used on screen and by the print program. */
-export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetData; payUrl: string | null; qr: string | null; /** The staff member printing it. */ servedBy?: string | null }) {
+export function InvoiceSheet({ inv, qr, servedBy }: { inv: InvoiceSheetData; /** Not printed: the QR code carries it. */ payUrl: string | null; qr: string | null; /** The staff member printing it. */ servedBy?: string | null }) {
   const t = useTranslations("billing");
   const tc = useTranslations("common");
   const format = useFormatter();
@@ -132,7 +132,6 @@ export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetD
         <div className="max-w-sm space-y-1 text-xs text-neutral-600">
           <p className="font-semibold text-[#0b1a3a]">{t("howToPay")}</p>
           <p>{t("howToPayBody", { pun: inv.parcel?.pun ?? "" })}</p>
-          {payUrl && <p className="font-mono break-all">{payUrl}</p>}
           {capName(servedBy) && (
             <p className="pt-2 text-[#0b1a3a]">
               {t("servedBy")}: <span className="font-semibold">{capName(servedBy)}</span>
