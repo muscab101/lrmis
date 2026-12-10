@@ -146,3 +146,11 @@ export const createMissedYearlyAction = defineAction(
   async ({ parcelIds }, ctx) =>
     done(unwrap(await ctx.supabase.rpc("billing_missed_create", { p_parcels: parcelIds }), "create missed") as { id: string; number: string; land: number; bills: number }[]),
 );
+
+/** The yearly tax bill of one land (by PUN and year), issued at once. */
+export const createSingleInvoiceAction = defineAction(
+  "billing.create_single",
+  z.object({ pun: z.string().trim().min(1, "validation.required").max(40), year: z.coerce.number().int().min(2000).max(2100) }),
+  async ({ pun, year }, ctx) =>
+    done(unwrap(await ctx.supabase.rpc("billing_single_create", { p_pun: pun, p_year: year }), "create single invoice") as { id: string; number: string; total: number }),
+);

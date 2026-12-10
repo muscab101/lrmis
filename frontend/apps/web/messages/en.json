@@ -372,7 +372,13 @@
       "flats_too_big": "The flats together are bigger than the plot. Lower the area the building covers.",
       "flats_already": "This land is already a block of flats or is part of one.",
       "owner_name": "Each owner's name needs at least 3 letters, or leave it empty.",
-      "split_no_owner": "This land has no owner, so nobody can become the building's manager. Add the owner first."
+      "split_no_owner": "This land has no owner, so nobody can become the building's manager. Add the owner first.",
+      "already_invoiced": "This land already has a tax bill for that year.",
+      "not_registered_yet": "This land was not registered yet in that year, so it has no tax bill for it.",
+      "no_assessment": "This land has no price yet: fill in its size and house type first.",
+      "zero_amount": "The bill for this land comes to 0, so none was made.",
+      "not_billable": "This land isn't billed by yearly runs (it is not a standing house, or not registered).",
+      "pun": "No land has that PUN."
     },
     "blockers": {
       "demolished": "the land is demolished",
@@ -3854,7 +3860,16 @@
     "flatNo": "Flat",
     "paymentsOnBill": "Payments on this bill",
     "noPaymentsOnBill": "No payments yet",
-    "scanToPay": "Scan to see this bill and pay online."
+    "scanToPay": "Scan to see this bill and pay online.",
+    "single": {
+      "title": "Single invoice",
+      "hint": "The yearly tax bill of one land.",
+      "year": "Year",
+      "punPlaceholder": "e.g. 3441117-1",
+      "punNeeded": "Type the land's PUN.",
+      "make": "Make the bill",
+      "made": "Bill {number} made: {total}."
+    }
   },
   "pay": {
     "title": "Pay your invoice",

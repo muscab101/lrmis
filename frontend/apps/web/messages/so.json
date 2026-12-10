@@ -372,7 +372,13 @@
       "flats_too_big": "Guryaha oo dhan waxay ka weyn yihiin dhulka. Yaree bedka dhismuhu ku fadhiyo.",
       "flats_already": "Dhulkan horay ayuu u ahaa dhismo guryo (flats) ah ama qayb ka mid ah.",
       "owner_name": "Magaca milkiile kasta waa inuu lahaadaa ugu yaraan 3 xaraf, ama banaan ka dhig.",
-      "split_no_owner": "Dhulkan milkiile ma leh, sidaa darteed qofna ma noqon karo maamulaha dhismaha. Marka hore ku dar milkiilaha."
+      "split_no_owner": "Dhulkan milkiile ma leh, sidaa darteed qofna ma noqon karo maamulaha dhismaha. Marka hore ku dar milkiilaha.",
+      "already_invoiced": "Dhulkan horay ayuu u leeyahay biil canshuur sannadkaas.",
+      "not_registered_yet": "Dhulkan lama diiwaangelin sannadkaas, sidaa darteed biil uma laha.",
+      "no_assessment": "Dhulkan qiimo ma laha weli: marka hore buuxi cabbirkiisa iyo nooca guriga.",
+      "zero_amount": "Biilka dhulkan waa 0, sidaa darteed lama samayn.",
+      "not_billable": "Dhulkan laguma biilo biilasha sannadka (ma aha guri taagan, ama lama diiwaangelin).",
+      "pun": "Dhul leh PUN-kaas lama helin."
     },
     "blockers": {
       "demolished": "dhulka waa la dumiyay",
@@ -3854,7 +3860,16 @@
     "flatNo": "Guri (flat)",
     "paymentsOnBill": "Lacagaha biilkan lagu bixiyay",
     "noPaymentsOnBill": "Wax lacag ah weli lama bixin",
-    "scanToPay": "Iskaan garee si aad biilkan u aragto oo onlayn ugu bixiso."
+    "scanToPay": "Iskaan garee si aad biilkan u aragto oo onlayn ugu bixiso.",
+    "single": {
+      "title": "Biil keli ah",
+      "hint": "Biilka canshuurta sannadka ee hal dhul.",
+      "year": "Sannadka",
+      "punPlaceholder": "tusaale 3441117-1",
+      "punNeeded": "Qor PUN-ka dhulka.",
+      "make": "Samee biilka",
+      "made": "Biilka {number} waa la sameeyay: {total}."
+    }
   },
   "pay": {
     "title": "Bixi biilkaaga",

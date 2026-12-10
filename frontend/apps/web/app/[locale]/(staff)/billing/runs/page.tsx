@@ -6,6 +6,7 @@ import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next
 import { MissedBills } from "@/components/billing/missed-bills";
 import { PlaceFilter } from "@/components/billing/place-filter";
 import { RunActions } from "@/components/billing/run-actions";
+import { SingleInvoice } from "@/components/billing/single-invoice";
 import { RunStatusBadge } from "@/components/billing/status";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
@@ -46,6 +47,8 @@ export default async function BillingRunsPage({ params, searchParams }: { params
       {/* Runs are made by the system every 1 January; there is no button to start one. */}
       <PageHeader title={t("runsTitle")} description={t("runsSubtitle")}>
         {/* Land the automatic billing missed: check it and make runs for it. */}
+        {/* The yearly bill of one land: choose the year, type the PUN. */}
+        {viewer.can("billing.create") && <SingleInvoice years={Array.from({ length: 7 }, (_, i) => new Date().getFullYear() + 1 - i)} />}
         <MissedBills canCreate={viewer.can("billing.create")} />
       </PageHeader>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
