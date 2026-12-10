@@ -2927,14 +2927,15 @@
       "houseType": "Nooca dhismaha",
       "houseTypeHint": "Noocyadu waxay ka yimaadaan Qiimaynta → Noocyada dhismaha.",
       "houseTypeGroup_house": "Hal guri oo hal dhul ku yaal",
-      "houseTypeGroup_flats": "Abaartamaano (hal dhisme, qaybo badan)",
+      "houseTypeGroup_flats": "Dhisme dabaqyo leh (abaartamaan ama dabaq)",
       "houseTypeGroup_compound": "Xero (guryo badan oo hal dhul ku yaal)",
       "landType": "Nooca dhulka",
       "upperStoreys": "Dabaqyada sare",
       "upperStoreysEditHint": "Dabaqyada ka sarreeya dabaqa hoose (0 haddii aysan jirin). Mid kasta waxaa lagu biilaa qiimaha Dabaqyada sare isla biilka.",
       "sizeFromRoof": "Ballaca {w} m iyo dhererka {l} m waxaa laga qaaday saqafka. Beddel haddii dhulku ka weyn yahay guriga.",
       "ownerType": "Nooca milkiilaha",
-      "ownerTypeHint": "Milkiilaha (milkiilayaasha) foomkan lagu qoray. Waa loo baahan yahay si dhulka loo diiwaangeliyo."
+      "ownerTypeHint": "Milkiilaha (milkiilayaasha) foomkan lagu qoray. Waa loo baahan yahay si dhulka loo diiwaangeliyo.",
+      "typePrice": "{price} USD/m²"
     },
     "emptyDraftTitle": "Dhul sugaya diiwaangelin ma jiro",
     "emptyDraftBody": "Dhulka goobta lagu daray iyo dhulka codsi furan leh halkan ayuu ka muuqdaa ilaa la diiwaangeliyo.",

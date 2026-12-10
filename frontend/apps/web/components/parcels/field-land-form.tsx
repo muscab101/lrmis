@@ -9,7 +9,8 @@ import { Field } from "@dhulka/ui/field";
 import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input, Textarea } from "@dhulka/ui/input";
 import { toast } from "@dhulka/ui/toaster";
-import { MapPinPlus } from "lucide-react";
+import { Building2, Check, ChevronDown, Home, LayoutGrid, MapPinPlus } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@dhulka/ui/popover";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { nearbyPinsAction } from "@/app/[locale]/(staff)/applications/actions";
@@ -122,11 +123,12 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
   const fe = (k: string) => vm(error?.fieldErrors?.[k]?.[0]);
   const name = (o: { name_so: string; name_en: string }) =>
     locale === "so" ? o.name_so : o.name_en;
-  // A compound's houses each pick one of the house types (Villa, Brick house…), billed at that type's rate.
+  // A compound's houses each pick one of the house types (Villa, Brick house…) or Storey building, billed at that
+  // type's rate on the house's m².
   const houseTypes = [
     ...new Map(
       buildingTypes
-        .filter((x) => x.layout === "house" && x.grade_code)
+        .filter((x) => x.grade_code && (x.layout === "house" || x.grade_code === "storey"))
         .map((x) => [x.grade_code!, { code: x.grade_code!, label: name(x) }] as const),
     ).values(),
   ];
@@ -215,6 +217,26 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
       setF((p) => ({ ...p, houseNo: "" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [houseChoices, apartment, layout]);
+
+  /** A house type picked: it sets the bill's type and the kind of land (one house, a building with floors, a compound). */
+  const [typeOpen, setTypeOpen] = useState(false);
+  const chosenType = buildingTypes.find((x) => x.id === buildingType) ?? null;
+
+  function chooseType(id: string) {
+    const bt = buildingTypes.find((x) => x.id === id);
+    setBuildingType(id);
+    setF((p) => ({ ...p, grade: bt?.grade_code ?? "" }));
+    if (bt && bt.layout !== layout) {
+      setLayout(bt.layout);
+      if (bt.layout !== "house") setUnitsValue(startUnits(bt.layout));
+    }
+    // A storey building has one owner (upper storeys on one invoice); an apartment is laid out by floors and flats,
+    // each flat with its own owner.
+    if (bt?.layout === "flats") {
+      const ownership = bt.grade_code === "storey" ? "one" : "each";
+      setUnitsValue((u) => (u.ownership === ownership ? u : { ...startUnits("flats"), ownership }));
+    }
+  }
 
   /** A 4-corner shape: kept for the land; with no size typed yet, width and length come from its sides. */
   function onShape(p: GeoJSON.Polygon | null) {
@@ -480,43 +502,69 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
 
       {/* Then what kind of land it is (one house, flats or a compound), then its size. */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="propertyType" label={t("houseType")} hint={buildingType ? t(`layoutHint_${layout}`) : t("houseTypeHint")} error={fe("propertyType")} required>
-          {/* One choice sets both: the house type from Valuation → Property grades (what the bill uses) and the kind of
-              land (one house, a block of flats, or a compound of several houses). */}
-          <NativeSelect
-            value={buildingType}
-            onChange={(e) => {
-              const bt = buildingTypes.find((x) => x.id === e.target.value);
-              setBuildingType(e.target.value);
-              setF((p) => ({ ...p, grade: bt?.grade_code ?? "" }));
-              if (bt && bt.layout !== layout) {
-                setLayout(bt.layout);
-                if (bt.layout !== "house") setUnitsValue(startUnits(bt.layout));
-              }
-              // A storey building has one owner (upper storeys on one invoice); an apartment is laid out by floors and
-              // flats, each flat with its own owner.
-              if (bt?.layout === "flats") {
-                const ownership = bt.grade_code === "storey" ? "one" : "each";
-                setUnitsValue((u) => (u.ownership === ownership ? u : { ...startUnits("flats"), ownership }));
-              }
-            }}
-          >
-            <option value="">{ta("choose")}</option>
-            {(["house", "flats", "compound"] as const).map((l) =>
-              buildingTypes.some((x) => x.layout === l) ? (
-                <optgroup key={l} label={t(`houseTypeGroup_${l}`)}>
-                  {buildingTypes
-                    .filter((x) => x.layout === l)
-                    .map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {name(x)}
-                      </option>
-                    ))}
-                </optgroup>
-              ) : null,
-            )}
-          </NativeSelect>
-        </Field>
+      <Field id="propertyType" label={t("houseType")} hint={buildingType ? t(`layoutHint_${layout}`) : t("houseTypeHint")} error={fe("propertyType")} required>
+        {/* One choice sets both: the house type from Valuation → Property grades (what the bill uses) and the kind of
+            land (one house, a building with floors, or a compound). A drop-down grouped by kind, with each price. */}
+        <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+          <PopoverTrigger asChild>
+            <button
+              id="propertyType"
+              type="button"
+              aria-invalid={!!fe("propertyType") || undefined}
+              className="border-input bg-field hover:border-foreground/30 focus-visible:border-ring focus-visible:outline-ring/30 aria-invalid:border-danger flex h-10 w-full items-center gap-2 rounded-md border ps-3 pe-2.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-0"
+            >
+              {chosenType ? (
+                <>
+                  <TypeIcon layout={chosenType.layout} className="text-primary size-4 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{name(chosenType)}</span>
+                </>
+              ) : (
+                <span className="text-muted-foreground flex-1">{ta("choose")}</span>
+              )}
+              <ChevronDown className="text-muted-foreground size-4 shrink-0" aria-hidden />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="max-h-[min(26rem,var(--radix-popover-content-available-height))] overflow-y-auto p-1.5">
+            <div role="listbox" aria-label={t("houseType")}>
+              {(["house", "flats", "compound"] as const).map((l) =>
+                buildingTypes.some((x) => x.layout === l) ? (
+                  <div key={l} role="group" aria-label={t(`houseTypeGroup_${l}`)} className="py-1 not-first:border-t">
+                    <p className="text-muted-foreground flex items-center gap-1.5 px-2 pt-1 pb-1.5 text-xs font-semibold">
+                      <TypeIcon layout={l} className="size-3.5" />
+                      {t(`houseTypeGroup_${l}`)}
+                    </p>
+                    {buildingTypes
+                      .filter((x) => x.layout === l)
+                      .map((x) => {
+                        const on = buildingType === x.id;
+                        const price = x.grade_code ? priceOf(x.grade_code) : null;
+                        return (
+                          <button
+                            key={x.id}
+                            type="button"
+                            role="option"
+                            aria-selected={on}
+                            onClick={() => {
+                              chooseType(x.id);
+                              setTypeOpen(false);
+                            }}
+                            className={`flex w-full items-center gap-2 rounded px-2 py-2 text-start text-sm transition-colors ${on ? "bg-primary-soft text-primary font-semibold" : "hover:bg-muted"}`}
+                          >
+                            <Check className={`size-4 shrink-0 ${on ? "opacity-100" : "opacity-0"}`} aria-hidden />
+                            <span className="min-w-0 flex-1">{name(x)}</span>
+                            {price != null && (
+                              <span className="text-muted-foreground text-xs tabular-nums">{t("typePrice", { price: price.toFixed(2) })}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                  </div>
+                ) : null,
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </Field>
         <Field id="landUse" label={t("landType")} error={fe("landUse")}>
           <NativeSelect value={f.landUse} onChange={set("landUse")}>
             {LAND_USES.map((u) => (
@@ -640,4 +688,10 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
       </div>
     </div>
   );
+}
+
+/** The kind of land, as a small picture: one house, a building with floors, a compound. */
+function TypeIcon({ layout, className }: { layout: LandLayout; className?: string }) {
+  const Icon = layout === "flats" ? Building2 : layout === "compound" ? LayoutGrid : Home;
+  return <Icon className={className} aria-hidden />;
 }
