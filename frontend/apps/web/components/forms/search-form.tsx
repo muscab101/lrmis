@@ -35,8 +35,9 @@ export function SearchForm({
         const data = new FormData(e.currentTarget, submitter);
         const query = new URLSearchParams();
         for (const [k, v] of data) if (typeof v === "string") query.append(k, v);
-        // A filter that opens from a button (a <details> pop-up) closes once applied, so the list shows.
-        e.currentTarget.closest("details")?.removeAttribute("open");
+        // A Filter pop-up (a <details>) closes once its Apply button is pressed (or Enter in it), so the list shows.
+        // Filters that apply on their own as a choice changes have no button and stay open while choosing.
+        submitter?.closest("details")?.removeAttribute("open");
         startTransition(() => router.push(`${pathname}?${query}`, { scroll: false }));
       }}
     >
