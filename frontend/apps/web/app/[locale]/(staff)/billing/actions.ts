@@ -154,3 +154,18 @@ export const createSingleInvoiceAction = defineAction(
   async ({ pun, year }, ctx) =>
     done(unwrap(await ctx.supabase.rpc("billing_single_create", { p_pun: pun, p_year: year }), "create single invoice") as { id: string; number: string; total: number }),
 );
+
+/** The places under one: a district's sections, a section's sectors, a sector's neighbourhoods (for the filters). */
+export const placeOptionsAction = defineAction(
+  "billing.place_options",
+  z.object({ level: z.enum(["s", "k", "n"]), parent: z.uuid() }),
+  async ({ level, parent }, ctx) => {
+    const q =
+      level === "s"
+        ? ctx.supabase.from("sections").select("id, code, name_so, name_en").eq("district_id", parent).order("code")
+        : level === "k"
+          ? ctx.supabase.from("sectors").select("id, code, name_so, name_en").eq("section_id", parent).order("code")
+          : ctx.supabase.from("neighbourhoods").select("id, code, name_so, name_en").eq("sector_id", parent).is("deleted_at", null).order("code");
+    return unwrap(await q, "places") as { id: string; code: string | null; name_so: string; name_en: string }[];
+  },
+);

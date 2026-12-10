@@ -444,6 +444,9 @@ export interface InvoicePageFilters {
   land?: InvoiceLand;
   fee?: string;
   district?: string;
+  section?: string;
+  sector?: string;
+  neighbourhood?: string;
   period?: string;
   from?: string;
   to?: string;
@@ -476,6 +479,9 @@ export function invoicePageFilters(sp: Record<string, string | null | undefined>
     land: (INVOICE_LANDS as readonly string[]).includes(sp.land ?? "") ? (sp.land as InvoiceLand) : undefined,
     fee: sp.fee && /^[a-z0-9_]{2,40}$/.test(sp.fee) ? sp.fee : undefined,
     district: sp.district && /^[0-9a-f-]{36}$/i.test(sp.district) ? sp.district : undefined,
+    section: sp.district && sp.section && /^[0-9a-f-]{36}$/i.test(sp.section) ? sp.section : undefined,
+    sector: sp.district && sp.section && sp.sector && /^[0-9a-f-]{36}$/i.test(sp.sector) ? sp.sector : undefined,
+    neighbourhood: sp.district && sp.section && sp.sector && sp.neighbourhood && /^[0-9a-f-]{36}$/i.test(sp.neighbourhood) ? sp.neighbourhood : undefined,
     period: sp.period && /^\d{4}$/.test(sp.period) ? sp.period : undefined,
     from: date(sp.from),
     to: date(sp.to),

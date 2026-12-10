@@ -10,6 +10,7 @@ import { NumberPager } from "@/components/admin/number-pager";
 import { InvoicePrintNow } from "@/components/billing/invoice-print-now";
 import { InvoiceTools } from "@/components/billing/invoice-tools";
 import { PAGE_SIZES } from "@/components/billing/page-sizes";
+import { PlaceSelects } from "@/components/billing/place-selects";
 import { InvoiceStatusBadge } from "@/components/billing/status";
 import { EntriesSelect } from "@/components/billing/table-controls";
 import { Link } from "@/i18n/navigation";
@@ -43,6 +44,13 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const page = Math.max(1, Number(sp.page) || 1);
   const size = (PAGE_SIZES as readonly number[]).includes(Number(sp.size)) ? Number(sp.size) : 10;
   const supabase = await createClient();
+  // The places under the chosen ones, so the filter opens showing them.
+  const placeRows = (q: PromiseLike<{ data: unknown }> | null) => (q ? Promise.resolve(q).then((r) => (r.data ?? []) as { id: string; code: string | null; name_so: string; name_en: string }[]) : Promise.resolve([]));
+  const [sectionOptions, sectorOptions, neighbourhoodOptions] = await Promise.all([
+    placeRows(f.district ? supabase.from("sections").select("id, code, name_so, name_en").eq("district_id", f.district).order("code") : null),
+    placeRows(f.section ? supabase.from("sectors").select("id, code, name_so, name_en").eq("section_id", f.section).order("code") : null),
+    placeRows(f.sector ? supabase.from("neighbourhoods").select("id, code, name_so, name_en").eq("sector_id", f.sector).is("deleted_at", null).order("code") : null),
+  ]);
   const [{ rows, total, sums }, counts, districts, fees, periods] = await Promise.all([
     invoicePage({ ...f, page, size }),
     billingCounts(),
@@ -60,6 +68,9 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
       land: f.land,
       fee: f.fee,
       district: f.district,
+      section: f.section,
+      sector: f.sector,
+      neighbourhood: f.neighbourhood,
       period: f.period,
       q: f.q,
       from: f.from,
@@ -179,30 +190,24 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                   ))}
                 </NativeSelect>
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="grid gap-1 text-sm">
-                  <span className="text-xs text-muted-foreground">{t("district")}</span>
-                  <NativeSelect name="district" defaultValue={f.district ?? ""} className="h-9 w-auto">
-                    <option value="">{t("anyDistrict")}</option>
-                    {districts.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {nm(d)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-                <label className="grid gap-1 text-sm">
-                  <span className="text-xs text-muted-foreground">{t("year")}</span>
-                  <NativeSelect name="period" defaultValue={f.period ?? ""} className="h-9 w-auto">
-                    <option value="">{t("anyYear")}</option>
-                    {years.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-              </div>
+              <PlaceSelects
+                districts={districts}
+                initial={{ district: f.district, section: f.section, sector: f.sector, neighbourhood: f.neighbourhood }}
+                initialOptions={{ section: sectionOptions, sector: sectorOptions, neighbourhood: neighbourhoodOptions }}
+                districtLabel={t("district")}
+                anyDistrict={t("anyDistrict")}
+              />
+              <label className="grid gap-1 text-sm">
+                <span className="text-xs text-muted-foreground">{t("year")}</span>
+                <NativeSelect name="period" defaultValue={f.period ?? ""} className="h-9 w-auto">
+                  <option value="">{t("anyYear")}</option>
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="grid gap-1 text-sm">
                   <span className="text-xs text-muted-foreground">{t("table.from")}</span>
