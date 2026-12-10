@@ -46,7 +46,7 @@ export default async function InvoicePrintPage({
             ...inv,
             lines: inv.invoice_lines,
             owners: owners.map((o) => ({ share_pct: o.share_pct, full_name: o.party?.full_name ?? null })),
-            parcel: inv.parcel ? { pun: inv.parcel.pun, account_no: inv.parcel.account_no, house_no: inv.parcel.house_no, neighbourhood: inv.parcel.neighbourhood ?? null, district: inv.parcel.district ?? null } : null,
+            parcel: inv.parcel ? { pun: inv.parcel.pun, account_no: inv.parcel.account_no, house_no: inv.parcel.house_no, unit_no: inv.parcel.unit_no, area_m2: inv.parcel.area_m2, property_type: inv.property_type_name, neighbourhood: inv.parcel.neighbourhood ?? null, district: inv.parcel.district ?? null } : null,
           }}
           payUrl={payUrl}
           qr={await payQr(payUrl)}

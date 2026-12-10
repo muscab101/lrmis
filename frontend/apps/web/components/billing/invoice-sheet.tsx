@@ -22,6 +22,11 @@ export interface InvoiceSheetData {
     account_no: string | null;
     /** The house number; shown with its neighbourhood code ("KRWJXL01 11-1"). */
     house_no?: string | null;
+    /** The flat's number, for a flat. */
+    unit_no?: string | null;
+    /** The land's size and house type: the same on a tax bill and a service charge. */
+    area_m2?: number | null;
+    property_type?: NonNullable<Named> | null;
     neighbourhood: (NonNullable<Named> & { code?: string | null }) | null;
     district: Named;
   } | null;
@@ -75,6 +80,21 @@ export function InvoiceSheet({ inv, qr, servedBy }: { inv: InvoiceSheetData; /**
           {fullHouseNo(inv.parcel?.neighbourhood?.code, inv.parcel?.house_no) && (
             <p>
               {t("houseNo")} <span className="font-mono font-semibold">{fullHouseNo(inv.parcel?.neighbourhood?.code, inv.parcel?.house_no)}</span>
+            </p>
+          )}
+          {inv.parcel?.unit_no && (
+            <p>
+              {t("flatNo")} <span className="font-mono">{inv.parcel.unit_no}</span>
+            </p>
+          )}
+          {(inv.parcel?.property_type || inv.parcel?.area_m2) && (
+            <p>
+              {[
+                inv.parcel?.property_type ? name(inv.parcel.property_type) : null,
+                inv.parcel?.area_m2 ? `${format.number(Number(inv.parcel.area_m2), { maximumFractionDigits: 2 })} m²` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           )}
           <p className="text-neutral-600">{[name(inv.parcel?.neighbourhood ?? null), name(inv.parcel?.district ?? null)].filter(Boolean).join(", ")}</p>
