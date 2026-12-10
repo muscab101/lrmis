@@ -3854,8 +3854,6 @@
     "flatNo": "Guri (flat)",
     "paymentsOnBill": "Lacagaha biilkan lagu bixiyay",
     "noPaymentsOnBill": "Wax lacag ah weli lama bixin",
-    "payQrTitle": "Ku bixi QR code",
-    "payQrHint": "QR code-kan ayaa ku yaal biilka la daabaco. Milkiiluhu wuu iskaan gareeyaa si uu biilka u furo oo onlayn ugu bixiyo.",
     "scanToPay": "Iskaan garee si aad biilkan u aragto oo onlayn ugu bixiso."
   },
   "pay": {

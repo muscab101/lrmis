@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { Alert, Mono, PageHeader } from "@dhulka/ui/misc";
-import { QrCode, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { InvoiceActions } from "@/components/billing/invoice-actions";
@@ -8,8 +8,7 @@ import { InvoiceStatusBadge } from "@/components/billing/status";
 import { ParcelStatusBadge } from "@/components/parcels/parcel-status-badge";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
-import { getInvoice, getPayLink } from "@/lib/server/billing";
-import { payQr } from "@/components/billing/invoice-sheet";
+import { getInvoice } from "@/lib/server/billing";
 import { fullHouseNo } from "@/lib/house-no";
 import { partyPhotoUrl } from "@/lib/server/party-photo";
 
@@ -45,11 +44,6 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
   const size = inv.parcel?.area_m2
     ? `${num(inv.parcel.area_m2)} m²${inv.parcel.plot_width_m && inv.parcel.plot_length_m ? ` (${num(inv.parcel.plot_width_m)} × ${num(inv.parcel.plot_length_m)} m)` : ""}`
     : null;
-  // The QR code on the printed invoice: it opens this bill's pay page.
-  const payLink = inv.status !== "cancelled" ? await getPayLink(inv.id) : null;
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const payUrl = payLink ? `${site}/${lang}${payLink}` : null;
-  const qr = await payQr(payUrl);
   const houseNo = fullHouseNo(inv.parcel?.neighbourhood?.code, inv.parcel?.house_no);
   const tpay = await getTranslations("payments");
   const payments = (inv.allocations ?? []).filter((a) => a.payment).sort((a, b) => a.payment!.received_at.localeCompare(b.payment!.received_at));
@@ -173,25 +167,6 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
           </CardContent>
         </Card>
         <div className="space-y-5">
-          {qr && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <QrCode className="size-4" aria-hidden />
-                  {t("payQrTitle")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex items-center gap-4">
-                <div className="size-32 shrink-0 rounded-md bg-white p-2" aria-label={t("qrLabel")} dangerouslySetInnerHTML={{ __html: qr }} />
-                <div className="min-w-0 space-y-2 text-sm">
-                  <p className="text-muted-foreground">{t("payQrHint")}</p>
-                  <a href={payUrl!} target="_blank" rel="noreferrer" className="text-primary block font-mono text-xs break-all underline">
-                    {payUrl}
-                  </a>
-                </div>
-              </CardContent>
-            </Card>
-          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{t("ownerDetails", { count: owners.length })}</CardTitle>
