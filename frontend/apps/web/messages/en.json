@@ -2,7 +2,7 @@
   "common": {
     "appName": "LRMIS — Land Registration & Management Information System",
     "appShortName": "LRMIS",
-    "orgName": "Banadir Regional Administration",
+    "orgName": "Mogadishu Municipality",
     "appTagline": "Land registration, tax bills and maps for Mogadishu.",
     "save": "Save",
     "saved": "Saved",
@@ -663,7 +663,7 @@
     "lockedBody": "A Super Admin already exists, so this page is locked."
   },
   "landing": {
-    "barOrg": "Banadir Regional Administration",
+    "barOrg": "Mogadishu Municipality",
     "barCity": "Mogadishu",
     "heroLead": "Your land, on the map and in the register.",
     "trackCta": "Track application",
@@ -4709,7 +4709,7 @@
     "republic": "Jamhuuriyadda Federaalka Soomaaliya",
     "certificateTitleSo": "Shahaadada Canshuurta Sanadlaha",
     "certificateTitleEn": "Annual Tax Certificate",
-    "certifies": "This certifies that the land described below is registered in the land register of Banadir Regional Administration to:",
+    "certifies": "This certifies that the land described below is registered in the land register of Mogadishu Municipality to:",
     "owners": "Owners",
     "name": "Name",
     "motherName": "Mother's name",

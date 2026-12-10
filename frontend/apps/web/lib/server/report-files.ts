@@ -13,7 +13,7 @@ export interface ReportMeta {
   lines: string[];
 }
 
-const AUTHORITY = "Gobolka Banaadir · Banadir Regional Administration";
+const AUTHORITY = "Dowladda Hoose ee Muqdisho · Mogadishu Municipality";
 
 /** A reference for one printed report: RPT-YYYYMMDD-HHMM-XXXX (Mogadishu time), printed as its barcode and in the footer. */
 function reportReference(): string {

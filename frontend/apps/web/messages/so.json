@@ -2,7 +2,7 @@
   "common": {
     "appName": "LRMIS — Nidaamka Maaraynta iyo Diiwaangelinta Dhulka",
     "appShortName": "LRMIS",
-    "orgName": "Maamulka Gobolka Banaadir",
+    "orgName": "Dowladda Hoose ee Muqdisho",
     "appTagline": "Diiwaangelinta dhulka, biilasha canshuurta iyo khariidadaha Muqdisho.",
     "save": "Kaydi",
     "saved": "Waa la kaydiyay",
@@ -663,7 +663,7 @@
     "lockedBody": "Maamule Sare ayaa hore u jiray, sidaa darteed boggan waa xiran yahay."
   },
   "landing": {
-    "barOrg": "Maamulka Gobolka Banaadir",
+    "barOrg": "Dowladda Hoose ee Muqdisho",
     "barCity": "Muqdisho",
     "heroLead": "Dhulkaaga, khariidadda iyo diiwaanka ku jira.",
     "trackCta": "La soco codsiga",
@@ -4709,7 +4709,7 @@
     "republic": "Jamhuuriyadda Federaalka Soomaaliya",
     "certificateTitleSo": "Shahaadada Canshuurta Sanadlaha",
     "certificateTitleEn": "Annual Tax Certificate",
-    "certifies": "Waxaa la caddeynayaa in dhulka hoos lagu sharxay uu ku diiwaangashan yahay diiwaanka dhulka ee Maamulka Gobolka Banaadir, oo uu leeyahay:",
+    "certifies": "Waxaa la caddeynayaa in dhulka hoos lagu sharxay uu ku diiwaangashan yahay diiwaanka dhulka ee Dowladda Hoose ee Muqdisho, oo uu leeyahay:",
     "owners": "Milkiilayaasha",
     "name": "Magac",
     "motherName": "Magaca hooyada",
