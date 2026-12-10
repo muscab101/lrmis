@@ -1,4 +1,5 @@
 import { capName } from "@/lib/cap-name";
+import { fullHouseNo } from "@/lib/house-no";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 type Named = { name_so: string; name_en: string } | null;
@@ -16,7 +17,14 @@ export interface InvoiceSheetData {
   discount_until: string | null;
   early_discount_pct: number | null;
   fee_type: Named;
-  parcel: { pun: string | null; account_no: string | null; neighbourhood: Named; district: Named } | null;
+  parcel: {
+    pun: string | null;
+    account_no: string | null;
+    /** The house number; shown with its neighbourhood code ("KRWJXL01 11-1"). */
+    house_no?: string | null;
+    neighbourhood: (NonNullable<Named> & { code?: string | null }) | null;
+    district: Named;
+  } | null;
   lines: { id: string; description: string; amount: number }[];
   owners: { share_pct: number | null; full_name: string | null }[];
 }
@@ -64,6 +72,11 @@ export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetD
           <p>
             {t("account")} <span className="font-mono">{inv.parcel?.account_no}</span>
           </p>
+          {fullHouseNo(inv.parcel?.neighbourhood?.code, inv.parcel?.house_no) && (
+            <p>
+              {t("houseNo")} <span className="font-mono font-semibold">{fullHouseNo(inv.parcel?.neighbourhood?.code, inv.parcel?.house_no)}</span>
+            </p>
+          )}
           <p className="text-neutral-600">{[name(inv.parcel?.neighbourhood ?? null), name(inv.parcel?.district ?? null)].filter(Boolean).join(", ")}</p>
         </div>
         <dl className="grid grid-cols-[auto_1fr] content-start gap-x-6 gap-y-1">
@@ -75,6 +88,12 @@ export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetD
           <dd>{date(inv.issue_date)}</dd>
           <dt className="text-neutral-500">{t("dueDate")}</dt>
           <dd className="font-semibold">{date(inv.due_date)}</dd>
+          {qr && (
+            <dd className="col-span-2 mt-3 flex items-center gap-3">
+              <div className="size-28 shrink-0" aria-label={t("qrLabel")} dangerouslySetInnerHTML={{ __html: qr }} />
+              <span className="text-[11px] text-neutral-600">{t("scanToPay")}</span>
+            </dd>
+          )}
         </dl>
       </section>
 
@@ -126,7 +145,6 @@ export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetD
             </p>
           )}
         </div>
-        {qr && <div className="size-28 shrink-0" aria-label={t("qrLabel")} dangerouslySetInnerHTML={{ __html: qr }} />}
       </section>
     </article>
   );

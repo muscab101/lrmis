@@ -3855,7 +3855,8 @@
     "paymentsOnBill": "Payments on this bill",
     "noPaymentsOnBill": "No payments yet",
     "payQrTitle": "Pay with QR code",
-    "payQrHint": "The same QR code is on the printed invoice. The owner scans it to open this bill and pay online."
+    "payQrHint": "The same QR code is on the printed invoice. The owner scans it to open this bill and pay online.",
+    "scanToPay": "Scan to see this bill and pay online."
   },
   "pay": {
     "title": "Pay your invoice",
