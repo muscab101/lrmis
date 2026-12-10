@@ -11,7 +11,6 @@ import {
   collectionBasis,
   revenueView,
   collectionBy,
-  collectionsCompare,
   collectionsStatus,
   REPORT_POWER,
   FINANCE_REPORTS,
@@ -162,6 +161,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   };
   const feeName = fee && fee !== "credit" ? await feeTypeName(supabase, fee, locale) : null;
   /** Collections reports: how money was counted, the verification and approval facts, and the previous period. */
+  // The file's details: grouping, basis, verification and approvals. The comparison with the previous period and the
+  // amount by provider are on the page; the table already has a column per provider.
   async function financeLines() {
     if (!FINANCE_REPORTS.includes(report)) return [];
     const tc = await getTranslations({ locale, namespace: "collections" });
@@ -171,10 +172,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         currency: "USD",
       }).format(n);
     const args = { from, to, district, basis, pos, ...place };
-    const [st, cmp] = await Promise.all([
-      collectionsStatus(args, supabase),
-      BASIS_REPORTS.includes(report) ? collectionsCompare(args, supabase) : Promise.resolve(null),
-    ]);
+    const st = await collectionsStatus(args, supabase);
     const out: string[] = [];
     if (report === "collections") out.push(`${t("groupBy")}: ${t(`by.${by}`)}`);
     if (BASIS_REPORTS.includes(report)) out.push(`${t("basisLabel")}: ${t(`basis.${basis}`)}`);
@@ -188,25 +186,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       t("approvalsLine", { approved: st.approved, waiting: st.waiting }) +
         (st.approvers ? ` · ${t("approvedByLine", { names: st.approvers })}` : ""),
     );
-    if (cmp) {
-      const now = cmp.reduce((a, c) => a + c.current_amount, 0);
-      const before = cmp.reduce((a, c) => a + c.previous_amount, 0);
-      const pct = before
-        ? ` (${now >= before ? "+" : ""}${(((now - before) / before) * 100).toFixed(1)} %)`
-        : "";
-      out.push(
-        `${t("compareTitle", { from: cmp[0]!.previous_from, to: cmp[0]!.previous_to })}: ${money(before)} → ${money(now)}${pct}`,
-      );
-      out.push(
-        cmp
-          .filter((c) => c.current_amount || c.previous_amount)
-          .map(
-            (c) =>
-              `${tc(`channels.${c.channel}`)} ${money(c.previous_amount)} → ${money(c.current_amount)}`,
-          )
-          .join(" · "),
-      );
-    }
     return out;
   }
   const lines = [
