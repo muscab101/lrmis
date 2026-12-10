@@ -3850,7 +3850,12 @@
       "outstanding": "Weli lagu leeyahay",
       "overdue": "Waqtigii ka dhacay ({n})"
     },
-    "parcelCredit": "Lacag loo hayo {amount}: waxay bixinaysaa biilka xiga · waxay ku jirtaa"
+    "parcelCredit": "Lacag loo hayo {amount}: waxay bixinaysaa biilka xiga · waxay ku jirtaa",
+    "flatNo": "Guri (flat)",
+    "paymentsOnBill": "Lacagaha biilkan lagu bixiyay",
+    "noPaymentsOnBill": "Wax lacag ah weli lama bixin",
+    "payQrTitle": "Ku bixi QR code",
+    "payQrHint": "QR code-kan ayaa ku yaal biilka la daabaco. Milkiiluhu wuu iskaan gareeyaa si uu biilka u furo oo onlayn ugu bixiyo."
   },
   "pay": {
     "title": "Bixi biilkaaga",

@@ -210,10 +210,16 @@ export interface InvoiceDetail extends InvoiceRow {
     plot_width_m: number | null;
     plot_length_m: number | null;
     property_type: string | null;
-    neighbourhood: { name_so: string; name_en: string } | null;
+    neighbourhood: { code: string; name_so: string; name_en: string } | null;
     district: { name_so: string; name_en: string } | null;
     owners: InvoiceOwner[];
   } | null;
+  /** The payments that went to this bill. */
+  allocations: {
+    id: string;
+    amount: number;
+    payment: { id: string; receipt_no: string; received_at: string; method: string; status: string } | null;
+  }[];
   /** The property type's name, for the parcel card. */
   property_type_name: { name_so: string; name_en: string } | null;
   invoice_lines: {
@@ -244,9 +250,10 @@ export async function getInvoice(id: string) {
     .select(
       `id, number, period, issue_date, due_date, total, paid, credited, balance, status, district_id, run_id, discount_until, early_discount_pct, currency, note, cancel_reason, created_by, penalty_applied_at,
        fee_type:fee_types(code, name_so, name_en),
-       parcel:parcels(id, pun, status, building_state, account_no, area_m2, land_use, house_no, unit_no, parent_id, plot_width_m, plot_length_m, property_type, neighbourhood:neighbourhoods(name_so, name_en), district:districts(name_so, name_en),
+       parcel:parcels(id, pun, status, building_state, account_no, area_m2, land_use, house_no, unit_no, parent_id, plot_width_m, plot_length_m, property_type, neighbourhood:neighbourhoods(code, name_so, name_en), district:districts(name_so, name_en),
          owners:parcel_owners(role, share_pct, valid_to, party:parties(id, full_name, mother_name, phone, email, id_type, id_number, owner_type:owner_types(name_so, name_en)))),
        invoice_lines(id, kind, description, amount, created_at),
+       allocations:payment_allocations(id, amount, payment:payments(id, receipt_no, received_at, method, status)),
        credit_notes(id, number, amount, reason, status, requested_by, requested_at, decision_note),
        run:billing_runs(id, number)`,
     )

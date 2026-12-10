@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { Alert, Mono, PageHeader } from "@dhulka/ui/misc";
-import { UserRound } from "lucide-react";
+import { QrCode, UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { InvoiceActions } from "@/components/billing/invoice-actions";
@@ -8,7 +8,9 @@ import { InvoiceStatusBadge } from "@/components/billing/status";
 import { ParcelStatusBadge } from "@/components/parcels/parcel-status-badge";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
-import { getInvoice } from "@/lib/server/billing";
+import { getInvoice, getPayLink } from "@/lib/server/billing";
+import { payQr } from "@/components/billing/invoice-sheet";
+import { fullHouseNo } from "@/lib/house-no";
 import { partyPhotoUrl } from "@/lib/server/party-photo";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -43,6 +45,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
   const size = inv.parcel?.area_m2
     ? `${num(inv.parcel.area_m2)} m²${inv.parcel.plot_width_m && inv.parcel.plot_length_m ? ` (${num(inv.parcel.plot_width_m)} × ${num(inv.parcel.plot_length_m)} m)` : ""}`
     : null;
+  // The QR code on the printed invoice: it opens this bill's pay page.
+  const payLink = inv.status !== "cancelled" ? await getPayLink(inv.id) : null;
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const payUrl = payLink ? `${site}/${lang}${payLink}` : null;
+  const qr = await payQr(payUrl);
+  const houseNo = fullHouseNo(inv.parcel?.neighbourhood?.code, inv.parcel?.house_no);
+  const tpay = await getTranslations("payments");
+  const payments = (inv.allocations ?? []).filter((a) => a.payment).sort((a, b) => a.payment!.received_at.localeCompare(b.payment!.received_at));
   const demolishedLand = inv.parcel?.building_state === "demolished";
   const partialLand = !demolishedLand && ["draft", "surveyed", "verified"].includes(inv.parcel?.status ?? "");
   return (
@@ -61,8 +71,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
               <Link href={`/parcels/${inv.parcel.id}`} className="underline">
                 <Mono>{inv.parcel.pun}</Mono>
               </Link>
-            )}{" "}
-            · {place}
+            )}
+            {houseNo && <> · {tp("houseNo")} <Mono>{houseNo}</Mono></>}
+            {place && <> · {place}</>}
           </>
         }
         actions={
@@ -135,9 +146,52 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
                 inv.note && [t("noteLabel"), inv.note],
               ]}
             />
+            {/* Payments that went to this bill. */}
+            <div className="mt-4 border-t pt-4">
+              <p className="mb-2 text-sm font-medium">{t("paymentsOnBill")}</p>
+              {payments.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("noPaymentsOnBill")}</p>
+              ) : (
+                <ul className="divide-y text-sm">
+                  {payments.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 py-2">
+                      <span className="min-w-0">
+                        <Link href={`/payments/${a.payment!.id}`} className="hover:text-primary underline">
+                          <Mono>{a.payment!.receipt_no}</Mono>
+                        </Link>
+                        <span className="text-muted-foreground ms-2 text-xs">
+                          {date(a.payment!.received_at)} · {tpay(`methods.${a.payment!.method}`)}
+                          {a.payment!.status !== "completed" && ` · ${tpay(`status.${a.payment!.status}`)}`}
+                        </span>
+                      </span>
+                      <span className="text-status-approved tabular-nums">{usd(a.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </CardContent>
         </Card>
         <div className="space-y-5">
+          {qr && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <QrCode className="size-4" aria-hidden />
+                  {t("payQrTitle")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center gap-4">
+                <div className="size-32 shrink-0 rounded-md bg-white p-2" aria-label={t("qrLabel")} dangerouslySetInnerHTML={{ __html: qr }} />
+                <div className="min-w-0 space-y-2 text-sm">
+                  <p className="text-muted-foreground">{t("payQrHint")}</p>
+                  <a href={payUrl!} target="_blank" rel="noreferrer" className="text-primary block font-mono text-xs break-all underline">
+                    {payUrl}
+                  </a>
+                </div>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{t("ownerDetails", { count: owners.length })}</CardTitle>
@@ -204,7 +258,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
                       </Link>,
                     ],
                     [tp("accountNo"), inv.parcel.account_no && <Mono key="acct" className="text-xs">{inv.parcel.account_no}</Mono>],
-                    [tp("houseNo"), inv.parcel.house_no],
+                    [tp("houseNo"), houseNo && <Mono key="house">{houseNo}</Mono>],
+                    [t("flatNo"), inv.parcel.unit_no && <Mono key="flat">{inv.parcel.unit_no}</Mono>],
                     [t("propertyType"), inv.property_type_name && name(inv.property_type_name)],
                     [t("size"), size],
                     [ts("landUse"), ts(`landUses.${inv.parcel.land_use}`)],
