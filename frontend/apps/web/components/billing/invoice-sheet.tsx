@@ -88,12 +88,6 @@ export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetD
           <dd>{date(inv.issue_date)}</dd>
           <dt className="text-neutral-500">{t("dueDate")}</dt>
           <dd className="font-semibold">{date(inv.due_date)}</dd>
-          {qr && (
-            <dd className="col-span-2 mt-3 flex items-center gap-3">
-              <div className="size-28 shrink-0" aria-label={t("qrLabel")} dangerouslySetInnerHTML={{ __html: qr }} />
-              <span className="text-[11px] text-neutral-600">{t("scanToPay")}</span>
-            </dd>
-          )}
         </dl>
       </section>
 
@@ -145,6 +139,13 @@ export function InvoiceSheet({ inv, payUrl, qr, servedBy }: { inv: InvoiceSheetD
             </p>
           )}
         </div>
+        {/* The QR code opens this bill online to pay. */}
+        {qr && (
+          <div className="flex shrink-0 flex-col items-center gap-1.5">
+            <div className="size-32" aria-label={t("qrLabel")} dangerouslySetInnerHTML={{ __html: qr }} />
+            <span className="max-w-32 text-center text-[11px] text-neutral-600">{t("scanToPay")}</span>
+          </div>
+        )}
       </section>
     </article>
   );
