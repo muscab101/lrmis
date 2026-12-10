@@ -1534,6 +1534,7 @@
       "certificates_printers": "Daabacayaasha",
       "certificates_signature": "Saxiixa iyo shaabadda",
       "certificates_design": "Arag shahaadada",
+      "certificates_see_card": "Arag kaarka aqoonsiga",
       "parcels_demolitions": "Arag dhulka la dumiyay",
       "parcels_demolish": "Calaamadee la dumiyay",
       "parcels_demolish_approve": "Ansixi dumin",
@@ -1900,7 +1901,7 @@
   "locations": {
     "title": "Goobaha",
     "eyebrow": "Gobolka Banaadir",
-    "subtitle": "Kala-horreynta goobaha meel walba laga isticmaalo: degmooyin, qaybo, kaabo, xaafado, waddooyin iyo adeegyo, iyo xuduudahooda.",
+    "subtitle": "Degmooyin, qaybo, kaabo, xaafado, waddooyin iyo adeegyo, iyo xuduudahooda.",
     "levels": "Heerarka goobaha",
     "searchPlaceholder": "Raadi magac ama koodh",
     "district": "Degmo",
@@ -2347,6 +2348,17 @@
       "none": "Weli guri ma jiro",
       "houseNo": "Guri {no}",
       "share": "Qayb {pct}%",
+      "paidUp": "Waa la bixiyay"
+    },
+    "buildings": {
+      "title": "{n, plural, one {Dhismaha guryaha ee uu maamulo} other {# dhisme oo uu maamulo}}",
+      "subtitle": "Guryaha (flats) waxaa leh milkiilayaashooda. Maamuluhu wuxuu bixiyaa dhulka bannaan iyo meelaha la wadaago oo keliya.",
+      "size": "{floors} dabaq · {flats} guri",
+      "emptyLand": "Dhulka bannaan",
+      "emptyLandHow": "{open} m² = {plot} m² dhul − {flats} m² guryaha",
+      "sharedSpace": "Meelaha dhismaha la wadaago (m² aan guri lahayn)",
+      "sharedNone": "Lagama qaado",
+      "stillOwed": "Weli lagu leeyahay",
       "paidUp": "Waa la bixiyay"
     },
     "statement": {
@@ -3516,7 +3528,7 @@
   },
   "billing": {
     "runsTitle": "Biil-wareegyo",
-    "runsSubtitle": "Nidaamku hanti kasta wuxuu u biilaa si toos ah sannad-guuradeeda: maalin kasta wuxuu helaa hantida sannadkoodu dhammaaday, shahaadadooda wuu joojiyaa, biilka cashuurta sannadkaasna wuu sameeyaa. Marka biilka la bixiyo, shahaado cusub si toos ah ayay u timaadaa. Wareeg biil cusub u isticmaal kayd ahaan.",
+    "runsSubtitle": "Nidaamku hanti kasta wuxuu u biilaa si toos ah sannad-guuradeeda. Wareeg biil cusub u isticmaal kayd ahaan.",
     "newRun": "Biil-wareeg cusub",
     "newRunBody": "Dooro sannadka, khidmadda iyo degmooyinka. Horudhac leh tirada, wadarta iyo waxyaabaha ka reeban ayaa la arkayaa ka hor inta aan wax la biilin.",
     "preview": "Samee oo horudhac",
@@ -4846,6 +4858,8 @@
     "reprintNow": "Hadda dib u daabac",
     "lockedTitle": "{serial}: shahaadadan waad daabici kartaa",
     "lockedBody": "Arkidda shahaadooyinka waa laga xiray adiga. Riix Hadda daabac si loogu diro printer-ka miiskaaga.",
+    "cardLockedTitle": "{serial}: kaarkan waad daabici kartaa",
+    "cardLockedBody": "Arkidda kaararka aqoonsiga waa laga xiray adiga. Riix Hadda daabac si loogu diro printer-ka miiskaaga.",
     "printerOnline": "shidan",
     "cancelPrint": "Jooji",
     "upperStoreys": "Dabaqyada sare ({count})",
@@ -5171,7 +5185,7 @@
     "noTransferTypes": "Ma jiro nooc wareejin oo shidan.",
     "addTransferTypes": "Ku dar Qiimaynta → Noocyada wareejinta.",
     "legalTitle": "Wareejinta iyo murannada",
-    "legalSubtitle": "Beddelka lahaanshaha, murannada, deymaha, amarrada maxkamadda iyo isbeddellada dhulka, hal meel. Ku raadi dhul PUN-kiisa si aad mid kasta u bilowdo.",
+    "legalSubtitle": "Beddelka lahaanshaha, murannada, deymaha, amarrada maxkamadda iyo isbeddellada dhulka, hal meel.",
     "transfersTab": "Wareejinta",
     "actionsTab": "Tallaabooyin",
     "changesSubtitle": "Kala qaybinta, isku darka, beddelka isticmaalka iyo saxitaanka dhulka, oo sugaya go'aan.",
@@ -7069,7 +7083,7 @@
     "archiveTitle": "La dumiyay: arag oo keliya",
     "archiveBody": "Dhulkan waxaa loo hayaa kayd ahaan. Lama bixin karo, lama wareejin karo, lama qaybin karo, biil looma samayn karo lamana beddeli karo.",
     "title": "Guryaha la dumiyay",
-    "subtitle": "Guryihii la dumiyay, oo lagu hayo meeshoodii asalka ahayd, milkiilayaashii, xuduudda iyo taariikhda canshuurta. Dhulku PUN-kiisa ayuu haystaa.",
+    "subtitle": "Guryihii la dumiyay, oo lagu hayo milkiilayaashoodii iyo taariikhda canshuurta.",
     "mark": "Calaamadee la dumiyay",
     "markTitle": "Calaamadee la dumiyay",
     "markBodyNow": "Guri kastaa wuxuu noqonayaa kayd: waa la arki karaa oo keliya, lacag, wareejin, qaybin iyo biil cusub midna ma jiro. Xogtiisii asalka ahayd waxay gelaysaa kaydka, biilashiisa aan la bixinna waa la xirayaa.",
@@ -7205,7 +7219,8 @@
     "doneUndoAll": "Guryihii way ku noqdeen sidii ay ahaayeen",
     "undoAllLine": "{count, plural, =1 {1 guri oo la dumiyay ayaa muuqda} other {# guri oo la dumiyay ayaa muuqda}}",
     "undoAllHint": "kor ka dooro xaafad si aad iyada oo keliya dib ugu celiso",
-    "registerNow": "Hadda diiwaangeli"
+    "registerNow": "Hadda diiwaangeli",
+    "moreFilters": "Shaandhee"
   },
   "signatureStamp": {
     "title": "Saxiixa iyo shaabadda",
@@ -7245,7 +7260,7 @@
   },
   "migration": {
     "title": "Xarunta guurinta",
-    "subtitle": "Si ammaan ah u keen nidaamka hore: akoonnada iyo joornaalka, milkiilayaasha, dhulka, biilasha iyo lacagaha. Akhri, isku xir, hormuuji, tijaabi, kaydi, guuri, hubi.",
+    "subtitle": "Si ammaan ah u keen nidaamka hore: akoonnada, milkiilayaasha, dhulka, biilasha iyo lacagaha.",
     "backToAccounting": "Ku noqo Xisaabaadka",
     "allMigrations": "Dhammaan guurinta",
     "newTitle": "Guurin cusub",
@@ -7796,7 +7811,7 @@
   },
   "apartments": {
     "title": "Guryaha dabaqyada",
-    "subtitle": "Dhismayaasha dabaqyada iyo xeryaha degmooyinkaaga: guryahooda, inta la diiwaangeliyay, iyo inta weli lagu leeyahay.",
+    "subtitle": "Dhismayaasha dabaqyada iyo xeryaha degmooyinkaaga, iyo inta weli lagu leeyahay.",
     "kinds": {
       "flats": "Dhismayaasha dabaqyada",
       "apartment": "Abaartamaan (hal milkiile)",
@@ -7846,7 +7861,7 @@
   },
   "managers": {
     "title": "Maamulayaasha",
-    "subtitle": "Maamulayaasha dhismayaasha dabaqyada: cidda dhisme kasta maamusha oo bixisa biilka dhulka banaan, iyo inta biilashaas weli lagu leeyahay.",
+    "subtitle": "Maamulayaasha dhismayaasha dabaqyada, iyo inta biilashooda weli lagu leeyahay.",
     "search": "Magac, taleefan ama PUN…",
     "count": "{count, plural, =1 {1 maamule} other {# maamule}}",
     "manager": "Maamulaha",

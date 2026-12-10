@@ -35,7 +35,7 @@ export default async function LoginHistoryPage({ params, searchParams }: { param
   return (
     <>
       <PageHeader title={t("title")} description={t("subtitle")}>
-        <nav className="flex gap-6 text-sm" aria-label={t("filter")}>
+        <nav className="flex gap-5 text-sm" aria-label={t("filter")}>
           {(["all", "success", "failure"] as const).map((r) => (
             <Link
               key={r}

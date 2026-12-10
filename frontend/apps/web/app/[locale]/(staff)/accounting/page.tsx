@@ -426,7 +426,7 @@ export default async function AccountingPage({
           {viewer.isSuperAdmin && (
             <Link
               href="/accounting/migration"
-              className="text-muted-foreground hover:text-foreground -mb-px ms-auto whitespace-nowrap border-b-2 border-transparent pb-2"
+              className="text-muted-foreground hover:text-foreground ms-auto inline-flex h-9 items-center pb-1.5 whitespace-nowrap"
             >
               {t("migrationLink")}
             </Link>

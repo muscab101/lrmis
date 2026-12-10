@@ -16,6 +16,7 @@ import { UnmappedLandTable } from "@/components/parcels/unmapped-land-table";
 import { RemapZoneTable } from "@/components/parcels/remap-zone-table";
 import { listDistricts } from "@/lib/server/users";
 import { createClient } from "@/lib/supabase/server";
+import { tabClass } from "@/components/shell/tabs";
 import { AutoSubmitForm } from "@/components/forms/auto-submit-form";
 
 export async function generateMetadata() {
@@ -176,7 +177,7 @@ export default async function YetToRegisterPage({
           </AutoSubmitForm>
         )}
         {tab === "zones" && remapView && (
-          <div role="tablist" className="flex gap-4 border-b px-3 pt-2 text-sm">
+          <div role="tablist" className="flex gap-5 border-b px-3 pt-2 text-sm">
             {(["unmapped", "given"] as const).map((l) => (
               <Link
                 key={l}
@@ -184,7 +185,7 @@ export default async function YetToRegisterPage({
                 aria-selected={remapList === l}
                 scroll={false}
                 href={`/parcels/yet-to-register?${new URLSearchParams({ tab: "zones", job: "remap", ...(district ? { district } : {}), ...(remapArea ? { level: remapArea.level, area: remapArea.id } : {}), ...(l === "given" ? { list: "given" } : {}) })}`}
-                className={`-mb-px border-b-2 px-1 pb-2 font-medium ${remapList === l ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"}`}
+                className={tabClass(remapList === l)}
               >
                 {l === "unmapped" ? t("unmapped.tab") : t("unmapped.tabGiven", { count: n(shownRemaps.filter((z) => z.done < z.total).length) })}
               </Link>

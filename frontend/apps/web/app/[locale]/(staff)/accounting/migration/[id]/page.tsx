@@ -326,7 +326,7 @@ export default async function MigrationPage({
             {sample.length > 0 && (
               <div className="overflow-x-auto rounded-md border">
                 <table className="w-full text-xs">
-                  <thead className="bg-muted/40">
+                  <thead className="bg-primary/[0.07] dark:bg-primary/[0.05] text-foreground/75 text-xs">
                     <tr>
                       {open.columns.map((c) => (
                         <th key={c.name} className="px-2 py-1.5 text-start font-medium">

@@ -63,6 +63,7 @@ export const SPECIAL_PERMISSIONS = [
   "certificates.printers",
   "certificates.signature",
   "certificates.design",
+  "certificates.see_card",
   "reports.assistant",
   "parcels.registered",
   "parcels.delete_registered",

@@ -1,3 +1,4 @@
+import { FilterField, FilterMenu } from "@/components/forms/filter-menu";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
@@ -100,59 +101,73 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
       </PageHeader>
 
       <Card className="overflow-hidden">
-        <SearchForm className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
-          <Input name="q" defaultValue={filters.q} placeholder={t("search")} aria-label={t("search")} className="lg:col-span-2" />
-          <NativeSelect name="district" defaultValue={filters.district ?? ""} aria-label={t("district")}>
-            <option value="">{t("anyDistrict")}</option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {nm(d)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect name="neighbourhood" defaultValue={filters.neighbourhood ?? ""} aria-label={t("neighbourhood")} disabled={!filters.district}>
-            <option value="">{filters.district ? t("anyNeighbourhood") : t("pickDistrictFirst")}</option>
-            {(hoods.data ?? []).map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.code} · {nm(n)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect name="type" defaultValue={filters.type ?? ""} aria-label={t("type")}>
-            <option value="">{t("anyType")}</option>
-            {((types.data ?? []) as { id: string; name_so: string; name_en: string }[]).map((x) => (
-              <option key={x.id} value={x.id}>
-                {nm(x)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect name="state" defaultValue={filters.state ?? ""} aria-label={t("status")}>
-            <option value="">{t("anyStatus")}</option>
-            <option value="pending">{t("pending")}</option>
-            {TRANSFER_STATES.map((s) => (
-              <option key={s} value={s}>
-                {tst(s)}
-              </option>
-            ))}
-          </NativeSelect>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t("from")}
-            <Input type="date" name="from" defaultValue={filters.from} className="flex-1" />
-          </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t("to")}
-            <Input type="date" name="to" defaultValue={filters.to} className="flex-1" />
-          </label>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
-            <Button type="submit" size="sm">
-              {t("filter")}
-            </Button>
-            {keep.toString() && (
+        <SearchForm className="flex flex-wrap items-center gap-3 border-b p-3" role="search">
+          <Input name="q" defaultValue={filters.q} placeholder={t("search")} aria-label={t("search")} className="w-full sm:w-80" />
+          <FilterMenu label={t("filter")} active={[...keep.keys()].some((k) => k !== "q")}>
+            <FilterField label={t("district")}>
+              <NativeSelect name="district" defaultValue={filters.district ?? ""} aria-label={t("district")}>
+                <option value="">{t("anyDistrict")}</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {nm(d)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <FilterField label={t("neighbourhood")}>
+              <NativeSelect name="neighbourhood" defaultValue={filters.neighbourhood ?? ""} aria-label={t("neighbourhood")} disabled={!filters.district}>
+                <option value="">{filters.district ? t("anyNeighbourhood") : t("pickDistrictFirst")}</option>
+                {(hoods.data ?? []).map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.code} · {nm(n)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <FilterField label={t("type")}>
+              <NativeSelect name="type" defaultValue={filters.type ?? ""} aria-label={t("type")}>
+                <option value="">{t("anyType")}</option>
+                {((types.data ?? []) as { id: string; name_so: string; name_en: string }[]).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {nm(x)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <FilterField label={t("status")}>
+              <NativeSelect name="state" defaultValue={filters.state ?? ""} aria-label={t("status")}>
+                <option value="">{t("anyStatus")}</option>
+                <option value="pending">{t("pending")}</option>
+                {TRANSFER_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {tst(s)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <div className="grid grid-cols-2 gap-2">
+              <FilterField label={t("from")}>
+                <Input type="date" name="from" defaultValue={filters.from} />
+              </FilterField>
+              <FilterField label={t("to")}>
+                <Input type="date" name="to" defaultValue={filters.to} />
+              </FilterField>
+            </div>
+            <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" asChild>
                 <Link href="/transfers/history">{t("clear")}</Link>
               </Button>
-            )}
-            <span className="text-xs text-muted-foreground">{t("found", { n: total })}</span>
+              <Button type="submit" size="sm">
+                {t("filter")}
+              </Button>
+            </div>
+          </FilterMenu>
+          {keep.toString() && (
+            <Link href="/transfers/history" className="text-muted-foreground hover:text-foreground text-sm hover:underline">
+              {t("clear")}
+            </Link>
+          )}
+          <span className="text-muted-foreground text-sm">{t("found", { n: total })}</span>
             <span className="ms-auto flex gap-2">
               <Button asChild size="sm" variant="outline">
                 <a href={exportHref("xlsx")}>
@@ -167,7 +182,6 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
                 </a>
               </Button>
             </span>
-          </div>
         </SearchForm>
 
         {rows.length === 0 ? (

@@ -24,7 +24,7 @@ export function PortalNav({ verify = true }: { verify?: boolean }) {
           key={key}
           href={href}
           aria-current={active(href) ? "page" : undefined}
-          className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap ${active(href) ? "border-flag font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+          className={`relative flex h-11 items-center gap-2 px-2 text-sm whitespace-nowrap transition-colors ${active(href) ? "font-semibold text-primary after:absolute after:inset-x-1 after:bottom-0 after:h-[3px] after:rounded-full after:bg-primary" : "text-muted-foreground hover:text-foreground"}`}
         >
           <Icon className="size-4" aria-hidden />
           {t(key)}

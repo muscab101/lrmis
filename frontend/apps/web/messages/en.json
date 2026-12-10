@@ -1534,6 +1534,7 @@
       "certificates_printers": "Printers",
       "certificates_signature": "Signature & stamp",
       "certificates_design": "See certificate",
+      "certificates_see_card": "See ID card",
       "parcels_demolitions": "See demolished land",
       "parcels_demolish": "Mark demolished",
       "parcels_demolish_approve": "Approve demolition",
@@ -1900,7 +1901,7 @@
   "locations": {
     "title": "Locations",
     "eyebrow": "Banadir Region",
-    "subtitle": "The location hierarchy used everywhere: districts, sections, sectors, neighbourhoods, streets and facilities, with their boundaries.",
+    "subtitle": "Districts, sections, sectors, neighbourhoods, streets and facilities, with their boundaries.",
     "levels": "Location levels",
     "searchPlaceholder": "Search name or code",
     "district": "District",
@@ -2347,6 +2348,17 @@
       "none": "No houses yet",
       "houseNo": "House {no}",
       "share": "{pct}% share",
+      "paidUp": "Paid up"
+    },
+    "buildings": {
+      "title": "{n, plural, one {Apartment building they manage} other {# apartment buildings they manage}}",
+      "subtitle": "The flats belong to their own owners. The manager pays only for the empty land and the shared building space.",
+      "size": "{floors} floors · {flats} flats",
+      "emptyLand": "Empty land",
+      "emptyLandHow": "{open} m² = {plot} m² plot − {flats} m² of flats",
+      "sharedSpace": "Shared building space (m² no flat covers)",
+      "sharedNone": "Not charged",
+      "stillOwed": "Still owed",
       "paidUp": "Paid up"
     },
     "statement": {
@@ -3516,7 +3528,7 @@
   },
   "billing": {
     "runsTitle": "Billing runs",
-    "runsSubtitle": "The system bills each property by itself on its own anniversary: every day it finds the properties whose year is up, ends their certificate and makes that year's tax bill. When the bill is paid, a new certificate comes by itself. Use New billing run as a backup.",
+    "runsSubtitle": "Every property is billed by itself on its own anniversary. Use New billing run as a backup.",
     "newRun": "New billing run",
     "newRunBody": "Choose the year, the fee and the districts. A preview with counts, totals and exceptions follows before anything is billed.",
     "preview": "Create and preview",
@@ -4846,6 +4858,8 @@
     "reprintNow": "Reprint now",
     "lockedTitle": "{serial}: you can print this certificate",
     "lockedBody": "Viewing certificates is turned off for you. Use Print now to send it to your desk's printer.",
+    "cardLockedTitle": "{serial}: you can print this ID card",
+    "cardLockedBody": "Viewing ID cards is turned off for you. Use Print now to send it to your desk's printer.",
     "printerOnline": "on",
     "cancelPrint": "Cancel",
     "upperStoreys": "Upper storeys ({count})",
@@ -5171,7 +5185,7 @@
     "noTransferTypes": "No transfer type is switched on.",
     "addTransferTypes": "Add them in Valuation → Transfer types.",
     "legalTitle": "Transfers & disputes",
-    "legalSubtitle": "Ownership changes, disputes, liens, court orders and land changes, in one place. Find a parcel by its PUN to start any of them.",
+    "legalSubtitle": "Ownership changes, disputes, liens, court orders and land changes, in one place.",
     "transfersTab": "Transfers",
     "actionsTab": "Actions",
     "changesSubtitle": "Splitting, merging, change of use and corrections of land, waiting for a decision.",
@@ -7069,7 +7083,7 @@
     "archiveTitle": "Demolished: view only",
     "archiveBody": "This land is kept as an archive. It can't be paid, transferred, divided, billed or changed.",
     "title": "Demolished properties",
-    "subtitle": "Houses that were demolished, kept with their original place, owners, boundary and tax history. The land keeps its PUN.",
+    "subtitle": "Demolished houses, kept with their owners and tax history.",
     "mark": "Mark as demolished",
     "markTitle": "Mark as demolished",
     "markBodyNow": "Each house becomes an archive: it can only be viewed, with no payments, transfers, dividing or new bills. Its original details go into the archive, and its unpaid bills are frozen.",
@@ -7205,7 +7219,8 @@
     "doneUndoAll": "The houses are back as they were",
     "undoAllLine": "{count, plural, =1 {1 demolished house shown} other {# demolished houses shown}}",
     "undoAllHint": "choose a neighbourhood above to undo just that one",
-    "registerNow": "Register now"
+    "registerNow": "Register now",
+    "moreFilters": "Filter"
   },
   "signatureStamp": {
     "title": "Signature and stamp",
@@ -7245,7 +7260,7 @@
   },
   "migration": {
     "title": "Migration center",
-    "subtitle": "Bring the old system in safely: chart of accounts and journal, owners, land, bills and payments. Read, map, preview, test, back up, migrate, check.",
+    "subtitle": "Bring the old system in safely: accounts, owners, land, bills and payments.",
     "backToAccounting": "Back to Accounting",
     "allMigrations": "All migrations",
     "newTitle": "New migration",
@@ -7796,7 +7811,7 @@
   },
   "apartments": {
     "title": "Apartments",
-    "subtitle": "Apartment buildings and compounds in your districts: their flats or houses, how many are registered, and what they still owe.",
+    "subtitle": "Apartment buildings and compounds in your districts, and what they still owe.",
     "kinds": {
       "flats": "Apartment buildings",
       "apartment": "Apartments (one owner)",
@@ -7846,7 +7861,7 @@
   },
   "managers": {
     "title": "Managers",
-    "subtitle": "The managers of apartment buildings: who looks after each building and pays its open-ground bill, and what those bills still owe.",
+    "subtitle": "Who looks after each apartment building, and what its bills still owe.",
     "search": "Name, phone or PUN…",
     "count": "{count, plural, =1 {1 manager} other {# managers}}",
     "manager": "Manager",

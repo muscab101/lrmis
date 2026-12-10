@@ -15,6 +15,7 @@ import { OwnerRowActions } from "@/components/owners/owner-row-actions";
 import { PartyPhoto } from "@/components/owners/party-photo";
 import { partyPhotoUrl } from "@/lib/server/party-photo";
 import { OwnerHouses } from "@/components/owners/owner-houses";
+import { OwnerBuildings, type BuildingBill, type ManagedBuilding } from "@/components/owners/owner-buildings";
 import { OwnerStatement, type OwnerHouse, type Statement } from "@/components/owners/owner-statement";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +46,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ locale: 
     // Every house this owner has now.
     supabase
       .from("parcel_owners")
-      .select("share_pct, parcel:parcels!inner(id, pun, house_no, status, created_at, deleted_at, neighbourhood:neighbourhoods(name_so, name_en), district:districts(name_so, name_en))")
+      .select("role, share_pct, parcel:parcels!inner(id, pun, house_no, status, created_at, deleted_at, layout, floors, units, plot_width_m, plot_length_m, footprint_m2, neighbourhood:neighbourhoods(name_so, name_en), district:districts(name_so, name_en))")
       .eq("party_id", id)
       .is("valid_to", null)
       .is("parcel.deleted_at", null),
@@ -56,13 +57,53 @@ export default async function OwnerPage({ params }: { params: Promise<{ locale: 
   const photo = await partyPhotoUrl(party.id);
   const s = statement.data as Statement | null;
   const balances = new Map((s?.houses ?? []).map((h) => [h.id, Number(h.balance)]));
-  const houses: OwnerHouse[] = (
+  const ownedRows = (
     (owned.data ?? []) as unknown as {
+      role: string;
       share_pct: number | null;
-      parcel: { id: string; pun: string | null; house_no: string | null; status: OwnerHouse["status"]; created_at: string; neighbourhood: { name_so: string; name_en: string } | null; district: { name_so: string; name_en: string } };
+      parcel: {
+        id: string;
+        pun: string | null;
+        house_no: string | null;
+        status: OwnerHouse["status"];
+        created_at: string;
+        layout: string;
+        floors: number | null;
+        units: number | null;
+        plot_width_m: number | null;
+        plot_length_m: number | null;
+        footprint_m2: number | null;
+        neighbourhood: { name_so: string; name_en: string } | null;
+        district: { name_so: string; name_en: string };
+      };
     }[]
-  )
-    .sort((a, b) => a.parcel.created_at.localeCompare(b.parcel.created_at))
+  ).sort((a, b) => a.parcel.created_at.localeCompare(b.parcel.created_at));
+  // A building the person manages is not their house: it is shown apart with what they pay for it.
+  const managed = ownedRows.filter((r) => r.role === "manager" && r.parcel.layout === "flats");
+  const buildingBills = canBills && managed.length > 0
+    ? (((await supabase
+        .from("invoices")
+        .select("parcel_id, total, balance, created_at, fee_type:fee_types(code, name_so, name_en), lines:invoice_lines(description, created_at)")
+        .in("parcel_id", managed.map((r) => r.parcel.id))
+        .neq("status", "cancelled")).data ?? []) as unknown as BuildingBill[])
+    : [];
+  const buildings: ManagedBuilding[] = managed.map(({ parcel: p }) => ({
+    id: p.id,
+    pun: p.pun,
+    status: p.status,
+    floors: p.floors,
+    units: p.units,
+    plot_m2: p.plot_width_m != null && p.plot_length_m != null ? Number(p.plot_width_m) * Number(p.plot_length_m) : null,
+    footprint_m2: p.footprint_m2 != null ? Number(p.footprint_m2) : null,
+    neighbourhood_so: p.neighbourhood?.name_so ?? null,
+    neighbourhood_en: p.neighbourhood?.name_en ?? null,
+    district_so: p.district.name_so,
+    district_en: p.district.name_en,
+    bills: buildingBills.filter((b) => b.parcel_id === p.id),
+    balance: balances.get(p.id),
+  }));
+  const houses: OwnerHouse[] = ownedRows
+    .filter((r) => !(r.role === "manager" && r.parcel.layout === "flats"))
     .map(({ share_pct, parcel: p }) => ({
       id: p.id,
       pun: p.pun,
@@ -185,7 +226,8 @@ export default async function OwnerPage({ params }: { params: Promise<{ locale: 
         </Card>
       </div>
       <div className="mt-6 space-y-6">
-        <OwnerHouses houses={houses} />
+        {(houses.length > 0 || buildings.length === 0) && <OwnerHouses houses={houses} />}
+        {buildings.length > 0 && <OwnerBuildings buildings={buildings} />}
         {s && <OwnerStatement s={s} />}
       </div>
     </div>

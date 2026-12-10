@@ -1,9 +1,10 @@
 import { cva, type VariantProps } from "class-variance-authority";
+import { CheckCircle2, CircleDashed, CircleDot, Clock, XCircle } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/cn";
 
 export const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-px text-[11.5px] font-medium whitespace-nowrap [&_svg]:size-3",
+  "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap [&_svg]:size-3",
   {
     variants: {
       variant: {
@@ -27,9 +28,9 @@ export function Badge({
 
 /**
  * Status colours are identical across the product:
- * draft = slate, pending = amber, approved/registered/paid/active = green,
- * rejected/overdue/suspended = red, partial/invited = blue, paid = deep blue.
- * Shown as plain coloured words (no box, no icon); the word itself says the status, so colour is never the only signal.
+ * approved / registered / paid / active = green, rejected / overdue / not paid = red, pending = amber,
+ * partial / invited = blue, draft = grey.
+ * An icon and the coloured word, no box: the icon and word say the status, so colour is never the only signal.
  */
 export type StatusTone = "draft" | "pending" | "approved" | "rejected" | "partial" | "paid";
 
@@ -42,6 +43,15 @@ const TONE_CLASSES: Record<StatusTone, string> = {
   paid: "text-status-paid",
 };
 
+const TONE_ICON: Record<StatusTone, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
+  draft: CircleDashed,
+  pending: Clock,
+  approved: CheckCircle2,
+  rejected: XCircle,
+  partial: CircleDot,
+  paid: CheckCircle2,
+};
+
 export function StatusBadge({
   tone,
   children,
@@ -51,8 +61,13 @@ export function StatusBadge({
   children: React.ReactNode;
   className?: string;
 }) {
+  const Icon = TONE_ICON[tone];
   return (
-    <span data-slot="status" className={cn("inline-flex items-center text-xs font-medium whitespace-nowrap", TONE_CLASSES[tone], className)}>
+    <span
+      data-slot="status"
+      className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", TONE_CLASSES[tone], className)}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden />
       {children}
     </span>
   );

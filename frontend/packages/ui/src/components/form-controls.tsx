@@ -9,7 +9,7 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof Ch
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        "peer size-4 shrink-0 rounded-[3px] border border-input bg-card transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground",
+        "peer size-4 shrink-0 rounded-[3px] border border-input bg-field transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground",
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ export function NativeSelect({ className, children, ...props }: React.ComponentP
     <div className="relative">
       <select
         className={cn(
-          "h-10 w-full appearance-none rounded-md border border-input bg-card ps-3 pe-8 text-sm focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring/30 disabled:opacity-50 aria-invalid:border-danger",
+          "h-10 w-full appearance-none rounded-md border border-input bg-field ps-3 pe-8 text-sm transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring/30 disabled:opacity-50 aria-invalid:border-danger",
           className,
         )}
         {...props}
@@ -57,7 +57,7 @@ export const Tabs = TabsPrimitive.Root;
 export function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn("flex h-10 max-w-full items-end gap-5 overflow-x-auto overflow-y-hidden border-b text-muted-foreground", className)}
+      className={cn("flex max-w-full items-center gap-5 overflow-x-auto overflow-y-hidden border-b text-muted-foreground", className)}
       {...props}
     />
   );
@@ -66,7 +66,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 border-transparent text-sm font-medium whitespace-nowrap transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=active]:border-flag data-[state=active]:text-foreground",
+        "relative inline-flex h-9 items-center gap-1.5 px-1 pb-1.5 text-sm whitespace-nowrap transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:after:absolute data-[state=active]:after:inset-x-1 data-[state=active]:after:bottom-0 data-[state=active]:after:h-[3px] data-[state=active]:after:rounded-full data-[state=active]:after:bg-primary",
         className,
       )}
       {...props}
@@ -105,7 +105,7 @@ export function Avatar({ name, src, className }: { name: string; src?: string | 
   return (
     <AvatarPrimitive.Root className={cn("relative flex size-8 shrink-0 overflow-hidden rounded-md", className)}>
       {src && <AvatarPrimitive.Image src={src} alt="" className="aspect-square size-full object-cover" />}
-      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-flag text-xs font-semibold text-white">
+      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-primary text-xs font-semibold text-primary-foreground">
         {initials || "?"}
       </AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>

@@ -48,7 +48,7 @@ export default async function DeletedPage({ params, searchParams }: { params: Pr
   return (
     <>
       <PageHeader title={t("title")} description={t("subtitle")}>
-        <nav className="flex flex-wrap gap-6 text-sm" aria-label={t("title")}>
+        <nav className="flex flex-wrap gap-5 text-sm" aria-label={t("title")}>
           {TABS.map((x) => (
             <Link key={x} href={x === "all" ? "/deleted" : `/deleted?tab=${x}`} className={tabClass(tab === x)}>
               {t(`tabs.${x}`)}

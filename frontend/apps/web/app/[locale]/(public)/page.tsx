@@ -25,8 +25,8 @@ const STEPS = [
 const TAG_CLASS: Record<string, string> = {
   you: "bg-[#e6f04a]/60 text-[#3d4210]",
   office: "bg-[#2a55d6]/10 text-[#1f45b8]",
-  field: "bg-emerald-600/10 text-emerald-800",
-  public: "bg-amber-500/15 text-amber-800",
+  field: "bg-[#2a55d6]/10 text-[#1f45b8]",
+  public: "bg-[#2a55d6]/10 text-[#1f45b8]",
 };
 
 /** Gradient glyphs for the three features (no image assets). */

@@ -1,3 +1,4 @@
+import { FilterField, FilterMenu } from "@/components/forms/filter-menu";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
@@ -72,32 +73,46 @@ export default async function MessagesPage({ params, searchParams }: { params: P
     };
     body = (
       <>
-        <SearchForm className="flex flex-wrap items-end gap-2 border-b p-3" role="search">
+        <SearchForm className="flex flex-wrap items-center gap-3 border-b p-3" role="search">
           <input type="hidden" name="s" value={section} />
-          <Input name="q" defaultValue={q} placeholder={t("history.search")} aria-label={t("history.search")} className="w-56" />
-          {section === "history" && (
-            <NativeSelect name="state" defaultValue={state ?? ""} aria-label={t("history.state")} className="w-40">
-              <option value="">{t("history.anyState")}</option>
-              {CAMPAIGN_STATES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`history.states.${s}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-          <NativeSelect name="category" defaultValue={category ?? ""} aria-label={t("compose.category")} className="w-48">
-            <option value="">{t("history.anyCategory")}</option>
-            {MESSAGE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {t(`compose.categories.${c}`)}
-              </option>
-            ))}
-          </NativeSelect>
-          <Input type="date" name="from" defaultValue={from} aria-label={t("history.from")} className="w-40" />
-          <Input type="date" name="to" defaultValue={to} aria-label={t("history.toDate")} className="w-40" />
-          <Button type="submit" size="sm" variant="outline">
-            {t("history.filter")}
-          </Button>
+          <Input name="q" defaultValue={q} placeholder={t("history.search")} aria-label={t("history.search")} className="w-full sm:w-80" />
+          <FilterMenu label={t("history.filter")} active={!!(state || category || from || to)}>
+            {section === "history" && (
+              <FilterField label={t("history.state")}>
+                <NativeSelect name="state" defaultValue={state ?? ""} aria-label={t("history.state")}>
+                  <option value="">{t("history.anyState")}</option>
+                  {CAMPAIGN_STATES.map((s) => (
+                    <option key={s} value={s}>
+                      {t(`history.states.${s}`)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </FilterField>
+            )}
+            <FilterField label={t("compose.category")}>
+              <NativeSelect name="category" defaultValue={category ?? ""} aria-label={t("compose.category")}>
+                <option value="">{t("history.anyCategory")}</option>
+                {MESSAGE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`compose.categories.${c}`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <div className="grid grid-cols-2 gap-2">
+              <FilterField label={t("history.from")}>
+                <Input type="date" name="from" defaultValue={from} />
+              </FilterField>
+              <FilterField label={t("history.toDate")}>
+                <Input type="date" name="to" defaultValue={to} />
+              </FilterField>
+            </div>
+            <div className="flex justify-end">
+              <Button type="submit" size="sm">
+                {t("history.filter")}
+              </Button>
+            </div>
+          </FilterMenu>
           {viewer.can("messages.export") && (
             <span className="ms-auto flex gap-2">
               <Button asChild size="sm" variant="outline">

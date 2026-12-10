@@ -165,7 +165,7 @@ export default async function ParcelsPage({ params, searchParams }: { params: Pr
                         shows neither: the house is no longer there. */}
                     {!partial(p.status) && p.building_state !== "demolished" && (p.invoice || Number(p.balance) > 0) && (
                       <div className="mt-1">
-                        <StatusBadge tone={Number(p.balance) > 0 ? "pending" : "paid"}>
+                        <StatusBadge tone={Number(p.balance) > 0 ? "rejected" : "paid"}>
                           {Number(p.balance) > 0 ? t("notPaidLabel") : t("paidLabel")}
                         </StatusBadge>
                       </div>

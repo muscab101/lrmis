@@ -4,7 +4,7 @@ import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input } from "@dhulka/ui/input";
 import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@dhulka/ui/table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, ChevronDown, Download, Eye, Filter, Receipt } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, ChevronDown, Download, Eye, Receipt, SlidersHorizontal } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { NumberPager } from "@/components/admin/number-pager";
 import { InvoicePrintNow } from "@/components/billing/invoice-print-now";
@@ -136,11 +136,11 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
             <Input id="invoice-search" name="q" defaultValue={f.q} placeholder={t("searchInvoicesMore")} aria-label={t("table.search")} className="w-full sm:w-80" />
           </SearchForm>
           <details className="relative">
-            <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground select-none">
-              <Filter className="size-4" aria-hidden />
+            <summary className="bg-field hover:border-foreground/30 inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border px-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontal className="size-4" aria-hidden />
               {t("table.filter")}
-              {filtered && <span className="rounded bg-primary-foreground/20 px-1.5 text-xs">✓</span>}
-              <ChevronDown className="size-4" aria-hidden />
+              {filtered && <span className="bg-primary size-1.5 rounded-full" aria-hidden />}
+              <ChevronDown className="text-muted-foreground size-4" aria-hidden />
             </summary>
             <SearchForm className="absolute start-0 z-20 mt-2 grid w-[min(22rem,calc(100vw-3rem))] gap-3 rounded-lg border bg-popover p-4 shadow-sm">
               <input type="hidden" name="size" value={size} />

@@ -1,3 +1,4 @@
+import { FilterField, FilterMenu } from "@/components/forms/filter-menu";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
@@ -127,57 +128,71 @@ export default async function PaymentsPage({
     };
     body = (
       <>
-        <SearchForm className="grid gap-2 border-b p-3 sm:grid-cols-2 lg:grid-cols-4" role="search">
-          <Input name="q" defaultValue={filters.q} placeholder={t("searchPayments")} aria-label={t("searchPayments")} className="lg:col-span-2" />
-          <NativeSelect name="status" defaultValue={filters.status ?? ""} aria-label={t("statusLabel")}>
-            <option value="">{t("anyStatus")}</option>
-            {PAYMENT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`status.${s}`)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect name="method" defaultValue={filters.method ?? ""} aria-label={t("method")}>
-            <option value="">{t("anyMethod")}</option>
-            {PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {t(`methods.${m}`)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect name="channel" defaultValue={filters.channel ?? ""} aria-label={t("channel")}>
-            <option value="">{t("anyChannel")}</option>
-            <option value="desk">{t("channels.desk")}</option>
-            <option value="online">{t("channels.online")}</option>
-          </NativeSelect>
-          <NativeSelect name="district" defaultValue={filters.district ?? ""} aria-label={t("district")}>
-            <option value="">{t("anyDistrict")}</option>
-            {districts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {locale === "so" ? d.name_so : d.name_en}
-              </option>
-            ))}
-          </NativeSelect>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t("from")}
-            <Input type="date" name="from" defaultValue={filters.from} className="flex-1" />
-          </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t("to")}
-            <Input type="date" name="to" defaultValue={filters.to} className="flex-1" />
-          </label>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
-            <Button type="submit" size="sm">
-              {t("filter")}
-            </Button>
-            {keep.toString() && (
+        <SearchForm className="flex flex-wrap items-center gap-3 border-b p-3" role="search">
+          <Input name="q" defaultValue={filters.q} placeholder={t("searchPayments")} aria-label={t("searchPayments")} className="w-full sm:w-80" />
+          <FilterMenu label={t("filter")} active={[...keep.keys()].some((k) => k !== "q")}>
+            <FilterField label={t("statusLabel")}>
+              <NativeSelect name="status" defaultValue={filters.status ?? ""} aria-label={t("statusLabel")}>
+                <option value="">{t("anyStatus")}</option>
+                {PAYMENT_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`status.${s}`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <FilterField label={t("method")}>
+              <NativeSelect name="method" defaultValue={filters.method ?? ""} aria-label={t("method")}>
+                <option value="">{t("anyMethod")}</option>
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`methods.${m}`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <FilterField label={t("channel")}>
+              <NativeSelect name="channel" defaultValue={filters.channel ?? ""} aria-label={t("channel")}>
+                <option value="">{t("anyChannel")}</option>
+                <option value="desk">{t("channels.desk")}</option>
+                <option value="online">{t("channels.online")}</option>
+              </NativeSelect>
+            </FilterField>
+            <FilterField label={t("district")}>
+              <NativeSelect name="district" defaultValue={filters.district ?? ""} aria-label={t("district")}>
+                <option value="">{t("anyDistrict")}</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {locale === "so" ? d.name_so : d.name_en}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FilterField>
+            <div className="grid grid-cols-2 gap-2">
+              <FilterField label={t("from")}>
+                <Input type="date" name="from" defaultValue={filters.from} />
+              </FilterField>
+              <FilterField label={t("to")}>
+                <Input type="date" name="to" defaultValue={filters.to} />
+              </FilterField>
+            </div>
+            <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" asChild>
                 <Link href="/payments">{t("clear")}</Link>
               </Button>
-            )}
-            <span className="text-sm">
-              {t("found", { n: total })} · <span className="font-semibold tabular-nums">{usd(sum)}</span>
-            </span>
+              <Button type="submit" size="sm">
+                {t("filter")}
+              </Button>
+            </div>
+          </FilterMenu>
+          {keep.toString() && (
+            <Link href="/payments" className="text-muted-foreground hover:text-foreground text-sm hover:underline">
+              {t("clear")}
+            </Link>
+          )}
+          <span className="text-muted-foreground text-sm">
+            {t("found", { n: total })} · <span className="text-foreground font-semibold tabular-nums">{usd(sum)}</span>
+          </span>
             {viewer.can("payments.export") && (
               <span className="ms-auto flex gap-2">
                 <Button asChild size="sm" variant="outline">
@@ -194,7 +209,6 @@ export default async function PaymentsPage({
                 </Button>
               </span>
             )}
-          </div>
         </SearchForm>
         {rows.length === 0 ? (
           <EmptyState icon={<Banknote />} title={t("noPayments")} description={t("noPaymentsBody")} />

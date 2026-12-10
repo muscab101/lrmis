@@ -22,7 +22,7 @@ export async function OwnersTabs({ viewer, active, kind }: { viewer: Viewer; act
   const managerCount = new Set(((managers.data ?? []) as { manager_party_id: string }[]).map((m) => m.manager_party_id)).size;
   const stageHref = (stage: string) => `/owners?${new URLSearchParams({ stage, ...(kind ? { kind } : {}) })}`;
   return (
-    <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label={t("stages")}>
+    <nav className="flex flex-wrap gap-5 text-sm" aria-label={t("stages")}>
       <Link href={stageHref("draft")} aria-current={active === "draft" ? "page" : undefined} className={tabClass(active === "draft")}>
         {t("stage_draft")} <TabCount n={drafts.count ?? 0} />
       </Link>
@@ -60,7 +60,7 @@ export async function ParcelsTabs({
   ]);
   const href = (stage: string) => `/parcels?${new URLSearchParams({ stage, ...query })}`;
   return (
-    <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label={t("stages")}>
+    <nav className="flex flex-wrap gap-5 text-sm" aria-label={t("stages")}>
       <Link href={href("draft")} aria-current={active === "draft" ? "page" : undefined} className={tabClass(active === "draft")}>
         {t("stage_draft")} <TabCount n={counts.draft} />
       </Link>

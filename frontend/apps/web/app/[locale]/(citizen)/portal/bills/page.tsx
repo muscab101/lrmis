@@ -27,7 +27,7 @@ export default async function BillsPage({ params }: { params: Promise<{ locale: 
     <>
       <PageHeader title={t("title")} description={t("subtitle")}>
         <div className="flex flex-wrap gap-x-10 gap-y-4">
-          <KpiChip label={t("toPay")} value={usd(owed)} tone={owed > 0 ? "warning" : "success"} />
+          <KpiChip label={t("toPay")} value={usd(owed)} tone={owed > 0 ? "danger" : "success"} />
           <KpiChip label={t("overdue")} value={usd(overdue)} tone={overdue > 0 ? "danger" : "default"} />
           <KpiChip label={t("paidThisYear")} value={usd(me.payments.filter((p) => p.received_at.slice(0, 4) === today.slice(0, 4)).reduce((s, p) => s + Number(p.amount), 0))} />
         </div>

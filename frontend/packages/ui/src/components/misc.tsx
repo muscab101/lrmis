@@ -69,7 +69,7 @@ export function KpiChip({
   tone?: "default" | "success" | "warning" | "danger";
 }) {
   const bar = {
-    default: "before:bg-foreground/25",
+    default: "before:bg-primary/60",
     success: "before:bg-success",
     warning: "before:bg-warning",
     danger: "before:bg-danger",
@@ -99,7 +99,7 @@ export function PageHeader({
     <div className="mb-7 space-y-5 border-b pb-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
-          {eyebrow && <div className="label-caps text-flag">{eyebrow}</div>}
+          {eyebrow && <div className="label-caps text-primary">{eyebrow}</div>}
           <h1 className="text-[26px] leading-tight font-semibold">{title}</h1>
           {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
         </div>
@@ -122,10 +122,12 @@ export function Alert({
   className?: string;
 }) {
   const titleClass = { info: "text-info", success: "text-success", warning: "text-warning", danger: "text-danger" }[tone];
+  // A coloured edge says what kind of notice it is at a glance.
+  const edge = { info: "border-s-info", success: "border-s-success", warning: "border-s-warning", danger: "border-s-danger" }[tone];
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("rounded-md border bg-card px-4 py-3 text-sm", className)}
+      className={cn("rounded-md border border-s-[3px] bg-card px-4 py-3 text-sm", edge, className)}
     >
       {title && <p className={cn("font-semibold", titleClass)}>{title}</p>}
       {children && <div className={cn("text-foreground/75", title && "mt-0.5")}>{children}</div>}

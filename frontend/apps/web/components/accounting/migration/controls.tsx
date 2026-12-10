@@ -241,7 +241,7 @@ export function ColumnMapping({
           <p className="text-sm font-semibold">{t(`targets.${entity}`)}</p>
           <div className="overflow-x-auto rounded-md border">
             <table className="w-full min-w-[820px] text-sm">
-              <thead className="bg-muted/40 text-muted-foreground text-xs">
+              <thead className="bg-primary/[0.07] dark:bg-primary/[0.05] text-foreground/75 text-xs">
                 <tr>
                   <th className="px-3 py-2 text-start font-medium">{t("ourField")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("oldColumn")}</th>
@@ -382,7 +382,7 @@ export function IdMapping({
         <p className="text-muted-foreground text-xs">{t("accountIdsHint")}</p>
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-muted/40 text-muted-foreground text-xs">
+            <thead className="bg-primary/[0.07] dark:bg-primary/[0.05] text-foreground/75 text-xs">
               <tr>
                 <th className="px-3 py-2 text-start font-medium">{t("oldAccount")}</th>
                 <th className="px-3 py-2 text-start font-medium">{t("ourAccount")}</th>

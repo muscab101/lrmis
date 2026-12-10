@@ -40,7 +40,7 @@ const grid = (m: string): Partial<Record<Action, string>> => Object.fromEntries(
 const OWN_ROWS: { id: string; after: string; cells: Partial<Record<Action, string>>; specials: string[] }[] = [
   { id: "yet_to_register", after: "parcels_partial", cells: { view: "parcels.yet_to_register" }, specials: [] },
   { id: "demolished", after: "parcels_registered", cells: { view: "parcels.demolitions" }, specials: ["parcels.demolish", "parcels.demolish_approve"] },
-  { id: "id_cards", after: "certificates", cells: { view: "certificates.id_cards" }, specials: [] },
+  { id: "id_cards", after: "certificates", cells: { view: "certificates.id_cards" }, specials: ["certificates.see_card"] },
   { id: "printers", after: "id_cards", cells: { view: "certificates.printers" }, specials: [] },
   { id: "signature_stamp", after: "printers", cells: { view: "certificates.signature" }, specials: [] },
 ];

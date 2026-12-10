@@ -186,7 +186,7 @@ function Thumb({ a, onPages }: { a: Attachment; onPages?: (n: number) => void })
         {duration != null && <span className="font-mono text-[10px] text-muted-foreground">{clock(duration)}</span>}
       </span>
     );
-  return <FileText className="size-7 text-blue-700 dark:text-blue-300" aria-hidden />;
+  return <FileText className="size-7 text-primary" aria-hidden />;
 }
 
 const KIND_TAG: Record<ReturnType<typeof fileKind>, string> = { pdf: "PDF", image: "IMG", video: "VIDEO", audio: "AUDIO", other: "DOC" };
@@ -304,7 +304,7 @@ export function AttachmentGallery({
             <AudioPlayer key={`${a.id}${a.url}`} url={a.url} name={a.file_name} onError={() => void mediaError(undefined)} />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <FileText className="size-14 text-blue-700 dark:text-blue-300" aria-hidden />
+              <FileText className="size-14 text-primary" aria-hidden />
               <p className="max-w-sm text-sm text-muted-foreground">{t("noPreview")}</p>
             </div>
           )}

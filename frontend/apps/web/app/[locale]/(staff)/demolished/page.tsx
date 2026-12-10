@@ -16,6 +16,7 @@ import { demolitionStats, listDemolitions } from "@/lib/server/demolitions";
 import { createClient } from "@/lib/supabase/server";
 import { fullHouseNo } from "@/lib/house-no";
 import { TabCount, tabClass } from "@/components/shell/tabs";
+import { FilterMenu } from "@/components/forms/filter-menu";
 import { AutoSubmitForm } from "@/components/forms/auto-submit-form";
 
 type Search = {
@@ -97,6 +98,7 @@ export default async function DemolishedPage({
   // Demolished and not yet registered again: these can be undone or registered now.
   const open = rows.filter((r) => r.status === "approved" && !r.rebuilt_at);
   const actions = (tab === "pending" || tab === "archive") && canApprove;
+  const filtered = !!(sp.d || sp.s || sp.k || sp.n || sp.from || sp.to);
 
   return (
     <>
@@ -130,15 +132,13 @@ export default async function DemolishedPage({
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <KpiChip label={t("kpiTotal")} value={format.number(stats.total)} />
         <KpiChip label={t("kpiThisYear")} value={format.number(stats.this_year)} />
-        <KpiChip label={t("kpiWaiting")} value={format.number(stats.waiting)} />
         <KpiChip label={t("kpiOutstanding")} value={usd(stats.outstanding)} />
       </div>
 
-
-      <nav className="mb-4 flex flex-wrap gap-x-5 gap-y-2 border-b text-sm" aria-label={t("title")}>
+      <nav className="mb-5 flex flex-wrap gap-5 border-b text-sm" aria-label={t("title")}>
         {TABS.map((k) => (
           <Link
             key={k}
@@ -154,18 +154,6 @@ export default async function DemolishedPage({
         ))}
       </nav>
 
-      <div className="mb-4 space-y-3">
-        <PlaceFilter
-          levels={[
-            { key: "d", options: choices.d },
-            { key: "s", options: choices.s },
-            { key: "k", options: choices.k },
-            { key: "n", options: choices.n },
-          ]}
-          query={{ d: sp.d, s: sp.s, k: sp.k, n: sp.n }}
-        />
-      </div>
-
       {tab === "pending" && canApprove && rows.length > 1 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
           <span>{t("allWaiting", { count: rows.length })}</span>
@@ -173,41 +161,55 @@ export default async function DemolishedPage({
         </div>
       )}
 
-      {tab === "archive" && canApprove && open.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <span>
-            {t("undoAllLine", { count: open.length })}
-            {!sp.n && <span className="text-muted-foreground"> · {t("undoAllHint")}</span>}
-          </span>
-          <UndoAllDemolitions ids={open.map((r) => r.id)} />
-        </div>
-      )}
-
       <Card className="overflow-hidden">
-        {/* Search and dates: the table's own top row. */}
-        <AutoSubmitForm className="flex flex-wrap items-end gap-3 border-b p-3">
-          <input type="hidden" name="tab" value={tab} />
-          {(["d", "s", "k", "n"] as const).map(
-            (k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />,
-          )}
-          <label className="text-muted-foreground grid gap-1 text-xs">
-            {t("search")}
-            <Input
-              name="q"
-              defaultValue={sp.q ?? ""}
-              placeholder={t("searchHint")}
-              className="h-9 w-64"
+        {/* The table's own top: search and the one action on the list; place and dates open only when wanted. */}
+        <div className="border-b p-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <AutoSubmitForm className="w-full sm:w-80">
+              <input type="hidden" name="tab" value={tab} />
+              {(["d", "s", "k", "n", "from", "to"] as const).map(
+                (k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />,
+              )}
+              <Input
+                name="q"
+                defaultValue={sp.q ?? ""}
+                placeholder={t("searchHint")}
+                aria-label={t("search")}
+                className="h-9 w-full"
+              />
+            </AutoSubmitForm>
+            <FilterMenu label={t("moreFilters")} active={filtered}>
+            <PlaceFilter
+              levels={[
+                { key: "d", options: choices.d },
+                { key: "s", options: choices.s },
+                { key: "k", options: choices.k },
+                { key: "n", options: choices.n },
+              ]}
+              query={{ d: sp.d, s: sp.s, k: sp.k, n: sp.n }}
             />
-          </label>
-          <label className="text-muted-foreground grid gap-1 text-xs">
-            {t("from")}
-            <Input type="date" name="from" defaultValue={sp.from ?? ""} className="h-9 w-40" />
-          </label>
-          <label className="text-muted-foreground grid gap-1 text-xs">
-            {t("to")}
-            <Input type="date" name="to" defaultValue={sp.to ?? ""} className="h-9 w-40" />
-          </label>
-        </AutoSubmitForm>
+            <AutoSubmitForm className="grid grid-cols-2 gap-2">
+              <input type="hidden" name="tab" value={tab} />
+              {(["d", "s", "k", "n", "q"] as const).map(
+                (k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />,
+              )}
+              <label className="text-muted-foreground grid gap-1 text-xs">
+                {t("from")}
+                <Input type="date" name="from" defaultValue={sp.from ?? ""} className="h-9" />
+              </label>
+              <label className="text-muted-foreground grid gap-1 text-xs">
+                {t("to")}
+                <Input type="date" name="to" defaultValue={sp.to ?? ""} className="h-9" />
+              </label>
+            </AutoSubmitForm>
+            </FilterMenu>
+            {tab === "archive" && canApprove && open.length > 0 && (
+              <span className="ms-auto">
+                <UndoAllDemolitions ids={open.map((r) => r.id)} />
+              </span>
+            )}
+          </div>
+        </div>
         {rows.length === 0 ? (
           <EmptyState icon={<Hammer />} title={t("none")} description={t(`noneBody_${tab}`)} />
         ) : (

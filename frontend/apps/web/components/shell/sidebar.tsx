@@ -58,7 +58,7 @@ export function Sidebar({ groups, collapsed, onToggle, onNavigate }: SidebarProp
                       "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-[13px] transition-colors",
                       collapsed && "justify-center px-0",
                       active
-                        ? "bg-sidebar-active font-medium text-sidebar-active-foreground before:absolute before:inset-y-2 before:-start-2.5 before:w-[3px] before:rounded-e before:bg-flag"
+                        ? "bg-sidebar-active font-medium text-sidebar-active-foreground before:absolute before:inset-y-2 before:-start-2.5 before:w-[3px] before:rounded-e before:bg-primary"
                         : "hover:bg-sidebar-active/60 hover:text-sidebar-active-foreground",
                       soon && "opacity-45 hover:bg-transparent hover:text-sidebar-foreground",
                     )}
@@ -137,7 +137,7 @@ function NavDropdown({
         className={cn(
           "relative flex h-9 items-center rounded-md text-[13px] transition-colors",
           self
-            ? "bg-sidebar-active font-medium text-sidebar-active-foreground before:absolute before:inset-y-2 before:-start-2.5 before:w-[3px] before:rounded-e before:bg-flag"
+            ? "bg-sidebar-active font-medium text-sidebar-active-foreground before:absolute before:inset-y-2 before:-start-2.5 before:w-[3px] before:rounded-e before:bg-primary"
             : "hover:bg-sidebar-active/60 hover:text-sidebar-active-foreground",
         )}
       >

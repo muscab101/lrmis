@@ -162,7 +162,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
             <ParcelStatusBadge status={p.status} />
             {/* Paid or owing; not on demolished land, where the house is no longer there. */}
             {owed !== null && p.building_state !== "demolished" && (
-              <StatusBadge tone={owed > 0 ? "pending" : "paid"}>
+              <StatusBadge tone={owed > 0 ? "rejected" : "paid"}>
                 {owed > 0 ? t("notPaidLabel") : t("paidLabel")}
               </StatusBadge>
             )}
@@ -333,7 +333,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
                 />
               )}
               <table className="w-full text-sm">
-                <thead className="text-xs text-muted-foreground">
+                <thead className="bg-primary/[0.07] dark:bg-primary/[0.05] text-foreground/75 text-xs">
                   <tr className="border-b text-start">
                     <th className="py-2 pe-3 text-start font-medium">PUN</th>
                     {p.layout === "flats" && <th className="py-2 pe-3 text-start font-medium">{tu("floor")}</th>}

@@ -7,33 +7,35 @@
 
 :root {
   --radius: 0.625rem;
+  color-scheme: light;
 
   /* Surfaces */
-  --background: rgb(248 250 252 / 0.55);
+  --background: rgb(248 250 252 / 0.6);
   --foreground: #0d1b2e;
-  --surface: #e8eef8; /* app canvas, under the glass */
-  --card: rgb(248 250 252 / 0.5);
+  --surface: #e6edf9; /* app canvas, under the glass */
+  --card: rgb(248 250 252 / 0.66);
   --card-solid: #f8fafc; /* panels over a map: nothing shows through */
   --card-foreground: #0d1b2e;
-  --popover: rgb(248 250 252 / 0.8);
+  --popover: rgb(248 250 252 / 0.94);
   --popover-foreground: #0d1b2e;
-  --muted: rgb(13 27 46 / 0.045);
-  --muted-foreground: #5d6573;
-  --border: rgb(13 27 46 / 0.09);
-  --input: rgb(13 27 46 / 0.16);
+  --field: rgb(248 250 252 / 0.85); /* text boxes and drop-downs: clearer than the glass they sit on */
+  --muted: rgb(30 79 163 / 0.06);
+  --muted-foreground: #4a5567;
+  --border: rgb(13 27 46 / 0.12);
+  --input: rgb(13 27 46 / 0.22);
   --ring: #2f6fd6;
 
-  /* Brand */
+  /* Brand: one blue family. Green and red are kept for good / bad (paid / not paid), amber for waiting. */
   --ink: #0d1b2e; /* structure: sidebar, auth panel, headings */
   --ink-foreground: #f4f1ea;
   --primary: #1e4fa3; /* civic blue: primary actions */
   --primary-foreground: #f8fafc;
-  --primary-soft: #e6edf8;
+  --primary-soft: #e3ebf8;
   --flag: #4189dd; /* Somali flag blue: highlights only */
-  --accent: #0e8f8e; /* teal: data and secondary emphasis */
+  --accent: #2f6fd6; /* bright blue: data and secondary emphasis */
   --accent-foreground: #f8fafc;
-  --accent-soft: #e2f2f1;
-  --secondary: rgb(13 27 46 / 0.05);
+  --accent-soft: #e1ebfa;
+  --secondary: rgb(30 79 163 / 0.07);
   --secondary-foreground: #0d1b2e;
 
   /* Feedback */
@@ -45,98 +47,100 @@
   --danger-foreground: #f8fafc;
   --info: #1d5fc2;
 
-  /* Status — used identically everywhere (badges, map, charts) */
-  --status-draft: #5d6573;
+  /* Status — used identically everywhere (badges, tables, charts): green = good / paid, red = bad / not paid,
+     amber = waiting, blue = part way, grey = not started. */
+  --status-draft: #566173;
   --status-pending: #b45309;
   --status-approved: #15803d;
   --status-rejected: #c62828;
   --status-partial: #1d5fc2;
-  --status-paid: #1d4ed8; /* paid in full: the blue of the "house paid" map pins */
+  --status-paid: #15803d;
 
-  /* Sidebar (ink) */
-  --sidebar: rgb(248 250 252 / 0.45);
-  --sidebar-foreground: #46526a;
-  --sidebar-active: rgb(30 79 163 / 0.1);
-  --sidebar-active-foreground: #0d1b2e;
-  --sidebar-border: rgb(13 27 46 / 0.07);
+  /* Sidebar */
+  --sidebar: rgb(248 250 252 / 0.55);
+  --sidebar-foreground: #3d495f;
+  --sidebar-active: rgb(30 79 163 / 0.12);
+  --sidebar-active-foreground: #163d80;
+  --sidebar-border: rgb(13 27 46 / 0.09);
 
-  /* Glass: what shows behind it, how it is frosted, its bright edge and its shadow */
+  /* Glass: what shows behind it (soft blues only), how it is frosted, its bright edge and its shadow */
   --canvas:
-    radial-gradient(46rem 34rem at 10% 2%, rgb(96 165 250 / 0.55), transparent 70%),
-    radial-gradient(40rem 32rem at 95% 10%, rgb(45 212 191 / 0.42), transparent 70%),
-    radial-gradient(48rem 36rem at 75% 100%, rgb(244 114 182 / 0.32), transparent 70%),
-    radial-gradient(40rem 30rem at 0% 95%, rgb(167 139 250 / 0.4), transparent 70%);
-  --glass-filter: blur(26px) saturate(180%);
+    radial-gradient(46rem 34rem at 8% 0%, rgb(96 165 250 / 0.5), transparent 70%),
+    radial-gradient(40rem 32rem at 96% 8%, rgb(56 189 248 / 0.3), transparent 70%),
+    radial-gradient(48rem 36rem at 78% 100%, rgb(59 130 246 / 0.28), transparent 70%),
+    radial-gradient(40rem 30rem at 0% 96%, rgb(147 197 253 / 0.45), transparent 70%);
+  --glass-filter: blur(26px) saturate(160%);
   --glass-edge: 248 250 252;
-  --glass-shadow: 205 30% 20%;
+  --glass-shadow: 215 40% 20%;
 
-  /* Charts */
+  /* Charts: blues from dark to light, then grey */
   --chart-1: #1e4fa3;
-  --chart-2: #0e8f8e;
-  --chart-3: #b45309;
-  --chart-4: #4189dd;
+  --chart-2: #4189dd;
+  --chart-3: #0d2f6b;
+  --chart-4: #8db6ee;
   --chart-5: #5d6573;
 }
 
 .dark {
-  --background: rgb(8 14 24 / 0.5);
-  --foreground: #e8e4da;
-  --surface: #060b13;
-  --card: rgb(20 32 50 / 0.42);
-  --card-solid: #111c2b;
-  --card-foreground: #e8e4da;
-  --popover: rgb(14 24 38 / 0.9);
-  --popover-foreground: #e8e4da;
-  --muted: rgb(248 250 252 / 0.045);
-  --muted-foreground: #98a2b2;
-  --border: rgb(248 250 252 / 0.08);
-  --input: rgb(248 250 252 / 0.14);
-  --ring: #5f9be8;
+  color-scheme: dark;
+  --background: rgb(5 8 14 / 0.8);
+  --foreground: #eef2f8;
+  --surface: #05080e;
+  --card: rgb(7 10 16 / 0.9);
+  --card-solid: #080b12;
+  --card-foreground: #eef2f8;
+  --popover: #0a0e17;
+  --popover-foreground: #eef2f8;
+  --field: rgb(4 6 11 / 0.8);
+  --muted: rgb(150 185 255 / 0.07);
+  --muted-foreground: #b3bed0;
+  --border: rgb(170 195 240 / 0.13);
+  --input: rgb(170 195 240 / 0.24);
+  --ring: #7fb0f5;
 
-  --ink: #040a12;
-  --ink-foreground: #e8e4da;
-  --primary: #5b8fe0;
-  --primary-foreground: #06101e;
-  --primary-soft: #16294a;
-  --flag: #6aa6ec;
-  --accent: #3cc4bf;
-  --accent-foreground: #04201f;
-  --accent-soft: #0f2e30;
-  --secondary: rgb(248 250 252 / 0.05);
-  --secondary-foreground: #e8e4da;
+  --ink: #03050a;
+  --ink-foreground: #eef2f8;
+  --primary: #6ea0ee;
+  --primary-foreground: #07111f;
+  --primary-soft: #0f1a30;
+  --flag: #7fb0f5;
+  --accent: #8fbaf7;
+  --accent-foreground: #07111f;
+  --accent-soft: #13213b;
+  --secondary: rgb(150 185 255 / 0.08);
+  --secondary-foreground: #eef2f8;
 
-  --success: #34c26b;
-  --warning: #f0a33a;
-  --danger: #f2615a;
-  --info: #6aa6ec;
+  --success: #3ecf78;
+  --warning: #f3ad4a;
+  --danger: #f4706a;
+  --info: #7fb0f5;
 
-  --status-draft: #98a2b2;
-  --status-pending: #f0a33a;
-  --status-approved: #34c26b;
-  --status-rejected: #f2615a;
-  --status-partial: #6aa6ec;
-  --status-paid: #7aa7f0;
+  --status-draft: #b3bed0;
+  --status-pending: #f3ad4a;
+  --status-approved: #3ecf78;
+  --status-rejected: #f4706a;
+  --status-partial: #7fb0f5;
+  --status-paid: #3ecf78;
 
-  --sidebar: rgb(4 10 18 / 0.6);
-  --sidebar-foreground: #98a2b2;
-  --sidebar-active: rgb(248 250 252 / 0.08);
+  --sidebar: rgb(6 9 16 / 0.92);
+  --sidebar-foreground: #b3bed0;
+  --sidebar-active: rgb(110 160 238 / 0.16);
   --sidebar-active-foreground: #f8fafc;
-  --sidebar-border: rgb(248 250 252 / 0.06);
+  --sidebar-border: rgb(170 195 240 / 0.12);
 
+  /* A quiet blue glow in two corners only: the panels, not the background, carry the page. */
   --canvas:
-    radial-gradient(46rem 34rem at 12% 4%, rgb(37 99 235 / 0.42), transparent 70%),
-    radial-gradient(40rem 32rem at 95% 18%, rgb(20 184 166 / 0.32), transparent 70%),
-    radial-gradient(48rem 36rem at 72% 100%, rgb(124 58 237 / 0.34), transparent 70%),
-    radial-gradient(40rem 30rem at 0% 92%, rgb(14 116 144 / 0.4), transparent 70%);
-  --glass-filter: blur(36px) brightness(0.9) saturate(1.1);
-  --glass-edge: 220 230 240;
-  --glass-shadow: 205 20% 2%;
+    radial-gradient(50rem 36rem at 8% 0%, rgb(37 99 235 / 0.1), transparent 70%),
+    radial-gradient(46rem 36rem at 100% 100%, rgb(30 64 175 / 0.08), transparent 70%);
+  --glass-filter: blur(30px) saturate(1.2);
+  --glass-edge: 150 175 215;
+  --glass-shadow: 220 40% 2%;
 
-  --chart-1: #5b8fe0;
-  --chart-2: #3cc4bf;
-  --chart-3: #f0a33a;
-  --chart-4: #6aa6ec;
-  --chart-5: #98a2b2;
+  --chart-1: #6ea0ee;
+  --chart-2: #a5c6f7;
+  --chart-3: #3f72c8;
+  --chart-4: #d0e1fa;
+  --chart-5: #9aa6b8;
 }
 
 /*
@@ -167,6 +171,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-field: var(--field);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -280,7 +285,7 @@
   .dark .bg-card.rounded-lg,
   .dark .bg-popover {
     box-shadow:
-      inset 0 1px 0 0 rgb(var(--glass-edge) / 0.2),
+      inset 0 1px 0 0 rgb(var(--glass-edge) / 0.1),
       0 1px 2px 0 hsl(var(--glass-shadow) / 0.3);
   }
   /* The sidebar and the sticky header: the same frosting, without the card shadow. */
@@ -385,7 +390,7 @@
   animation: welcome-drift 8s ease-in-out infinite alternate;
 }
 .welcome-glow-1 { left: -18vmax; top: -22vmax; background: radial-gradient(circle, #c7d7fb, transparent 65%); }
-.welcome-glow-2 { right: -20vmax; bottom: -24vmax; background: radial-gradient(circle, #c9efe0, transparent 65%); animation-delay: -4s; }
+.welcome-glow-2 { right: -20vmax; bottom: -24vmax; background: radial-gradient(circle, #cfe3fb, transparent 65%); animation-delay: -4s; }
 /* Faint rings around the emblem, like ripples on a map. */
 .welcome-rings {
   position: absolute;
@@ -452,10 +457,10 @@
   to { transform: translate(4vmax, 3vmax); }
 }
 /* Dark mode: deep navy instead of off-white, the same shapes in quieter light. */
-.dark .welcome-bg { background: linear-gradient(180deg, #0c1626 0%, #070d18 100%); }
+.dark .welcome-bg { background: linear-gradient(180deg, #080c15 0%, #04060b 100%); }
 .dark .welcome-glow { opacity: 0.45; }
 .dark .welcome-glow-1 { background: radial-gradient(circle, #1d3a7a, transparent 65%); }
-.dark .welcome-glow-2 { background: radial-gradient(circle, #0f4a3c, transparent 65%); }
+.dark .welcome-glow-2 { background: radial-gradient(circle, #123a6b, transparent 65%); }
 .dark .welcome-rings { background: repeating-radial-gradient(circle at 50% 42%, transparent 0 46px, rgb(147 178 255 / 0.09) 46px 47px); }
 .dark .welcome-dots { background-image: radial-gradient(rgb(248 250 252 / 0.08) 1px, transparent 1.2px); }
 .dark .welcome-greet { color: #f1f5fb; }
@@ -466,4 +471,29 @@
   .welcome-emblem, .welcome-shine, .welcome-greet, .welcome-rule, .welcome-rings, .welcome-glow { animation: none; }
   .welcome-shine { display: none; }
   .welcome-flight { transition: opacity 300ms ease; }
+}
+
+/*
+ * Buttons inside a table row have no box: an icon and a word, like the status words beside them, so a long table
+ * stays calm. The main action of the row is blue, a harmful one red, the rest plain; the word underlines on hover.
+ */
+td [data-slot="button"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0.5rem;
+}
+td [data-slot="button"][data-variant="default"],
+td [data-slot="button"][data-variant="accent"],
+td [data-slot="button"][data-variant="link"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+td [data-slot="button"][data-variant="destructive"] {
+  color: var(--danger);
+}
+td [data-slot="button"]:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

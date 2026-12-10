@@ -155,7 +155,7 @@ export function TransferDocuments({
           </div>
         )}
         {docs.length === 0 ? (
-          <p className="text-sm text-amber-700 dark:text-amber-400">{t("documentsNone")}</p>
+          <p className="text-sm text-warning">{t("documentsNone")}</p>
         ) : (
           <AttachmentGallery items={docs} categoryLabel={(c) => tf(`categories.${c}`)} canRemove={canRemove} onRemove={(id) => void remove(id)} watermark={watermark}
             freshUrl={async (id) => {
