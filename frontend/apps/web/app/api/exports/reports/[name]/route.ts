@@ -1,8 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { NextResponse, type NextRequest } from "next/server";
-import { routing } from "@/i18n/routing";
 import { getViewer } from "@/lib/server/auth";
-import { cellText, reportPdf, reportXlsx } from "@/lib/server/report-files";
+import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import { reportTable } from "@/lib/server/report-table";
 import {
   AREA_REPORTS,
@@ -31,6 +30,7 @@ import { listDistricts } from "@/lib/server/users";
 import { zonePlaces } from "@/lib/server/zones";
 import { createClient } from "@/lib/supabase/server";
 import { readShape, shapeTable } from "@/lib/report-shape";
+import { exportLocale } from "@/lib/server/export-locale";
 
 async function posName(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
   const { data } = await supabase
@@ -94,9 +94,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const billSt = isRevenue ? parseBillStatus(sp.bill) : null;
   const view = isRevenue ? revenueView(sp.view) : "summary";
   const format = sp.format === "pdf" || sp.format === "xlsx" ? sp.format : "csv";
-  const locale = (routing.locales as readonly string[]).includes(sp.lang ?? "")
-    ? sp.lang!
-    : routing.defaultLocale;
+  const locale = exportLocale(request);
   const place = usesArea
     ? { section: area.section, sector: area.sector, neighbourhood: area.neighbourhood }
     : {};
@@ -227,19 +225,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ...(billSt ? [`${t("billStatusLabel")}: ${t(`billStatus.${billSt}`)}`] : []),
     ...(isRevenue ? [`${t("viewLabel")}: ${t(`views.${view}`)}`] : []),
     ...(await financeLines()),
-    t("generated", {
-      at: cellText(new Date().toISOString(), "datetime"),
-      by: viewer?.profile.full_name ?? "",
-    }),
-    t("rowsCount", { count: table.rows.length }),
   ];
   if (format === "xlsx") {
-    const buf = await reportXlsx(table, { lines });
+    const buf = await reportXlsx(table, { lines, locale, by: viewer?.profile.full_name });
     return new NextResponse(new Uint8Array(buf), {
       headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
     });
   }
-  return new NextResponse(await reportPdf(table, { lines }), {
+  return new NextResponse(await reportPdf(table, { lines, locale, by: viewer?.profile.full_name }), {
     headers: headers("application/pdf", "pdf"),
   });
 }

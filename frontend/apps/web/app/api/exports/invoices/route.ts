@@ -1,11 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { NextResponse, type NextRequest } from "next/server";
-import { routing } from "@/i18n/routing";
 import { fullHouseNo } from "@/lib/house-no";
 import { getViewer } from "@/lib/server/auth";
 import { invoicePage, invoicePageFilters } from "@/lib/server/billing";
 import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import type { ReportTable } from "@/lib/server/report-table";
+import { exportLocale } from "@/lib/server/export-locale";
 
 /** The Invoices list with the page's filters and sorting, as Excel or PDF (the user's own districts only). */
 export async function GET(request: NextRequest) {
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   if (!viewer || !viewer.can("invoices.view") || !viewer.can("invoices.export")) return new NextResponse(null, { status: 403 });
   const sp = Object.fromEntries(request.nextUrl.searchParams);
   const format = sp.format === "pdf" ? "pdf" : "xlsx";
-  const locale = viewer.profile.locale && (routing.locales as readonly string[]).includes(viewer.profile.locale) ? viewer.profile.locale : routing.defaultLocale;
+  const locale = exportLocale(request, viewer.profile.locale);
   const t = await getTranslations({ locale, namespace: "billing" });
   const tStatus = await getTranslations({ locale, namespace: "billing.invoiceStatus" });
   const f = invoicePageFilters(sp);
@@ -69,8 +69,8 @@ export async function GET(request: NextRequest) {
     "cache-control": "no-store",
   });
   if (format === "xlsx") {
-    const buf = await reportXlsx(table, { lines });
+    const buf = await reportXlsx(table, { lines, locale, by: viewer?.profile.full_name });
     return new NextResponse(new Uint8Array(buf), { headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx") });
   }
-  return new NextResponse(await reportPdf(table, { lines }), { headers: headers("application/pdf", "pdf") });
+  return new NextResponse(await reportPdf(table, { lines, locale, by: viewer?.profile.full_name }), { headers: headers("application/pdf", "pdf") });
 }

@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { NextResponse, type NextRequest } from "next/server";
-import { routing } from "@/i18n/routing";
 import { getViewer } from "@/lib/server/auth";
 import {
   CAMPAIGN_STATES,
@@ -14,6 +13,7 @@ import {
 } from "@/lib/server/messages";
 import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import type { ReportTable } from "@/lib/server/report-table";
+import { exportLocale } from "@/lib/server/export-locale";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -27,8 +27,7 @@ export async function GET(request: NextRequest) {
   if (!viewer || !viewer.can("messages.export")) return new NextResponse(null, { status: 403 });
   const sp = request.nextUrl.searchParams;
   const format = sp.get("format") === "pdf" ? "pdf" : "xlsx";
-  const locale =
-    viewer.profile.locale && (routing.locales as readonly string[]).includes(viewer.profile.locale) ? viewer.profile.locale : routing.defaultLocale;
+  const locale = exportLocale(request, viewer.profile.locale);
   const t = await getTranslations({ locale, namespace: "messages" });
   const label = (c: CampaignSummary) =>
     c.kind === "compose" ? (c.title ?? t(`compose.categories.${c.category ?? "custom"}`)) : t(`templates.${c.template_code ?? "general_notice"}`);
@@ -135,8 +134,8 @@ export async function GET(request: NextRequest) {
     "cache-control": "no-store",
   });
   if (format === "xlsx") {
-    const buf = await reportXlsx(table, { lines });
+    const buf = await reportXlsx(table, { lines, locale, by: viewer?.profile.full_name });
     return new NextResponse(new Uint8Array(buf), { headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx") });
   }
-  return new NextResponse(await reportPdf(table, { lines }), { headers: headers("application/pdf", "pdf") });
+  return new NextResponse(await reportPdf(table, { lines, locale, by: viewer?.profile.full_name }), { headers: headers("application/pdf", "pdf") });
 }

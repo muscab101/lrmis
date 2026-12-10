@@ -49,10 +49,16 @@ describe("report files", () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await reportXlsx(table, meta)) as unknown as ArrayBuffer);
     const ws = wb.worksheets[0]!;
-    const header = ws.getRow(meta.lines.length + 3);
+    // The table starts under the header and the "about this report" panel.
+    let at = 1;
+    while (at < 60 && ws.getRow(at).getCell(1).value !== "#") at++;
+    const header = ws.getRow(at);
     expect(header.getCell(1).value).toBe("#");
     expect(header.getCell(2).value).toBe("Month");
-    expect(ws.getRow(meta.lines.length + 4).getCell(1).value).toBe(1);
-    expect(ws.getRow(meta.lines.length + 6).getCell(1).value).toBe(3);
+    expect(ws.getRow(at + 1).getCell(1).value).toBe(1);
+    expect(ws.getRow(at + 3).getCell(1).value).toBe(3);
+    // Every meta line is in the panel, as a label and its value.
+    const text = Array.from({ length: at }, (_, i) => ws.getRow(i + 1).values as unknown[]).flat().join(" ");
+    for (const line of meta.lines) for (const part of line.split(": ")) expect(text).toContain(part);
   });
 });
