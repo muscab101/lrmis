@@ -6,6 +6,7 @@ import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import type { ReportTable } from "@/lib/server/report-table";
 import { TRANSFER_STATES, type TransferHistoryFilters, transferHistory, type TransferState } from "@/lib/server/transfer-history";
 import { exportLocale } from "@/lib/server/export-locale";
+import { placeLines } from "@/lib/server/export-place";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
     links: [],
   };
   const lines = [
+    ...(await placeLines(locale, { district: filters.district, neighbourhood: filters.neighbourhood })),
     `${t("found", { n: total })}${total > rows.length ? ` · ${t("firstRows", { n: rows.length })}` : ""}`,
     ...(filters.from || filters.to ? [`${filters.from ?? ""} – ${filters.to ?? ""}`] : []),
     ...(filters.state ? [filters.state === "pending" ? t("pending") : tst(filters.state)] : []),

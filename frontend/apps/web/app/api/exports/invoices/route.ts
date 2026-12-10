@@ -6,6 +6,7 @@ import { invoicePage, invoicePageFilters } from "@/lib/server/billing";
 import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import type { ReportTable } from "@/lib/server/report-table";
 import { exportLocale } from "@/lib/server/export-locale";
+import { placeLines } from "@/lib/server/export-place";
 
 /** The Invoices list with the page's filters and sorting, as Excel or PDF (the user's own districts only). */
 export async function GET(request: NextRequest) {
@@ -59,6 +60,7 @@ export async function GET(request: NextRequest) {
     links: [],
   };
   const lines = [
+    ...(await placeLines(locale, { district: f.district, section: f.section, sector: f.sector, neighbourhood: f.neighbourhood })),
     `${t("sums.countN", { n: total })}${total > rows.length ? ` · ${t("table.firstRows", { n: rows.length })}` : ""}`,
     `${t("sums.billed")}: ${sums.billed.toFixed(2)} · ${t("sums.paid")}: ${sums.paid.toFixed(2)} · ${t("sums.outstanding")}: ${sums.outstanding.toFixed(2)} USD`,
     ...(f.from || f.to ? [`${f.from ?? ""} – ${f.to ?? ""}`] : []),

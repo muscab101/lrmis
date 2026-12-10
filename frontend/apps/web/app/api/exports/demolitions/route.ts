@@ -6,6 +6,7 @@ import { listDemolitions, type DemolitionFilters } from "@/lib/server/demolition
 import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import type { ReportTable } from "@/lib/server/report-table";
 import { exportLocale } from "@/lib/server/export-locale";
+import { placeLines } from "@/lib/server/export-place";
 
 /** The archive as shown, with its filters, as Excel or PDF. */
 export async function GET(request: NextRequest) {
@@ -72,6 +73,7 @@ export async function GET(request: NextRequest) {
     links: [],
   };
   const lines = [
+    ...(await placeLines(locale, { district: get("d"), section: get("s"), sector: get("k"), neighbourhood: get("n") })),
     `${t(`tab_${tab}`)} · ${rows.length}`,
     ...(get("from") || get("to") ? [`${get("from") ?? ""} – ${get("to") ?? ""}`] : []),
   ];

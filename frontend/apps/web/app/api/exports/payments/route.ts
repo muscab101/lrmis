@@ -6,6 +6,7 @@ import { paymentFilters, queryPayments } from "@/lib/server/payments";
 import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import type { ReportTable } from "@/lib/server/report-table";
 import { exportLocale } from "@/lib/server/export-locale";
+import { placeLines } from "@/lib/server/export-place";
 
 /** The Payments list with the page's filters, as Excel or PDF (the user's own districts only). */
 export async function GET(request: NextRequest) {
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
     links: [],
   };
   const lines = [
+    ...(await placeLines(locale, { district: filters.district })),
     `${t("found", { n: total })}${total > rows.length ? ` · ${t("firstRows", { n: rows.length })}` : ""}`,
     ...(filters.from || filters.to ? [`${filters.from ?? ""} – ${filters.to ?? ""}`] : []),
   ];
