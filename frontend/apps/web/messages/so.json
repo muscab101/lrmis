@@ -5777,7 +5777,16 @@
     "rowsLabel": "Safaf",
     "viewDetailed": "Faahfaahsan (saf kasta)",
     "viewSummaryBy": "Soo koob sida:",
-    "sortBy": "U kala sooc {column}"
+    "sortBy": "U kala sooc {column}",
+    "registeredShare": "Diiwaangashan %",
+    "mapBoundary": "Xadka khariidadda",
+    "landRegistered": "Dhul la diiwaangeliyay",
+    "houses": "Guryo",
+    "aptBuildings": "Dhismayaal dabaqyo leh",
+    "flats": "Abaarmaanno",
+    "billedAtRegistration": "Biilka diiwaangelinta",
+    "stillWaiting": "La keydiyay, lama diiwaangelin",
+    "registeredSoFar": "Ilaa hadda la diiwaangeliyay"
   },
   "messages": {
     "title": "Fariimaha",

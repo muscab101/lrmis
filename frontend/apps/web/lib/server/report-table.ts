@@ -94,6 +94,8 @@ export async function reportTable(
   let columns: Column[];
   let rows: Cell[][];
   let links: (string | null)[][] = [];
+  /** A totals row a report works out itself (when adding the columns up would count things twice). */
+  let customTotals: Cell[] | null = null;
   const to = (base: string, id: string | null | undefined) => (id ? `/${base}/${id}` : null);
   switch (name) {
     case "revenue": {
@@ -219,17 +221,25 @@ export async function reportTable(
     case "registrations": {
       columns = [
         { label: t("month"), kind: "mono" },
-        { label: t("submitted"), kind: "int", sum: true },
-        { label: t("registered"), kind: "int", sum: true },
-        { label: t("rejected"), kind: "int", sum: true },
-        { label: t("medianDays"), kind: "num" },
+        { label: t("landRegistered"), kind: "int", sum: true },
+        { label: t("houses"), kind: "int", sum: true },
+        { label: t("aptBuildings"), kind: "int", sum: true },
+        { label: t("flats"), kind: "int", sum: true },
+        { label: t("area"), kind: "int", sum: true },
+        { label: t("billedAtRegistration"), kind: "money", sum: true },
+        { label: t("stillWaiting"), kind: "int", sum: true },
+        { label: t("registeredSoFar"), kind: "int" },
       ];
       rows = (data as RegistrationRow[]).map((r) => [
         r.month,
-        num(r.submitted),
         num(r.registered),
-        num(r.rejected),
-        num(r.median_days),
+        num(r.houses),
+        num(r.buildings),
+        num(r.flats),
+        num(r.area_m2),
+        num(r.billed),
+        num(r.waiting),
+        num(r.registered_total),
       ]);
       break;
     }
@@ -528,26 +538,48 @@ export async function reportTable(
       break;
     }
     case "locations": {
+      // A tree you read down the page: each row fills the column of its own level (district, section, sector,
+      // neighbourhood), so a neighbourhood sits under its sector and section. Then the counts and how much is registered.
+      const ALL = ["district", "section", "sector", "neighbourhood"] as const;
+      const list = data as LocationRow[];
+      // Columns from the highest level shown (no empty District column when a section was chosen).
+      const top = list.length ? Math.min(...list.map((r) => ALL.indexOf(r.level))) : 0;
+      const LEVELS = ALL.slice(top);
       columns = [
-        { label: t("level"), kind: "text" },
-        { label: t("code"), kind: "mono" },
-        { label: t("name"), kind: "text" },
-        { label: t("district"), kind: "text" },
+        ...LEVELS.map((l): Column => ({ label: t(l), kind: "text" })),
         { label: t("parcels"), kind: "int" },
         { label: t("registered"), kind: "int" },
         { label: t("partial"), kind: "int" },
-        { label: t("boundary"), kind: "text" },
+        { label: t("registeredShare"), kind: "pct" },
+        { label: t("mapBoundary"), kind: "text" },
       ];
-      rows = (data as LocationRow[]).map((r) => [
-        t(`levels.${r.level}`),
-        r.code,
-        pick(r as never, "name"),
-        pick(r as never, "district"),
+      const placeName = (r: LocationRow) => {
+        const name = pick(r as never, "name") ?? "";
+        return r.level === "district" || !r.code || r.code === name ? name || r.code : `${r.code} · ${name}`;
+      };
+      rows = list.map((r) => [
+        ...LEVELS.map((l) => (l === r.level ? placeName(r) : null)),
         num(r.parcels),
         num(r.registered),
         num(r.partial),
+        Number(r.parcels) > 0 ? Math.round((Number(r.registered) / Number(r.parcels)) * 1000) / 10 : null,
         yesNo(r.has_boundary),
       ]);
+      // The total counts each parcel once: only the rows of the highest level shown.
+      const tops = list.filter((r) => ALL.indexOf(r.level) === top);
+      if (tops.length > 0) {
+        const parcels = tops.reduce((a, r) => a + Number(r.parcels), 0);
+        const registered = tops.reduce((a, r) => a + Number(r.registered), 0);
+        customTotals = [
+          t("total"),
+          ...LEVELS.slice(1).map(() => null),
+          parcels,
+          registered,
+          tops.reduce((a, r) => a + Number(r.partial), 0),
+          parcels > 0 ? Math.round((registered / parcels) * 1000) / 10 : null,
+          null,
+        ];
+      }
       break;
     }
     case "owners": {
@@ -762,8 +794,8 @@ export async function reportTable(
   }
 
   const hasSum = columns.some((c) => c.sum);
-  const totals: Cell[] | null =
-    hasSum && rows.length > 0
+  const totals: Cell[] | null = customTotals ??
+    (hasSum && rows.length > 0
       ? columns.map((c, i) =>
           c.sum
             ? Math.round(rows.reduce((s, r) => s + (Number(r[i]) || 0), 0) * 100) / 100
@@ -771,6 +803,6 @@ export async function reportTable(
               ? t("total")
               : null,
         )
-      : null;
+      : null);
   return { title: t(`names.${name}`), columns, rows, totals, links };
 }

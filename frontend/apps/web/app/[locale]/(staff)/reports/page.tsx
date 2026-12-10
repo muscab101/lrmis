@@ -350,7 +350,7 @@ export default async function ReportsPage({
     body = <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />;
   else if (
     (report === "revenue" && view === "detail") ||
-    !["revenue", "income", "arrears", "collection", "registrations", "cashiers"].includes(report)
+    !["revenue", "income", "arrears", "collection", "cashiers"].includes(report)
   ) {
     // The listing reports draw straight from the same table the PDF and Excel files use.
     // Detailed (every row) or summed up by one column, sorted by any column: the files get the same view.
@@ -386,6 +386,18 @@ export default async function ReportsPage({
                     value: r.reduce((sum, x) => sum + Number(x[c]), 0),
                   }))
             }
+          />
+        </CardContent>
+      );
+    }
+    if (report === "registrations") {
+      const r = rows as RegistrationRow[];
+      chart = (
+        <CardContent className="pt-5">
+          <BarChart
+            label={t("names.registrations")}
+            format={(n) => String(n)}
+            data={r.map((x) => ({ label: monthLabel(x.month), value: Number(x.registered) }))}
           />
         </CardContent>
       );
@@ -748,43 +760,6 @@ export default async function ReportsPage({
           ))}
         </TableBody>
       </Table>
-    );
-  } else if (report === "registrations") {
-    const r = rows as RegistrationRow[];
-    body = (
-      <>
-        <CardContent className="pt-5">
-          <BarChart
-            label={t("names.registrations")}
-            format={(n) => String(n)}
-            data={r.map((x) => ({ label: monthLabel(x.month), value: Number(x.registered) }))}
-          />
-        </CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("month")}</TableHead>
-              <TableHead className="text-end">{t("submitted")}</TableHead>
-              <TableHead className="text-end">{t("registered")}</TableHead>
-              <TableHead className="text-end">{t("rejected")}</TableHead>
-              <TableHead className="text-end">{t("medianDays")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {r.map((x) => (
-              <TableRow key={x.month}>
-                <TableCell className="font-mono text-sm">{x.month}</TableCell>
-                <TableCell className="text-end text-sm tabular-nums">{x.submitted}</TableCell>
-                <TableCell className="text-end text-sm tabular-nums">{x.registered}</TableCell>
-                <TableCell className="text-end text-sm tabular-nums">{x.rejected}</TableCell>
-                <TableCell className="text-end text-sm tabular-nums">
-                  {x.median_days ?? "—"}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </>
     );
   } else {
     const r = rows as CashierRow[];

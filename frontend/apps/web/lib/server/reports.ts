@@ -613,10 +613,18 @@ export interface CollectionRow {
 }
 export interface RegistrationRow {
   month: string;
-  submitted: number;
+  /** Land registered that month (an apartment building once). */
   registered: number;
-  rejected: number;
-  median_days: number | null;
+  houses: number;
+  buildings: number;
+  flats: number;
+  area_m2: number;
+  /** Billed at registration (the first tax bills). */
+  billed: number;
+  /** Land saved that month and not registered yet. */
+  waiting: number;
+  /** All land registered by the end of the month. */
+  registered_total: number;
 }
 export interface IncomeRow {
   month: string;

@@ -5777,7 +5777,16 @@
     "rowsLabel": "Rows",
     "viewDetailed": "Detailed (every row)",
     "viewSummaryBy": "Summary by:",
-    "sortBy": "Sort by {column}"
+    "sortBy": "Sort by {column}",
+    "registeredShare": "Registered %",
+    "mapBoundary": "Map boundary",
+    "landRegistered": "Land registered",
+    "houses": "Houses",
+    "aptBuildings": "Apartment buildings",
+    "flats": "Flats",
+    "billedAtRegistration": "Billed at registration",
+    "stillWaiting": "Saved, not registered",
+    "registeredSoFar": "Registered so far"
   },
   "messages": {
     "title": "Messages",
