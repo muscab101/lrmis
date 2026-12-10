@@ -12,8 +12,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 /** The A4 invoice on screen. Paper comes from the printer at this person's point of sale (Print sends it there). */
-export default async function InvoicePrintPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function InvoicePrintPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ embed?: string }>;
+}) {
   const { locale, id } = await params;
+  // Shown inside the "Choose a printer" box: only the sheet.
+  const embed = (await searchParams).embed === "1";
   setRequestLocale(locale);
   const viewer = await requirePermission(locale, "invoices.print");
   const t = await getTranslations("documents");
@@ -25,10 +33,12 @@ export default async function InvoicePrintPage({ params }: { params: Promise<{ l
   const payUrl = link ? `${site}/${lang}${link}` : null;
 
   return (
-    <div className="min-h-dvh bg-neutral-100 py-8 print:bg-white print:py-0">
-      <div className="mx-auto mb-4 flex max-w-[210mm] justify-end print:hidden">
-        {inv.status !== "cancelled" && <InvoicePrintNow id={inv.id} variant="default" />}
-      </div>
+    <div className={`min-h-dvh bg-neutral-100 print:bg-white print:py-0 ${embed ? "py-4" : "py-8"}`}>
+      {!embed && (
+        <div className="mx-auto mb-4 flex max-w-[210mm] justify-end print:hidden">
+          {inv.status !== "cancelled" && <InvoicePrintNow id={inv.id} variant="default" />}
+        </div>
+      )}
       <p className="hidden p-8 text-center text-lg print:block">{t("browserPrintOff")}</p>
       <div className="print:hidden">
         <InvoiceSheet

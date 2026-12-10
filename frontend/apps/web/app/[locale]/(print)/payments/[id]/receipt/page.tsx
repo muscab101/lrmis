@@ -13,8 +13,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 /** Narrow receipt (fits 80 mm thermal printers and A4). */
-export default async function ReceiptPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function ReceiptPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ embed?: string }>;
+}) {
   const { locale, id } = await params;
+  // Shown inside the "Choose a printer" box: only the receipt.
+  const embed = (await searchParams).embed === "1";
   setRequestLocale(locale);
   await requirePermission(locale, "payments.print");
   const t = await getTranslations("payments");
@@ -23,10 +31,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ locale
   // Served by: the cashier who took the payment (none for money paid online).
   const servedBy = p.created_by ? ((await (await createClient()).rpc("staff_name", { p_user: p.created_by })).data as string | null) : null;
   return (
-    <div className="min-h-dvh bg-neutral-100 py-8 print:bg-white print:py-0">
-      <div className="mx-auto mb-4 flex max-w-[80mm] justify-end print:hidden">
-        <PrintButton label={t("print")} />
-      </div>
+    <div className={`min-h-dvh bg-neutral-100 print:bg-white print:py-0 ${embed ? "py-4" : "py-8"}`}>
+      {!embed && (
+        <div className="mx-auto mb-4 flex max-w-[80mm] justify-end print:hidden">
+          <PrintButton label={t("print")} />
+        </div>
+      )}
       <ReceiptSheet
         r={{
           receipt_no: p.receipt_no,

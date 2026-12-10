@@ -4863,7 +4863,8 @@
     "printerOnline": "shidan",
     "cancelPrint": "Jooji",
     "upperStoreys": "Dabaqyada sare ({count})",
-    "servedBy": "Waxaa adeegay"
+    "servedBy": "Waxaa adeegay",
+    "printPreview": "Waxa la daabacayo"
   },
   "verify": {
     "title": "Hubi shahaado",

@@ -4863,7 +4863,8 @@
     "printerOnline": "on",
     "cancelPrint": "Cancel",
     "upperStoreys": "Upper storeys ({count})",
-    "servedBy": "Served by"
+    "servedBy": "Served by",
+    "printPreview": "What will be printed"
   },
   "verify": {
     "title": "Verify a certificate",

@@ -71,11 +71,20 @@ export function SendToPrinter({
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className={kind === "invoice" ? "max-w-4xl" : "max-w-xl"}>
           <DialogHeader>
             <DialogTitle>{t("choosePrinter")}</DialogTitle>
             <DialogDescription>{label}</DialogDescription>
           </DialogHeader>
+          {/* What will be printed: the same sheet the printer gets. */}
+          <div className="grid gap-1.5">
+            <p className="text-muted-foreground text-xs font-medium">{t("printPreview")}</p>
+            <iframe
+              title={t("printPreview")}
+              src={`/${locale}/${kind === "invoice" ? `invoices/${id}/print` : `payments/${id}/receipt`}?embed=1`}
+              className="h-[55vh] w-full rounded-md border bg-neutral-100"
+            />
+          </div>
           {choices === null ? (
             <p className="text-muted-foreground flex items-center gap-2 text-sm">
               <Loader2 className="size-4 animate-spin" aria-hidden />

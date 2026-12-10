@@ -37,6 +37,9 @@ const csp = [
   "form-action 'self'",
   "object-src 'none'",
 ].join("; ");
+// Invoice and receipt sheets are shown inside the app's own "Choose a printer" box (a preview of what is printed):
+// only this website may frame them.
+const cspSameSiteFrame = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
 const nextConfig: NextConfig = {
   // The monorepo root (frontend/): there is a stray lockfile higher up, so Next.js is told where the project is.
@@ -72,6 +75,13 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
         ],
       },
+      ...["/:locale/invoices/:id/print", "/:locale/payments/:id/receipt"].map((source) => ({
+        source,
+        headers: [
+          { key: "Content-Security-Policy", value: cspSameSiteFrame },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      })),
     ];
   },
 };
