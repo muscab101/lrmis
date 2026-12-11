@@ -5817,7 +5817,8 @@
       "msg_tax_reminder": "Xusuusin bixinta canshuurta",
       "msg_tax_invoice": "Ogeysiis biilka canshuurta",
       "msg_outstanding": "Ogeysiis canshuur lagu leeyahay",
-      "msg_announcement": "Ogeysiis guud"
+      "msg_announcement": "Ogeysiis guud",
+      "survey_visit_notice": "Imow degmada (sahan kadib)"
     },
     "all": "Dhammaan",
     "to": "Loo diray",

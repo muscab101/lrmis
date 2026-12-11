@@ -5817,7 +5817,8 @@
       "msg_tax_reminder": "Tax payment reminder",
       "msg_tax_invoice": "Tax invoice notice",
       "msg_outstanding": "Unpaid tax notice",
-      "msg_announcement": "General announcement"
+      "msg_announcement": "General announcement",
+      "survey_visit_notice": "Come to the district (after survey)"
     },
     "all": "All",
     "to": "To",
