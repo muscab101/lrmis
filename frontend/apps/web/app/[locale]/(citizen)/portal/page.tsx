@@ -156,7 +156,11 @@ export default async function PortalHome({ params }: { params: Promise<{ locale:
                 <div className="min-w-0 flex-1">
                   <p className="text-sm break-words">{m.body}</p>
                   <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                    <span>{format.dateTime(new Date(m.created_at), { dateStyle: "medium", timeStyle: "short" })}</span>
+                    {m.status === "upcoming" ? (
+                      <span className="text-primary font-medium">{t("messageUpcoming")}</span>
+                    ) : (
+                      <span>{format.dateTime(new Date(m.created_at), { dateStyle: "medium", timeStyle: "short" })}</span>
+                    )}
                     {m.parcel_id && m.pun && (
                       <Link href={`/portal/parcels/${m.parcel_id}`} className="hover:text-primary inline-flex items-center gap-1">
                         <MapPin className="size-3" aria-hidden />

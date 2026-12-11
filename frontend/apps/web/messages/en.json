@@ -822,7 +822,8 @@
     },
     "messagesCount": "{count, plural, one {# message} other {# messages}}",
     "messageWaiting": "Waiting to be sent",
-    "messageFailed": "Not delivered"
+    "messageFailed": "Not delivered",
+    "messageUpcoming": "Coming up"
   },
   "dashboard": {
     "title": "Dashboard",

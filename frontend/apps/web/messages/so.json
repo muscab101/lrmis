@@ -822,7 +822,8 @@
     },
     "messagesCount": "{count} fariin",
     "messageWaiting": "Wali lama dirin",
-    "messageFailed": "Lama gaarsiin"
+    "messageFailed": "Lama gaarsiin",
+    "messageUpcoming": "Soo socda"
   },
   "dashboard": {
     "title": "Shaashadda guud",
