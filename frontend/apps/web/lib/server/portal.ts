@@ -28,7 +28,7 @@ export interface CitizenParcel {
 
 export interface CitizenOverview {
   parcels: CitizenParcel[];
-  messages: { id: string; body: string; status: string; created_at: string }[];
+  messages: { id: string; body: string; status: string; created_at: string; parcel_id: string | null; pun: string | null }[];
   payments: { id: string; receipt_no: string; amount: number; received_at: string; pun: string | null; method: string }[];
 }
 

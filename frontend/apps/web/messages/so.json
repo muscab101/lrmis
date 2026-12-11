@@ -819,7 +819,10 @@
     "docStatus": {
       "expired": "wuu dhacay",
       "other": "ma shaqaynayo"
-    }
+    },
+    "messagesCount": "{count} fariin",
+    "messageWaiting": "Wali lama dirin",
+    "messageFailed": "Lama gaarsiin"
   },
   "dashboard": {
     "title": "Shaashadda guud",

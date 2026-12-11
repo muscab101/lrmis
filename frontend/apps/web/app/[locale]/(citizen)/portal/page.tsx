@@ -2,7 +2,7 @@ import { Button } from "@dhulka/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { EmptyState, Mono } from "@dhulka/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@dhulka/ui/table";
-import { AlertTriangle, BadgeCheck, Eye, Home, MapPin, Phone, Receipt, Wallet } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Eye, Home, MapPin, MessageSquare, Phone, Receipt, Wallet } from "lucide-react";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -133,6 +133,46 @@ export default async function PortalHome({ params }: { params: Promise<{ locale:
 
       </div>
 
+      {/* Messages sent to the owner (texts about their land, bills, receipts, certificates). */}
+      <Card className="overflow-hidden">
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <MessageSquare className="size-4" aria-hidden />
+            {t("messages")}
+          </CardTitle>
+          {me.messages.length > 0 && <span className="text-muted-foreground text-xs">{t("messagesCount", { count: me.messages.length })}</span>}
+        </CardHeader>
+        {me.messages.length === 0 ? (
+          <CardContent>
+            <p className="text-muted-foreground text-sm">{t("noMessages")}</p>
+          </CardContent>
+        ) : (
+          <ul className="divide-y border-t">
+            {me.messages.map((m) => (
+              <li key={m.id} className="flex gap-3 px-6 py-3">
+                <span className="bg-primary/10 text-primary mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full" aria-hidden>
+                  <MessageSquare className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm break-words">{m.body}</p>
+                  <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    <span>{format.dateTime(new Date(m.created_at), { dateStyle: "medium", timeStyle: "short" })}</span>
+                    {m.parcel_id && m.pun && (
+                      <Link href={`/portal/parcels/${m.parcel_id}`} className="hover:text-primary inline-flex items-center gap-1">
+                        <MapPin className="size-3" aria-hidden />
+                        <Mono>{m.pun}</Mono>
+                      </Link>
+                    )}
+                    {(m.status === "queued" || m.status === "sending") && <span className="text-status-pending">{t("messageWaiting")}</span>}
+                    {(m.status === "failed" || m.status === "cancelled") && <span className="text-status-rejected">{t("messageFailed")}</span>}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       {/* Receipts */}
       <Card className="overflow-hidden">
         <CardHeader className="flex-row items-center justify-between">
@@ -186,26 +226,7 @@ export default async function PortalHome({ params }: { params: Promise<{ locale:
         )}
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t("messages")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {me.messages.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("noMessages")}</p>
-            ) : (
-              <ul className="space-y-3 text-sm">
-                {me.messages.slice(0, 5).map((m) => (
-                  <li key={m.id}>
-                    <p>{m.body}</p>
-                    <span className="text-muted-foreground text-xs">{format.relativeTime(new Date(m.created_at))}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+      <div>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{t("byPhone")}</CardTitle>
