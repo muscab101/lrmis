@@ -25,15 +25,16 @@ export const showCodeOnScreen = () => process.env.NODE_ENV !== "production" && (
 
 export type IssueResult = { ok: true; devCode?: string } | { ok: false; reason: "rate_limited" | "send_failed" | "not_configured" };
 
-export async function issueCode(phone: string, ip: string | null, lang: "so" | "en"): Promise<IssueResult> {
+export async function issueCode(phone: string, ip: string | null, lang: "so" | "en", demo = false): Promise<IssueResult> {
+  // Made-up DEMO owners: their phones belong to nobody and are never texted, so the code is shown on screen.
   const provider = smsProvider();
-  if (!provider) return { ok: false, reason: "not_configured" };
+  if (!provider && !demo) return { ok: false, reason: "not_configured" };
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const admin = await createAdminClient();
   const { data: stored, error } = await admin.rpc("citizen_otp_store", { p_phone: phone, p_hash: hash(phone, code), p_ip: ip });
   if (error) throw new Error(`otp store: ${error.message}`);
   if (!stored) return { ok: false, reason: "rate_limited" };
-  if (showCodeOnScreen()) return { ok: true, devCode: code };
+  if (demo || showCodeOnScreen() || !provider) return { ok: true, devCode: code };
   const body = lang === "en" ? `LRMIS: your sign-in code is ${code}. It expires in 5 minutes. Never share it.` : `LRMIS: koodkaaga gelitaanka waa ${code}. Wuxuu dhacayaa 5 daqiiqo. Cidna ha la wadaagin.`;
   const sent = await provider.send({ id: `otp-${Date.now()}`, channel: "sms", to_address: phone, body, template_code: "otp" }).catch(() => ({ ok: false }));
   return sent.ok ? { ok: true } : { ok: false, reason: "send_failed" };
@@ -44,6 +45,14 @@ export async function phoneOnRegister(phone: string) {
   const admin = await createAdminClient();
   const { data, error } = await admin.rpc("citizen_phone_registered", { p_phone: phone });
   if (error) throw new Error(`register check: ${error.message}`);
+  return data === true;
+}
+
+/** Every owner with this phone is a made-up DEMO owner. */
+export async function phoneIsDemo(phone: string) {
+  const admin = await createAdminClient();
+  const { data, error } = await admin.rpc("citizen_phone_demo", { p_phone: phone });
+  if (error) throw new Error(`demo check: ${error.message}`);
   return data === true;
 }
 

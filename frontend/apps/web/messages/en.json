@@ -653,7 +653,7 @@
     "panelCta": "See land on public notice",
     "panelCredit": "3D model: Overture Maps (ODbL), Meta & WRI canopy heights, OpenGeoHub terrain (CC BY 4.0) via topoexport.",
     "panelLicence": "Licence",
-    "devCode": "Development mode, no SMS sent. Your code:"
+    "devCode": "Test account, no SMS sent. Your code:"
   },
   "setup": {
     "title": "First-time setup",
