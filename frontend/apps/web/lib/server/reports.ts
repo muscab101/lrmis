@@ -105,6 +105,10 @@ export const REPORTS = [
   "certificateStatus",
   "staffActivity",
   "messages",
+  "ownerStatement",
+  "parcelStatement",
+  "parcelCard",
+  "cards",
 ] as const;
 export type ReportName = (typeof REPORTS)[number];
 
@@ -130,7 +134,83 @@ export interface ReportArgs {
   checkStatus?: CheckStatus | null;
   billStatus?: BillStatus | null;
   view?: RevenueView;
+  /** The old-LRMIS parameters (0356): see `ReportFilters`. */
+  filters?: ReportFilters;
 }
+
+/** Bills: still to pay or paid. Zones: still open or cleared. */
+export const BILL_STATES = ["pending", "paid"] as const;
+export const ZONE_STATES = ["pending", "cleared"] as const;
+/** Parcel Registrations: approved (verified or registered) or not yet. */
+export const APPROVALS = ["approved", "not_approved"] as const;
+/** Parcel Registrations: registered in the period, partial (saved, not registered), or created in the period. */
+export const REG_TYPES = ["registered", "partial", "created"] as const;
+/** Card applications: the print fee still owed, waiting to be printed, printed, or cancelled. */
+export const CARD_STATES = ["pending_payment", "pending_print", "printed", "cancelled"] as const;
+/** Card applications: a first card (land registration) or a new card in place of an old one. */
+export const CARD_REASONS = ["land_registration", "replacement"] as const;
+/** Certificates: printed and valid, cancelled, or a reprint of an earlier one. */
+export const CERT_STATES = ["success", "unsuccessful", "reprint"] as const;
+
+/** The parameters of the old LRMIS reports, read from the address (each one only for the reports that use it). */
+export interface ReportFilters {
+  state?: string | null;
+  approval?: (typeof APPROVALS)[number] | null;
+  regType?: (typeof REG_TYPES)[number] | null;
+  reason?: (typeof CARD_REASONS)[number] | null;
+  /** One owner (Land Owner Statement). */
+  owner?: string | null;
+  /** One land by PUN (Parcel Statement, Certificates). */
+  pun?: string | null;
+  /** One land by account number (Parcel Card). */
+  account?: string | null;
+  /** One certificate serial number. */
+  serial?: string | null;
+}
+
+const oneOf = <T extends string>(list: readonly T[], v: string | undefined): T | null =>
+  (list as readonly string[]).includes(v ?? "") ? (v as T) : null;
+const typed = (v: string | undefined) => {
+  const x = (v ?? "").trim();
+  return x && x.length <= 60 && /^[\p{L}\p{N} ._\-/+]+$/u.test(x) ? x : null;
+};
+
+/** The report's own parameters from the address; anything unknown is dropped. */
+export function reportFilters(report: ReportName, sp: Record<string, string | undefined>): ReportFilters {
+  const states: Partial<Record<ReportName, readonly string[]>> = {
+    invoices: BILL_STATES,
+    surveyZones: ZONE_STATES,
+    cards: CARD_STATES,
+    certificates: CERT_STATES,
+  };
+  return {
+    state: states[report] ? oneOf(states[report]!, sp.state) : null,
+    approval: report === "parcels" ? oneOf(APPROVALS, sp.approval) : null,
+    regType: report === "parcels" ? oneOf(REG_TYPES, sp.type) : null,
+    reason: report === "cards" ? oneOf(CARD_REASONS, sp.reason) : null,
+    owner: report === "ownerStatement" && UUID.test(sp.owner ?? "") ? sp.owner! : null,
+    pun: report === "parcelStatement" || report === "certificates" ? typed(sp.pun) : null,
+    account: report === "parcelCard" ? typed(sp.account) : null,
+    serial: report === "certificates" ? typed(sp.serial) : null,
+  };
+}
+
+/** The address fields of the filters above (for links and the export files). */
+export function filterParams(f: ReportFilters): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (f.state) out.state = f.state;
+  if (f.approval) out.approval = f.approval;
+  if (f.regType) out.type = f.regType;
+  if (f.reason) out.reason = f.reason;
+  if (f.owner) out.owner = f.owner;
+  if (f.pun) out.pun = f.pun;
+  if (f.account) out.account = f.account;
+  if (f.serial) out.serial = f.serial;
+  return out;
+}
+
+/** Reports about one owner or one land: they need that one record before they can run. */
+export const SINGLE_REPORTS: readonly ReportName[] = ["ownerStatement", "parcelStatement", "parcelCard"];
 
 /** Reports that can be narrowed to one point of sale. */
 export const POS_REPORTS: readonly ReportName[] = [
@@ -208,11 +288,12 @@ export type ParcelKind = (typeof PARCEL_KINDS)[number];
 /** Reports that list what exists now rather than what happened in a period. */
 export const SNAPSHOT_REPORTS: readonly ReportName[] = [
   "arrears",
-  "parcels",
   "owners",
   "locations",
   "surveyZones",
   "certificateStatus",
+  "parcelStatement",
+  "parcelCard",
 ];
 /** Reports that take a district filter. */
 export const DISTRICT_REPORTS: readonly ReportName[] = [
@@ -239,6 +320,7 @@ export const DISTRICT_REPORTS: readonly ReportName[] = [
   "certificateStatus",
   "staffActivity",
   "messages",
+  "cards",
 ];
 /** Reports that also take a section, sector and neighbourhood filter. */
 export const AREA_REPORTS: readonly ReportName[] = DISTRICT_REPORTS.filter(
@@ -270,37 +352,58 @@ export const REPORT_POWER: Record<ReportName, PermissionKey> = {
   certificateStatus: "reports.certificate_status",
   staffActivity: "reports.staff_activity",
   messages: "reports.messages",
+  ownerStatement: "reports.owners",
+  parcelStatement: "reports.parcels",
+  parcelCard: "reports.parcels",
+  cards: "reports.certificate_status",
 };
 
-/** Reports grouped by what they are about, in the order the page shows them. */
+/**
+ * Reports in the order the page shows them, like the old LRMIS: its ten reports first, then the others (owner,
+ * 2026-12-12).
+ */
 export const REPORT_GROUPS: {
-  key: "collections" | "money" | "land" | "cases" | "documents" | "staff";
+  key: "main" | "more";
   reports: ReportName[];
 }[] = [
   {
-    key: "collections",
-    reports: ["collections", "collectionsCashier", "paymentTypes", "shortages", "unreconciled"],
+    key: "main",
+    reports: [
+      "payments",
+      "invoices",
+      "collections",
+      "ownerStatement",
+      "parcelStatement",
+      "parcels",
+      "parcelCard",
+      "surveyZones",
+      "cards",
+      "certificates",
+    ],
   },
   {
-    key: "money",
+    key: "more",
     reports: [
       "revenue",
       "billing",
-      "invoices",
-      "payments",
+      "paymentTypes",
+      "collectionsCashier",
+      "shortages",
+      "unreconciled",
       "arrears",
       "collection",
       "income",
       "cashiers",
+      "registrations",
+      "owners",
+      "locations",
+      "demolished",
+      "transfers",
+      "certificateStatus",
+      "staffActivity",
+      "messages",
     ],
   },
-  {
-    key: "land",
-    reports: ["parcels", "owners", "locations", "registrations", "surveyZones", "demolished"],
-  },
-  { key: "cases", reports: ["transfers"] },
-  { key: "documents", reports: ["certificates", "certificateStatus"] },
-  { key: "staff", reports: ["staffActivity", "messages"] },
 ];
 
 /** Reports about the same things, offered as next steps from each report (filters carry over). */
@@ -329,6 +432,10 @@ export const RELATED_REPORTS: Record<ReportName, ReportName[]> = {
   certificateStatus: ["certificates", "arrears", "invoices"],
   staffActivity: ["cashiers", "surveyZones", "certificates"],
   messages: ["certificates", "payments"],
+  ownerStatement: ["parcelStatement", "parcelCard", "owners"],
+  parcelStatement: ["parcelCard", "ownerStatement", "invoices"],
+  parcelCard: ["parcelStatement", "ownerStatement", "certificates"],
+  cards: ["certificates", "certificateStatus"],
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -343,8 +450,52 @@ export function reportArea(sp: Record<string, string | undefined>) {
   };
 }
 
-/** Runs one report RPC. The functions check `reports.view` and district access themselves. */
+/** Runs one report RPC and applies the report's own parameters. The functions check `reports.view` and district access themselves. */
 export async function runReport(name: ReportName, args: ReportArgs, client?: SupabaseClient) {
+  return refineRows(name, (await runReportRaw(name, args, client)) as unknown[], args) as Awaited<ReturnType<typeof runReportRaw>>;
+}
+
+/** The old-LRMIS parameters that narrow a report's lines (status, approval, type, reason, PUN, serial number). */
+function refineRows(name: ReportName, rows: unknown[], args: ReportArgs): unknown[] {
+  const f = args.filters ?? {};
+  switch (name) {
+    case "invoices":
+      return f.state
+        ? (rows as InvoiceRow[]).filter((r) => (f.state === "paid" ? r.status === "paid" : r.status === "issued" || r.status === "partially_paid"))
+        : rows;
+    case "surveyZones":
+      return f.state ? (rows as SurveyZoneRow[]).filter((r) => (f.state === "cleared") === (r.status === "done")) : rows;
+    case "cards":
+      return (rows as DocumentRow[]).filter((r) => {
+        if (f.state && cardState(r) !== f.state) return false;
+        if (f.reason && (f.reason === "replacement") !== r.reprint) return false;
+        return true;
+      });
+    case "certificates":
+      return (rows as DocumentRow[]).filter((r) => {
+        if (f.state && certState(r) !== f.state) return false;
+        if (f.pun && !(r.pun ?? "").toUpperCase().includes(f.pun.toUpperCase())) return false;
+        if (f.serial && !r.serial.toUpperCase().includes(f.serial.toUpperCase())) return false;
+        return true;
+      });
+    default:
+      return rows;
+  }
+}
+
+/** A card's state: cancelled, print fee still owed, waiting to be printed, or printed. */
+export function cardState(r: DocumentRow): (typeof CARD_STATES)[number] {
+  if (r.status === "cancelled") return "cancelled";
+  if (Number(r.fee_due) > 0) return "pending_payment";
+  return r.print_count > 0 ? "printed" : "pending_print";
+}
+/** A certificate's state: cancelled (unsuccessful), a reprint, or printed and valid (success). */
+export function certState(r: DocumentRow): (typeof CERT_STATES)[number] {
+  if (r.status === "cancelled") return "unsuccessful";
+  return r.reprint ? "reprint" : "success";
+}
+
+async function runReportRaw(name: ReportName, args: ReportArgs, client?: SupabaseClient) {
   const supabase = client ?? (await createClient());
   const d = args.district || null;
   const area = {
@@ -509,21 +660,39 @@ export async function runReport(name: ReportName, args: ReportArgs, client?: Sup
         "report",
       ) as UnreconciledRow[];
     case "certificates":
+    case "cards":
       return unwrap(
-        await supabase.rpc("report_certificates", {
+        await supabase.rpc("report_documents", {
+          p_type: name === "cards" ? "id_card" : "certificate",
           p_from: args.from,
           p_to: args.to,
           p_district: d,
           ...area,
         }),
         "report",
-      ) as CertificateRow[];
-    case "parcels":
+      ) as DocumentRow[];
+    case "ownerStatement":
+      if (!args.filters?.owner) return [] as StatementRow[];
       return unwrap(
-        await supabase.rpc("report_parcels", {
+        await supabase.rpc("report_owner_statement", { p_party: args.filters.owner, p_from: args.from, p_to: args.to }),
+        "report",
+      ) as StatementRow[];
+    case "parcelStatement":
+      if (!args.filters?.pun) return [] as StatementRow[];
+      return unwrap(await supabase.rpc("report_parcel_statement", { p_pun: args.filters.pun }), "report") as StatementRow[];
+    case "parcelCard":
+      if (!args.filters?.account) return [] as ParcelCardRow[];
+      return unwrap(await supabase.rpc("report_parcel_card", { p_account: args.filters.account }), "report") as ParcelCardRow[];
+    case "parcels":
+      // Parcel Registrations (old LRMIS): land registered, partial or created in the period (0356).
+      return unwrap(
+        await supabase.rpc("report_parcel_registrations", {
+          p_from: args.from,
+          p_to: args.to,
           p_district: d,
-          p_kind: args.kind ?? "all",
           ...area,
+          p_type: args.filters?.regType ?? null,
+          p_approval: args.filters?.approval ?? null,
         }),
         "report",
       ) as ParcelRow[];
@@ -564,6 +733,77 @@ export async function runReport(name: ReportName, args: ReportArgs, client?: Sup
         "report",
       ) as MessageRow[];
   }
+}
+
+/** One line of a Land Owner or Parcel Statement: a bill (charged) or a payment (paid). */
+export interface StatementRow {
+  at: string;
+  parcel_id: string;
+  pun: string | null;
+  kind: "bill" | "payment";
+  number: string;
+  detail_so: string;
+  detail_en: string;
+  charged: number;
+  paid: number;
+  doc_id: string;
+}
+export interface ParcelCardRow {
+  parcel_id: string;
+  pun: string | null;
+  account_no: string | null;
+  district_so: string;
+  district_en: string;
+  neighbourhood_so: string | null;
+  neighbourhood_en: string | null;
+  house_no: string | null;
+  area_m2: number | null;
+  land_use: string | null;
+  property_type: string | null;
+  status: string;
+  registered_at: string | null;
+  created_at: string;
+  owners: string | null;
+  phones: string | null;
+  certificate: string | null;
+  id_card: string | null;
+  billed: number;
+  paid: number;
+  owing: number;
+}
+/** One certificate or ID card issued (Certificates, Card applications). */
+export interface DocumentRow {
+  document_id: string;
+  parcel_id: string | null;
+  serial: string;
+  pun: string | null;
+  account_no: string | null;
+  owner: string | null;
+  phone: string | null;
+  district_so: string | null;
+  district_en: string | null;
+  neighbourhood_so: string | null;
+  neighbourhood_en: string | null;
+  issued_at: string;
+  issued_by: string | null;
+  print_count: number;
+  printed_at: string | null;
+  reprint: boolean;
+  fee_due: number;
+  status: string;
+}
+
+/** Owners to choose from for the Land Owner Statement (name, phone or ID number). */
+export async function findOwners(q: string) {
+  const supabase = await createClient();
+  return unwrap(await supabase.rpc("report_find_owners", { p_q: q }), "report") as {
+    party_id: string;
+    full_name: string;
+    phone: string | null;
+    lands: number;
+    district_so: string | null;
+    district_en: string | null;
+  }[];
 }
 
 export interface RevenueRow {

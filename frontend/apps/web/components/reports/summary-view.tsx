@@ -314,6 +314,9 @@ export async function ReportTotalsView({
           ) : null
         }
       />
+      {report === "parcels" ? (
+        <ParcelTypesTable rows={rows as ParcelTypeLine[]} title={t(`names.${report}`)} />
+      ) : (
       <section className="space-y-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <span className="text-primary [&_svg]:size-4">
@@ -322,13 +325,22 @@ export async function ReportTotalsView({
           {t(`names.${report}`)}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Tile label={t("summary.lines")} value={format.number(table.rows.length)} sub={t("summary.linesSub")} />
-          {totals.slice(0, 15).map((x) => (
+          {report === "owners" ? (
+            // Owners & parcels: how many owners and how many lands (owner, 2026-12-12); the area is not needed here.
+            <>
+              <Tile label={t("summary.ownersCount")} value={format.number(new Set((rows as { party_id: string }[]).map((r) => r.party_id)).size)} />
+              <Tile label={t("summary.parcelsCount")} value={format.number(new Set((rows as { parcel_id: string }[]).map((r) => r.parcel_id)).size)} />
+            </>
+          ) : (
+            <Tile label={t("summary.lines")} value={format.number(table.rows.length)} sub={t("summary.linesSub")} />
+          )}
+          {(report === "owners" ? [] : totals).slice(0, 15).map((x) => (
             <Tile key={x.label} label={x.label} value={value(x.total, x.kind)} tone={x.kind === "money" ? "good" : undefined} />
           ))}
         </div>
         {totals.length === 0 && <p className="text-muted-foreground text-sm">{t("summary.listOnly")}</p>}
       </section>
+      )}
       <Card className="text-muted-foreground flex flex-wrap items-center gap-2 p-3 text-xs">
         <Info className="size-3.5 shrink-0" aria-hidden />
         {t(`notes.${report}`)}
@@ -336,6 +348,89 @@ export async function ReportTotalsView({
           {t("summary.openFull")}
         </Link>
       </Card>
+    </div>
+  );
+}
+
+type ParcelTypeLine = { status: string; grade_so: string | null; grade_en: string | null };
+
+/**
+ * Parcel Registrations in "Less data": a plain register of house types, registered and partial in their own columns
+ * (owner, 2026-12-12). No area.
+ */
+async function ParcelTypesTable({ rows, title }: { rows: ParcelTypeLine[]; title: string }) {
+  const t = await getTranslations("reports");
+  const format = await getFormatter();
+  const locale = await getLocale();
+  const byType = new Map<string, { reg: number; part: number }>();
+  for (const r of rows) {
+    const k = (locale === "so" ? r.grade_so : r.grade_en) ?? t("summary.noType");
+    const c = byType.get(k) ?? { reg: 0, part: 0 };
+    if (r.status === "registered") c.reg += 1;
+    else c.part += 1;
+    byType.set(k, c);
+  }
+  const lines = [...byType].sort((a, b) => b[1].reg + b[1].part - (a[1].reg + a[1].part));
+  const reg = lines.reduce((s, [, c]) => s + c.reg, 0);
+  const part = lines.reduce((s, [, c]) => s + c.part, 0);
+  const n = (v: number) => format.number(v);
+  const share = (v: number, of: number) => (of ? `${format.number((v * 100) / of, { maximumFractionDigits: 0 })}%` : "—");
+
+  const stat = (label: string, v: number, note?: string) => (
+    <Card className="p-5">
+      <p className="text-muted-foreground text-sm">{label}</p>
+      <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{n(v)}</p>
+      {note && <p className="text-muted-foreground mt-1 text-xs">{note}</p>}
+    </Card>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {stat(t("regTypes.created"), reg + part)}
+        {stat(t("regTypes.registered"), reg, share(reg, reg + part))}
+        {stat(t("regTypes.partial"), part, share(part, reg + part))}
+      </div>
+    <Card className="overflow-hidden">
+      <div className="border-b px-5 py-3">
+        <h2 className="text-base font-semibold">{title}</h2>
+      </div>
+      {lines.length === 0 ? (
+        <p className="text-muted-foreground px-5 py-6 text-sm">{t("empty")}</p>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-muted-foreground border-b text-xs">
+              <th className="px-5 py-2 text-start font-medium">{t("summary.houseType")}</th>
+              <th className="px-5 py-2 text-end font-medium">{t("regTypes.registered")}</th>
+              <th className="px-5 py-2 text-end font-medium">{t("regTypes.partial")}</th>
+              <th className="px-5 py-2 text-end font-medium">{t("total")}</th>
+              <th className="hidden px-5 py-2 text-end font-medium sm:table-cell">{t("summary.registeredShare")}</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {lines.map(([k, c]) => (
+              <tr key={k} className="border-b last:border-b-0">
+                <td className="px-5 py-2.5">{k}</td>
+                <td className="px-5 py-2.5 text-end">{n(c.reg)}</td>
+                <td className="px-5 py-2.5 text-end">{n(c.part)}</td>
+                <td className="px-5 py-2.5 text-end font-medium">{n(c.reg + c.part)}</td>
+                <td className="text-muted-foreground hidden px-5 py-2.5 text-end sm:table-cell">{share(c.reg, c.reg + c.part)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="tabular-nums">
+            <tr className="bg-muted/40 border-t font-semibold">
+              <td className="px-5 py-2.5">{t("total")}</td>
+              <td className="px-5 py-2.5 text-end">{n(reg)}</td>
+              <td className="px-5 py-2.5 text-end">{n(part)}</td>
+              <td className="px-5 py-2.5 text-end">{n(reg + part)}</td>
+              <td className="hidden px-5 py-2.5 text-end sm:table-cell">{share(reg, reg + part)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      )}
+    </Card>
     </div>
   );
 }

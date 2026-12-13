@@ -5415,18 +5415,18 @@
       "revenue": "Revenue",
       "arrears": "Arrears",
       "collection": "Collection rate",
-      "registrations": "Registrations",
+      "registrations": "Registrations by month",
       "cashiers": "Cashiers",
       "income": "Income & outgoings",
       "billing": "Billed vs collected",
       "invoices": "Invoices",
       "payments": "Payments",
       "certificates": "Certificates",
-      "parcels": "Parcels",
+      "parcels": "Parcel Registrations",
       "owners": "Owners & parcels",
       "locations": "Locations",
       "paymentTypes": "Collections by revenue category",
-      "collections": "Daily, weekly & monthly collections",
+      "collections": "Collections",
       "collectionsCashier": "Collections by cashier",
       "shortages": "Cashier shortages & excess",
       "unreconciled": "Unreconciled transactions",
@@ -5434,10 +5434,14 @@
       "permits": "Building permits",
       "disputes": "Disputes",
       "demolished": "Demolished houses",
-      "surveyZones": "Survey zones",
+      "surveyZones": "Zone Statement",
       "certificateStatus": "This year's certificates",
       "staffActivity": "Staff work",
-      "messages": "SMS & messages"
+      "messages": "SMS & messages",
+      "ownerStatement": "Land Owner Statement",
+      "parcelStatement": "Parcel Statement",
+      "parcelCard": "Parcel Card",
+      "cards": "Card applications"
     },
     "notes": {
       "revenue": "Money received, by the month it was received, split by what it paid for. Unallocated credit is money not yet matched to a bill.",
@@ -5449,8 +5453,8 @@
       "billing": "Bills issued in the period by month, district and fee type, with what has been paid and what is still owed.",
       "invoices": "Every bill issued in the period. Paid includes credits.",
       "payments": "Every payment received in the period, with the bills it paid, the cashier and the point of sale.",
-      "certificates": "Certificates and ID cards issued in the period.",
-      "parcels": "Parcels as they are today. Partial means land not yet registered (draft, surveyed or verified, often with a provisional shape).",
+      "certificates": "Certificates issued in the period. Success: valid; Unsuccessful: cancelled; Reprint: printed again in place of an earlier one.",
+      "parcels": "Land registered, partial (saved, not registered yet) or created in the period. Approved means verified or registered.",
       "owners": "Current owners, co-owners and heirs, one row per owner and parcel. Dates don't apply.",
       "locations": "Districts, sections, sectors and neighbourhoods with the parcels in each and whether a boundary is drawn. Dates don't apply.",
       "paymentTypes": "For each revenue category (fee type), how much came in by Cash, EVC Plus, eDahab, ZAAD, Bank transfer, Visa / Mastercard and Other, with the grand total. Click a category or an amount to see those payments.",
@@ -5462,10 +5466,14 @@
       "permits": "Building permits asked for or decided in the period.",
       "disputes": "Disputes opened in the period, and every one still open however old.",
       "demolished": "Houses taken down in the period (by the demolition date), and whether they were rebuilt or brought back.",
-      "surveyZones": "Survey zones as they are today: houses recorded against the target, and owners added but still waiting for their land.",
+      "surveyZones": "Survey zones: pending (still open) or cleared (finished), with the houses recorded and registered.",
       "certificateStatus": "Every registered house and its latest certificate. Houses with no valid certificate this year are listed first, with what they still owe.",
       "staffActivity": "What each staff member did in the period. Changes counts every save they made in the system.",
-      "messages": "Messages the system made in the period, by kind: sent, still waiting, failed or stopped."
+      "messages": "Messages the system made in the period, by kind: sent, still waiting, failed or stopped.",
+      "ownerStatement": "Every bill and payment of the land one owner holds now, in the period, with the running balance.",
+      "parcelStatement": "Every bill and payment of one land (by its PUN or account number), with the running balance.",
+      "parcelCard": "The facts of one land by its account number (or PUN): owners, place, size, documents and money.",
+      "cards": "ID cards issued in the period: the print fee still owed, waiting to be printed, printed, or cancelled."
     },
     "buckets": {
       "not_due": "Not due",
@@ -5595,7 +5603,9 @@
       "documents": "Certificates",
       "collections": "Daily collections & cash",
       "cases": "Transfers, permits & disputes",
-      "staff": "Staff & messages"
+      "staff": "Staff & messages",
+      "main": "Reports",
+      "more": "More reports"
     },
     "report": "Report",
     "methods": {
@@ -5776,7 +5786,12 @@
       "lines": "Lines in the report",
       "linesSub": "For the dates and place chosen",
       "listOnly": "This report is a list with nothing to add up. Open the full report to read it.",
-      "openFull": "Open the full report →"
+      "openFull": "Open the full report →",
+      "ownersCount": "Owners",
+      "parcelsCount": "Parcels",
+      "noType": "No type",
+      "houseType": "House type",
+      "registeredShare": "Registered share"
     },
     "rowsLabel": "Rows",
     "viewDetailed": "Detailed (every row)",
@@ -5790,7 +5805,80 @@
     "flats": "Flats",
     "billedAtRegistration": "Billed at registration",
     "stillWaiting": "Saved, not registered",
-    "registeredSoFar": "Registered so far"
+    "registeredSoFar": "Registered so far",
+    "reportTypes": "Report Types",
+    "reportParams": "Report Parameters",
+    "generate": "Generate Report",
+    "print": "Print",
+    "pressGenerate": "Choose the parameters and press Generate Report",
+    "pressGenerateBody": "The results show here in a table you can print or download.",
+    "needKey": {
+      "ownerStatement": "Type the owner's name, phone or ID number, press Generate Report, then choose the owner.",
+      "parcelStatement": "Type the Parcel Unique Number (PUN), then press Generate Report.",
+      "parcelCard": "Type the account number, then press Generate Report."
+    },
+    "allLabel": "All",
+    "format": "Format",
+    "formatDetailed": "Detailed",
+    "formatSummaryBy": "Summary by {column}",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "receiptType": "Receipt type",
+    "approval": "Approval",
+    "serialNo": "Serial No.",
+    "accountNo": "Account number",
+    "approvals": {
+      "approved": "Approved",
+      "not_approved": "Not approved"
+    },
+    "regTypes": {
+      "registered": "Registered",
+      "partial": "Partial",
+      "created": "Created"
+    },
+    "billStates": {
+      "pending": "Pending",
+      "paid": "Paid"
+    },
+    "zoneStates": {
+      "pending": "Pending",
+      "cleared": "Cleared"
+    },
+    "cardStates": {
+      "pending_payment": "Pending payment",
+      "pending_print": "Pending print",
+      "printed": "Printed",
+      "cancelled": "Cancelled"
+    },
+    "cardReasons": {
+      "land_registration": "Land registration",
+      "replacement": "Card replacement"
+    },
+    "certStates": {
+      "success": "Success",
+      "unsuccessful": "Unsuccessful",
+      "reprint": "Reprint"
+    },
+    "ownerLabel": "Land owner",
+    "ownerSearch": "Name, phone or ID number",
+    "ownerChange": "Change",
+    "ownerChoose": "Choose the owner:",
+    "ownerNone": "No owner found",
+    "ownerNoneBody": "Check the spelling, or search by phone number (at least 3 letters or 5 digits).",
+    "ownerLands": "{count, plural, one {# land} other {# lands}}",
+    "lineKind": "Type",
+    "lineKinds": {
+      "bill": "Bill",
+      "payment": "Payment"
+    },
+    "detail": "Details",
+    "charged": "Charged",
+    "field": "Item",
+    "value": "Value",
+    "registeredOn": "Registered on",
+    "idCard": "ID card",
+    "printedAt": "Printed",
+    "printFeeDue": "Print fee owed"
   },
   "messages": {
     "title": "Messages",

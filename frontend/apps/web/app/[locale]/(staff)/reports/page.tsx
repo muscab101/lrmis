@@ -29,12 +29,23 @@ import {
   type SummaryTopic,
 } from "@/components/reports/summary-view";
 import { Link } from "@/i18n/navigation";
-import { groupChoices, readShape, shapeTable } from "@/lib/report-shape";
+import { readShape, shapeTable } from "@/lib/report-shape";
 import { requirePermission } from "@/lib/server/auth";
 import { type Cell, type CellKind, reportTable } from "@/lib/server/report-table";
 import {
   accountTotals,
+  APPROVALS,
   AREA_REPORTS,
+  BILL_STATES,
+  CARD_REASONS,
+  CARD_STATES,
+  CERT_STATES,
+  filterParams,
+  findOwners,
+  REG_TYPES,
+  reportFilters,
+  SINGLE_REPORTS,
+  ZONE_STATES,
   REPORT_POWER,
   BASIS_REPORTS,
   BILL_STATUSES,
@@ -56,7 +67,6 @@ import {
   type BillingRow,
   DISTRICT_REPORTS,
   feeTypeCode,
-  PARCEL_KINDS,
   PAYMENT_METHODS,
   paymentMethod,
   type PaymentTypeRow,
@@ -80,7 +90,16 @@ import { myDistricts, myPointsOfSale, myScope } from "@/lib/server/scope";
 import { listFeeTypes } from "@/lib/server/valuation";
 import { CHANNELS } from "@/lib/server/collections";
 import { zonePlaces } from "@/lib/server/zones";
-import { AutoSubmitForm } from "@/components/forms/auto-submit-form";
+import { createClient } from "@/lib/supabase/server";
+import { ReportParamsForm } from "@/components/reports/report-params-form";
+import { ReportPrintButton } from "@/components/reports/report-print-button";
+
+/** The chosen owner's name and phone for the Land Owner Statement (as far as this user may see them). */
+async function findOwnerName(id: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("parties").select("full_name, phone").eq("id", id).maybeSingle();
+  return data as { full_name: string; phone: string | null } | null;
+}
 
 export async function generateMetadata() {
   const t = await getTranslations("reports");
@@ -217,6 +236,17 @@ export default async function ReportsPage({
     );
   }
   const kind = parcelKind(sp.kind);
+  // Like the old LRMIS: the report runs only when Generate Report is pressed (go=1); one owner or one land needs
+  // choosing first.
+  const filters = reportFilters(report, sp);
+  const single = SINGLE_REPORTS.includes(report);
+  const ready =
+    report === "ownerStatement" ? !!filters.owner : report === "parcelStatement" ? !!filters.pun : report === "parcelCard" ? !!filters.account : true;
+  const go = sp.go === "1" && ready;
+  const ownerQuery = report === "ownerStatement" ? (sp.q ?? "").trim().slice(0, 60) : "";
+  const ownerMatches = report === "ownerStatement" && !filters.owner && sp.go === "1" && ownerQuery.length >= 3 ? await findOwners(ownerQuery) : [];
+  const ownerChosen =
+    report === "ownerStatement" && filters.owner ? (await findOwnerName(filters.owner)) : null;
   // Payments: by way of paying and by fee type.
   const method = report === "payments" ? paymentMethod(sp.method) : null;
   const fee = report === "payments" ? feeTypeCode(sp.fee) : null;
@@ -245,7 +275,7 @@ export default async function ReportsPage({
   const billSt = isRevenue ? parseBillStatus(sp.bill) : null;
   const view = isRevenue ? revenueView(sp.view) : "summary";
   const usesArea = AREA_REPORTS.includes(report);
-  const rows = await runReport(report, {
+  const rows = !go ? [] : await runReport(report, {
     from,
     to,
     district: district || null,
@@ -258,6 +288,7 @@ export default async function ReportsPage({
     checkStatus: checkSt,
     billStatus: billSt,
     view,
+    filters,
     ...(usesArea
       ? { section: section || null, sector: sector || null, neighbourhood: nbhd || null }
       : {}),
@@ -287,6 +318,7 @@ export default async function ReportsPage({
     ...(checkSt ? { check: checkSt } : {}),
     ...(billSt ? { bill: billSt } : {}),
     ...(isRevenue && view === "detail" ? { view } : {}),
+    ...filterParams(filters),
     // The files follow the page's sort and summary.
     ...(shape.sort !== null ? { sort: String(shape.sort), dir: shape.dir } : {}),
     ...(shape.group !== null ? { group: String(shape.group) } : {}),
@@ -301,7 +333,7 @@ export default async function ReportsPage({
     sector: sector || null,
     neighbourhood: nbhd || null,
   };
-  const [compare, status] = FINANCE_REPORTS.includes(report)
+  const [compare, status] = go && FINANCE_REPORTS.includes(report)
     ? await Promise.all([
         BASIS_REPORTS.includes(report) ? collectionsCompare(areaArgs) : Promise.resolve(null),
         collectionsStatus(areaArgs),
@@ -317,6 +349,7 @@ export default async function ReportsPage({
       ...(section ? { section } : {}),
       ...(sector ? { sector } : {}),
       ...(nbhd ? { nbhd } : {}),
+      go: "1",
       ...over,
     }).toString()}`;
   /** A district row opens that district's bills for the same period. */
@@ -346,7 +379,36 @@ export default async function ReportsPage({
     format.dateTime(new Date(`${m}-01T00:00:00`), { month: "short", year: "2-digit" });
 
   let body: React.ReactNode;
-  if (rows.length === 0)
+  if (!go && report === "ownerStatement" && sp.go === "1")
+    body =
+      ownerMatches.length === 0 ? (
+        <EmptyState icon={<BarChart3 />} title={t("ownerNone")} description={t("ownerNoneBody")} />
+      ) : (
+        <div className="divide-y">
+          <p className="text-muted-foreground px-4 py-2 text-xs">{t("ownerChoose")}</p>
+          {ownerMatches.map((o) => (
+            <Link
+              key={o.party_id}
+              href={`/reports?${new URLSearchParams({ r: report, from, to, owner: o.party_id, go: "1" }).toString()}`}
+              className="hover:bg-muted flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm"
+            >
+              <span className="font-medium">{o.full_name}</span>
+              <span className="text-muted-foreground">{o.phone ?? "—"}</span>
+              <span className="text-muted-foreground">{lang === "so" ? o.district_so : o.district_en}</span>
+              <span className="text-muted-foreground ms-auto text-xs">{t("ownerLands", { count: Number(o.lands) })}</span>
+            </Link>
+          ))}
+        </div>
+      );
+  else if (!go)
+    body = (
+      <EmptyState
+        icon={<BarChart3 />}
+        title={t("pressGenerate")}
+        description={single ? t(`needKey.${report}`) : t("pressGenerateBody")}
+      />
+    );
+  else if (rows.length === 0)
     body = <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />;
   else if (
     (report === "revenue" && view === "detail") ||
@@ -355,9 +417,7 @@ export default async function ReportsPage({
     // The listing reports draw straight from the same table the PDF and Excel files use.
     // Detailed (every row) or summed up by one column, sorted by any column: the files get the same view.
     const base = await reportTable(report, rows, lang, reportHref);
-    const choices = groupChoices(base);
     const table = shapeTable(base, shape, t("rowsLabel"));
-    const grouped = table !== base && table.columns.length !== base.columns.length;
     const shapeHref = (over: Record<string, string | null>) => {
       const next = new URLSearchParams(sp);
       for (const [k, v] of Object.entries(over)) {
@@ -433,24 +493,6 @@ export default async function ReportsPage({
     body = (
       <>
         {chart}
-        {choices.length > 0 && (
-          <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2 text-sm" aria-label={t("viewLabel")}>
-            <span className="text-muted-foreground text-xs">{t("viewLabel")}</span>
-            <Link href={shapeHref({ group: null, sort: null, dir: null })} className={grouped ? "text-muted-foreground hover:text-foreground" : "text-primary font-medium"}>
-              {t("viewDetailed")}
-            </Link>
-            <span className="text-muted-foreground text-xs">{t("viewSummaryBy")}</span>
-            {choices.map((c) => (
-              <Link
-                key={c.index}
-                href={shapeHref({ group: String(c.index), sort: null, dir: null })}
-                className={grouped && shape.group === c.index ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground"}
-              >
-                {c.label}
-              </Link>
-            ))}
-          </nav>
-        )}
         <Table>
           <TableHeader>
             <TableRow>
@@ -793,209 +835,240 @@ export default async function ReportsPage({
     );
   }
 
+  // Format (old LRMIS "Summary / Detailed"): every line, or summed up by one of the report's name or date columns.
+  const listing =
+    (report === "revenue" && view === "detail") ||
+    !["revenue", "income", "arrears", "collection", "cashiers"].includes(report);
+  const formatCols =
+    listing && !single
+      ? await reportTable(report, [], lang).then((x) =>
+          x.columns.some((c) => c.sum)
+            ? x.columns
+                .map((c, index) => ({ label: c.label, index, ok: !c.sum && (c.kind === "text" || c.kind === "date") }))
+                .filter((c) => c.ok)
+            : [],
+        )
+      : [];
+  const field = (label: string, control: React.ReactNode) => (
+    <label className="grid gap-1">
+      <span className="text-muted-foreground text-xs">{label}</span>
+      {control}
+    </label>
+  );
+  const choice = (name: string, label: string, value: string, options: readonly string[], ns: string) =>
+    field(
+      label,
+      <NativeSelect name={name} defaultValue={value} className="w-full">
+        <option value="">{t("allLabel")}</option>
+        {options.map((k) => (
+          <option key={k} value={k}>
+            {t(`${ns}.${k}`)}
+          </option>
+        ))}
+      </NativeSelect>,
+    );
+  const periodLabel = usesRange ? `${from} – ${to}` : t("asOf", { date: new Date().toISOString().slice(0, 10) });
+
   return (
     <>
+      <style>{`@media print { body * { visibility: hidden !important; } [data-report-print], [data-report-print] * { visibility: visible !important; } [data-report-print] { position: absolute; inset: 0 auto auto 0; width: 100%; } [data-report-print] .print-hide { display: none !important; } }`}</style>
       <PageHeader
         title={t("title")}
         description={t("subtitle")}
         actions={<DetailSwitch detail="more" lessHref={lessReportHref(report)} moreHref={reportHref(report)} />}
-      >
-        <ReportPicker
-          label={t("report")}
-          current={report}
-          groups={groups.map((g) => ({
-            label: t(`groups.${g.key}`),
-            reports: g.reports.map((r) => ({
-              value: r,
-              label: t(`names.${r}`),
-              href: reportHref(r),
-            })),
-          }))}
-        />
-      </PageHeader>
+      />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="min-w-0 space-y-3">
-          <AutoSubmitForm className="flex flex-wrap items-end gap-3 text-sm">
-            <input type="hidden" name="r" value={report} />
-            {usesRange && (
-              <>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("from")}</span>
-                  <Input type="date" name="from" defaultValue={from} className="w-40" />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("to")}</span>
-                  <Input type="date" name="to" defaultValue={to} className="w-40" />
-                </label>
-              </>
-            )}
-            {usesArea && (
-              <AreaFilter
-                key={`${district}/${section}/${sector}/${nbhd}`}
-                districts={districts}
-                sections={areaPlaces.sections}
-                sectors={areaPlaces.sectors}
-                neighbourhoods={areaPlaces.neighbourhoods}
-                initial={{ district, section, sector, nbhd }}
-              />
-            )}
-            {usesDistrict && !usesArea && districts.length > 1 && (
-              <label className="grid gap-1">
-                <span className="text-muted-foreground text-xs">{t("district")}</span>
-                <NativeSelect name="district" defaultValue={district} className="w-auto min-w-44">
-                  <option value="">{t("allDistricts")}</option>
-                  {districts.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {lang === "so" ? d.name_so : d.name_en}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
-            {usesPos && desks.length > 0 && (
-              <label className="grid gap-1">
-                <span className="text-muted-foreground text-xs">{t("pos")}</span>
-                <NativeSelect name="pos" defaultValue={pos || "all"} className="w-auto min-w-44">
-                  {!locked && <option value="all">{t("allPos")}</option>}
-                  {desks.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.code} · {p.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
-            {isRevenue && (
-              <>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("checkStatusLabel")}</span>
-                  <NativeSelect
-                    name="check"
-                    defaultValue={checkSt ?? ""}
-                    className="w-auto min-w-40"
-                  >
-                    <option value="">{t("allStatuses")}</option>
-                    {CHECK_STATUSES.map((k) => (
-                      <option key={k} value={k}>
-                        {t(`checkStatus.${k}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("billStatusLabel")}</span>
-                  <NativeSelect name="bill" defaultValue={billSt ?? ""} className="w-auto min-w-40">
-                    <option value="">{t("allStatuses")}</option>
-                    {BILL_STATUSES.map((k) => (
-                      <option key={k} value={k}>
-                        {t(`billStatus.${k}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("viewLabel")}</span>
-                  <NativeSelect name="view" defaultValue={view} className="w-auto min-w-36">
-                    {REVENUE_VIEWS.map((k) => (
-                      <option key={k} value={k}>
-                        {t(`views.${k}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-              </>
-            )}
-            {report === "collections" && (
-              <label className="grid gap-1">
-                <span className="text-muted-foreground text-xs">{t("groupBy")}</span>
-                <NativeSelect name="by" defaultValue={by} className="w-auto min-w-36">
-                  {COLLECTION_BY.map((b) => (
-                    <option key={b} value={b}>
-                      {t(`by.${b}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
-            {BASIS_REPORTS.includes(report) && (
-              <label className="grid gap-1">
-                <span className="text-muted-foreground text-xs">{t("basisLabel")}</span>
-                <NativeSelect name="basis" defaultValue={basis} className="w-auto min-w-44">
-                  {COLLECTION_BASIS.map((b) => (
-                    <option key={b} value={b}>
-                      {t(`basis.${b}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
-            {report === "payments" && (
-              <>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("method")}</span>
-                  <NativeSelect
-                    name="method"
-                    defaultValue={method ?? ""}
-                    className="w-auto min-w-44"
-                  >
-                    <option value="">{t("allMethods")}</option>
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m} value={m}>
-                        {t(`methods.${m}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-muted-foreground text-xs">{t("feeType")}</span>
-                  <NativeSelect name="fee" defaultValue={fee ?? ""} className="w-auto min-w-44">
-                    <option value="">{t("allFeeTypes")}</option>
-                    {feeTypes.map((f) => (
-                      <option key={f.code} value={f.code}>
-                        {lang === "so" ? f.name_so : f.name_en}
-                      </option>
-                    ))}
-                    <option value="credit">{t("unallocated")}</option>
-                  </NativeSelect>
-                </label>
-              </>
-            )}
-            {report === "parcels" && (
-              <label className="grid gap-1">
-                <span className="text-muted-foreground text-xs">{t("kind")}</span>
-                <NativeSelect name="kind" defaultValue={kind} className="w-auto min-w-44">
-                  {PARCEL_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`kinds.${k}`)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
-            {viewer.can("reports.export") && rows.length > 0 && (
-              <div className="ms-auto flex flex-wrap gap-1">
-                <Button size="sm" variant="outline" asChild>
-                  <a href={`/api/exports/reports/${report}?format=pdf&${qs}`}>
-                    <FileText aria-hidden />
-                    {t("pdf")}
-                  </a>
-                </Button>
-                <Button size="sm" variant="outline" asChild>
-                  <a href={`/api/exports/reports/${report}?format=xlsx&${qs}`}>
-                    <FileSpreadsheet aria-hidden />
-                    {t("xlsx")}
-                  </a>
-                </Button>
-                <Button size="sm" variant="ghost" asChild>
-                  <a href={`/api/exports/reports/${report}?format=csv&${qs}`}>
-                    <Download aria-hidden />
-                    {t("csv")}
-                  </a>
-                </Button>
-              </div>
-            )}
-          </AutoSubmitForm>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="min-w-0 space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+            {/* Left: Report Types. Right: Report Parameters, which change with the report chosen. */}
+            <Card>
+              <CardContent className="space-y-3 pt-5">
+                <h2 className="text-sm font-semibold">{t("reportTypes")}</h2>
+                <ReportPicker
+                  label={t("report")}
+                  current={report}
+                  groups={groups.map((g) => ({
+                    label: t(`groups.${g.key}`),
+                    reports: g.reports.map((r) => ({
+                      value: r,
+                      label: t(`names.${r}`),
+                      href: `/reports?${new URLSearchParams({ r, from, to, ...placeParams }).toString()}`,
+                    })),
+                  }))}
+                />
+                <p className="text-muted-foreground text-xs">{t(`notes.${report}`)}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-5">
+                <h2 className="mb-3 text-sm font-semibold">{t("reportParams")}</h2>
+                <ReportParamsForm className="space-y-4 text-sm">
+                  <input type="hidden" name="r" value={report} />
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_select]:w-full [&_select]:min-w-0">
+                    {usesArea && (
+                      <AreaFilter
+                        key={`${district}/${section}/${sector}/${nbhd}`}
+                        districts={districts}
+                        sections={areaPlaces.sections}
+                        sectors={areaPlaces.sectors}
+                        neighbourhoods={areaPlaces.neighbourhoods}
+                        initial={{ district, section, sector, nbhd }}
+                      />
+                    )}
+                    {usesDistrict &&
+                      !usesArea &&
+                      districts.length > 1 &&
+                      field(
+                        t("district"),
+                        <NativeSelect name="district" defaultValue={district} className="w-full">
+                          <option value="">{t("allDistricts")}</option>
+                          {districts.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {lang === "so" ? d.name_so : d.name_en}
+                            </option>
+                          ))}
+                        </NativeSelect>,
+                      )}
+                    {report === "ownerStatement" &&
+                      (ownerChosen ? (
+                        <div className="grid gap-1 sm:col-span-2">
+                          <span className="text-muted-foreground text-xs">{t("ownerLabel")}</span>
+                          <input type="hidden" name="owner" value={filters.owner!} />
+                          <p className="flex h-10 items-center gap-3 rounded-md border px-3">
+                            <span className="font-medium">{ownerChosen.full_name}</span>
+                            <span className="text-muted-foreground">{ownerChosen.phone ?? ""}</span>
+                            <Link
+                              href={`/reports?${new URLSearchParams({ r: report, from, to }).toString()}`}
+                              className="text-primary ms-auto text-xs underline-offset-2 hover:underline"
+                            >
+                              {t("ownerChange")}
+                            </Link>
+                          </p>
+                        </div>
+                      ) : (
+                        field(t("ownerLabel"), <Input name="q" defaultValue={ownerQuery} placeholder={t("ownerSearch")} />)
+                      ))}
+                    {report === "parcelStatement" && field(t("pun"), <Input name="pun" defaultValue={filters.pun ?? ""} className="font-mono" required />)}
+                    {report === "parcelCard" && field(t("accountNo"), <Input name="account" defaultValue={filters.account ?? ""} className="font-mono" required />)}
+                    {report === "certificates" && (
+                      <>
+                        {field(t("pun"), <Input name="pun" defaultValue={filters.pun ?? ""} className="font-mono" />)}
+                        {field(t("serialNo"), <Input name="serial" defaultValue={filters.serial ?? ""} className="font-mono" />)}
+                      </>
+                    )}
+                    {usesPos &&
+                      desks.length > 0 &&
+                      field(
+                        t("pos"),
+                        <NativeSelect name="pos" defaultValue={pos || "all"} className="w-full">
+                          {!locked && <option value="all">{t("allPos")}</option>}
+                          {desks.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.code} · {p.name}
+                            </option>
+                          ))}
+                        </NativeSelect>,
+                      )}
+                    {report === "payments" && (
+                      <>
+                        {field(
+                          t("receiptType"),
+                          <NativeSelect name="fee" defaultValue={fee ?? ""} className="w-full">
+                            <option value="">{t("allLabel")}</option>
+                            {feeTypes.map((f) => (
+                              <option key={f.code} value={f.code}>
+                                {lang === "so" ? f.name_so : f.name_en}
+                              </option>
+                            ))}
+                            <option value="credit">{t("unallocated")}</option>
+                          </NativeSelect>,
+                        )}
+                        {choice("method", t("method"), method ?? "", PAYMENT_METHODS, "methods")}
+                      </>
+                    )}
+                    {report === "invoices" && choice("state", t("status"), filters.state ?? "", BILL_STATES, "billStates")}
+                    {report === "parcels" && (
+                      <>
+                        {choice("approval", t("approval"), filters.approval ?? "", APPROVALS, "approvals")}
+                        {choice("type", t("typeLabel"), filters.regType ?? "", REG_TYPES, "regTypes")}
+                      </>
+                    )}
+                    {report === "surveyZones" && choice("state", t("status"), filters.state ?? "", ZONE_STATES, "zoneStates")}
+                    {report === "cards" && (
+                      <>
+                        {choice("state", t("status"), filters.state ?? "", CARD_STATES, "cardStates")}
+                        {choice("reason", t("reason"), filters.reason ?? "", CARD_REASONS, "cardReasons")}
+                      </>
+                    )}
+                    {report === "certificates" && choice("state", t("status"), filters.state ?? "", CERT_STATES, "certStates")}
+                    {isRevenue && (
+                      <>
+                        {choice("check", t("checkStatusLabel"), checkSt ?? "", CHECK_STATUSES, "checkStatus")}
+                        {choice("bill", t("billStatusLabel"), billSt ?? "", BILL_STATUSES, "billStatus")}
+                        {field(
+                          t("viewLabel"),
+                          <NativeSelect name="view" defaultValue={view} className="w-full">
+                            {REVENUE_VIEWS.map((k) => (
+                              <option key={k} value={k}>
+                                {t(`views.${k}`)}
+                              </option>
+                            ))}
+                          </NativeSelect>,
+                        )}
+                      </>
+                    )}
+                    {report === "collections" &&
+                      field(
+                        t("groupBy"),
+                        <NativeSelect name="by" defaultValue={by} className="w-full">
+                          {COLLECTION_BY.map((b) => (
+                            <option key={b} value={b}>
+                              {t(`by.${b}`)}
+                            </option>
+                          ))}
+                        </NativeSelect>,
+                      )}
+                    {BASIS_REPORTS.includes(report) &&
+                      field(
+                        t("basisLabel"),
+                        <NativeSelect name="basis" defaultValue={basis} className="w-full">
+                          {COLLECTION_BASIS.map((b) => (
+                            <option key={b} value={b}>
+                              {t(`basis.${b}`)}
+                            </option>
+                          ))}
+                        </NativeSelect>,
+                      )}
+                    {formatCols.length > 0 &&
+                      field(
+                        t("format"),
+                        <NativeSelect name="group" defaultValue={shape.group === null ? "" : String(shape.group)} className="w-full">
+                          <option value="">{t("formatDetailed")}</option>
+                          {formatCols.map((c) => (
+                            <option key={c.index} value={c.index}>
+                              {t("formatSummaryBy", { column: c.label })}
+                            </option>
+                          ))}
+                        </NativeSelect>,
+                      )}
+                    {usesRange && (
+                      <>
+                        {field(t("startDate"), <Input type="date" name="from" defaultValue={from} />)}
+                        {field(t("endDate"), <Input type="date" name="to" defaultValue={to} />)}
+                      </>
+                    )}
+                  </div>
+                  <div className="flex justify-end border-t pt-4">
+                    <Button type="submit" name="go" value="1">
+                      <BarChart3 aria-hidden />
+                      {t("generate")}
+                    </Button>
+                  </div>
+                </ReportParamsForm>
+              </CardContent>
+            </Card>
+          </div>
+          <div className={`flex flex-wrap items-center gap-2 text-xs ${go ? "" : "hidden"}`}>
             <span className="text-muted-foreground">{t("related")}</span>
             {RELATED_REPORTS[report].filter(canOpen).map((r) => (
               <Link
@@ -1092,8 +1165,54 @@ export default async function ReportsPage({
               </CardContent>
             </Card>
           )}
-          <Card className="overflow-hidden">{body}</Card>
-          <p className="text-muted-foreground text-xs">{t(`notes.${report}`)}</p>
+          <Card className="overflow-hidden" data-report-print>
+            {go && (
+              <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+                <div className="min-w-0">
+                  <h2 className="font-semibold">{t(`names.${report}`)}</h2>
+                  <p className="text-muted-foreground text-xs">
+                    {[
+                      ownerChosen?.full_name,
+                      filters.pun,
+                      filters.account,
+                      district ? districts.find((d) => d.id === district)?.[lang === "so" ? "name_so" : "name_en"] : t("allDistricts"),
+                      single && report !== "ownerStatement" ? null : periodLabel,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                {rows.length > 0 && (
+                  <div className="print-hide ms-auto flex flex-wrap gap-1">
+                    <ReportPrintButton label={t("print")} />
+                    {viewer.can("reports.export") && (
+                      <>
+                        <Button size="sm" variant="outline" asChild>
+                          <a href={`/api/exports/reports/${report}?format=pdf&${qs}`}>
+                            <FileText aria-hidden />
+                            {t("pdf")}
+                          </a>
+                        </Button>
+                        <Button size="sm" variant="outline" asChild>
+                          <a href={`/api/exports/reports/${report}?format=xlsx&${qs}`}>
+                            <FileSpreadsheet aria-hidden />
+                            {t("xlsx")}
+                          </a>
+                        </Button>
+                        <Button size="sm" variant="ghost" asChild>
+                          <a href={`/api/exports/reports/${report}?format=csv&${qs}`}>
+                            <Download aria-hidden />
+                            {t("csv")}
+                          </a>
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {body}
+          </Card>
         </div>
         {viewer.can("reports.assistant") && <AssistantPanel />}
       </div>

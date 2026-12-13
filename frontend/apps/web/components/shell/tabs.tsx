@@ -14,7 +14,7 @@ export function tabClass(active: boolean, className?: string) {
 /** The number beside a tab's name (how many are in it). Nothing when there is no number. */
 export function TabCount({ n }: { n: number | string | null | undefined }) {
   if (n === null || n === undefined || n === "") return null;
-  return <span className="tab-count bg-primary/10 text-primary rounded-full px-1.5 text-[11px] font-semibold tabular-nums">{n}</span>;
+  return <span className="tab-count text-primary text-[11px] font-semibold tabular-nums">{n}</span>;
 }
 
 /** A small switch of a few choices (e.g. 7 / 30 / 90 days): the box around them, and each choice. */
@@ -23,7 +23,7 @@ export function segClass(active: boolean) {
   return cn(
     "inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-medium whitespace-nowrap transition-colors",
     active
-      ? "bg-primary text-primary-foreground [&_.tab-count]:bg-white/25 [&_.tab-count]:text-primary-foreground"
+      ? "bg-primary text-primary-foreground [&_.tab-count]:text-primary-foreground"
       : "text-muted-foreground hover:text-foreground",
   );
 }

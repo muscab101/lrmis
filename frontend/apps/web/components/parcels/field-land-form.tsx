@@ -9,7 +9,7 @@ import { Field } from "@dhulka/ui/field";
 import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input, Textarea } from "@dhulka/ui/input";
 import { toast } from "@dhulka/ui/toaster";
-import { Building2, Check, ChevronDown, Home, LayoutGrid, MapPinPlus } from "lucide-react";
+import { Check, ChevronDown, MapPinPlus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@dhulka/ui/popover";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -515,7 +515,6 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
             >
               {chosenType ? (
                 <>
-                  <TypeIcon layout={chosenType.layout} className="text-primary size-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate font-medium">{name(chosenType)}</span>
                 </>
               ) : (
@@ -529,8 +528,7 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
               {(["house", "flats", "compound"] as const).map((l) =>
                 buildingTypes.some((x) => x.layout === l) ? (
                   <div key={l} role="group" aria-label={t(`houseTypeGroup_${l}`)} className="py-1 not-first:border-t">
-                    <p className="text-muted-foreground flex items-center gap-1.5 px-2 pt-1 pb-1.5 text-xs font-semibold">
-                      <TypeIcon layout={l} className="size-3.5" />
+                    <p className="text-muted-foreground px-2 pt-1 pb-1.5 text-xs font-semibold">
                       {t(`houseTypeGroup_${l}`)}
                     </p>
                     {buildingTypes
@@ -688,10 +686,4 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
       </div>
     </div>
   );
-}
-
-/** The kind of land, as a small picture: one house, a building with floors, a compound. */
-function TypeIcon({ layout, className }: { layout: LandLayout; className?: string }) {
-  const Icon = layout === "flats" ? Building2 : layout === "compound" ? LayoutGrid : Home;
-  return <Icon className={className} aria-hidden />;
 }

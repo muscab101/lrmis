@@ -5,7 +5,9 @@ import type {
   ArrearsRow,
   BillingRow,
   CashierRow,
-  CertificateRow,
+  DocumentRow,
+  ParcelCardRow,
+  StatementRow,
   CertificateStatusRow,
   CollectionRow,
   DemolishedRow,
@@ -29,6 +31,7 @@ import type {
   RevenueDetailRow,
   RevenueRow,
 } from "./reports";
+import { cardState, certState } from "./reports";
 
 export type CellKind = "text" | "mono" | "money" | "int" | "num" | "pct" | "date" | "datetime";
 export type Cell = string | number | null;
@@ -481,32 +484,111 @@ export async function reportTable(
       ]);
       break;
     }
-    case "certificates": {
+    case "certificates":
+    case "cards": {
+      const cards = name === "cards";
       columns = [
         { label: t("serial"), kind: "mono" },
-        { label: t("docType"), kind: "text" },
         { label: t("pun"), kind: "mono" },
+        { label: t("accountNo"), kind: "mono" },
         { label: t("owner"), kind: "text" },
+        ...(cards ? [{ label: t("phone"), kind: "text" as const }] : []),
         { label: t("district"), kind: "text" },
+        { label: t("neighbourhood"), kind: "text" },
         { label: t("issuedAt"), kind: "datetime" },
         { label: t("issuedBy"), kind: "text" },
+        { label: t("printedAt"), kind: "datetime" },
+        ...(cards ? [{ label: t("reason"), kind: "text" as const }, { label: t("printFeeDue"), kind: "money" as const, sum: true }] : []),
         { label: t("status"), kind: "text" },
       ];
-      rows = (data as CertificateRow[]).map((r) => [
-        r.serial,
-        label("documents.types", r.type),
-        r.pun,
-        r.owner,
-        pick(r as never, "district"),
-        r.issued_at,
-        r.issued_by,
-        label("documents.status", r.status),
+      const r = data as DocumentRow[];
+      rows = r.map((x) => [
+        x.serial,
+        x.pun,
+        x.account_no,
+        x.owner,
+        ...(cards ? [x.phone] : []),
+        pick(x as never, "district"),
+        pick(x as never, "neighbourhood"),
+        x.issued_at,
+        x.issued_by,
+        x.printed_at,
+        ...(cards ? [t(`cardReasons.${x.reprint ? "replacement" : "land_registration"}`), num(x.fee_due)] : []),
+        cards ? t(`cardStates.${cardState(x)}`) : t(`certStates.${certState(x)}`),
       ]);
-      links = (data as CertificateRow[]).map((r) => [
-        to("documents", r.document_id),
-        null,
-        to("parcels", r.parcel_id),
-      ]);
+      links = r.map((x) => [to("documents", x.document_id), to("parcels", x.parcel_id)]);
+      break;
+    }
+    case "ownerStatement":
+    case "parcelStatement": {
+      const owner = name === "ownerStatement";
+      columns = [
+        { label: t("date"), kind: "date" },
+        ...(owner ? [{ label: t("pun"), kind: "mono" as const }] : []),
+        { label: t("lineKind"), kind: "text" },
+        { label: t("number"), kind: "mono" },
+        { label: t("detail"), kind: "text" },
+        { label: t("charged"), kind: "money", sum: true },
+        { label: t("paid"), kind: "money", sum: true },
+        { label: t("balance"), kind: "money" },
+      ];
+      const r = data as StatementRow[];
+      let running = 0;
+      rows = r.map((x) => {
+        running += Number(x.charged) - Number(x.paid);
+        const detail = x.kind === "payment" ? label("payments.methods", x.detail_en) : pick(x as never, "detail");
+        return [
+          x.at,
+          ...(owner ? [x.pun] : []),
+          t(`lineKinds.${x.kind}`),
+          x.number,
+          detail,
+          num(x.charged),
+          num(x.paid),
+          Math.round(running * 100) / 100,
+        ];
+      });
+      links = r.map((x) => {
+        const doc = x.kind === "bill" ? to("invoices", x.doc_id) : to("payments", x.doc_id);
+        return owner ? [null, to("parcels", x.parcel_id), null, doc] : [null, null, doc];
+      });
+      if (r.length > 0) {
+        const charged = r.reduce((a, x) => a + Number(x.charged), 0);
+        const paid = r.reduce((a, x) => a + Number(x.paid), 0);
+        customTotals = [t("total"), ...(owner ? [null] : []), null, null, null, charged, paid, Math.round((charged - paid) * 100) / 100];
+      }
+      break;
+    }
+    case "parcelCard": {
+      columns = [
+        { label: t("field"), kind: "text" },
+        { label: t("value"), kind: "text" },
+      ];
+      const x = (data as ParcelCardRow[])[0];
+      const usd = (n: number) => `$${Number(n).toFixed(2)}`;
+      rows = x
+        ? ([
+            [t("pun"), x.pun],
+            [t("accountNo"), x.account_no],
+            [t("owners"), x.owners],
+            [t("phone"), x.phones],
+            [t("district"), pick(x as never, "district")],
+            [t("neighbourhood"), pick(x as never, "neighbourhood")],
+            [t("houseNo"), fullHouseNo(x.neighbourhood_so, x.house_no)],
+            [t("area"), x.area_m2 === null ? null : String(x.area_m2)],
+            [t("landUse"), label("stage.landUses", x.land_use)],
+            [t("typeLabel"), label("stage.propertyTypes", x.property_type)],
+            [t("status"), label("stage.parcelStatus", x.status)],
+            [t("registeredOn"), day(x.registered_at)],
+            [t("certificate"), x.certificate],
+            [t("idCard"), x.id_card],
+            [t("billed"), usd(x.billed)],
+            [t("paid"), usd(x.paid)],
+            [t("owing"), usd(x.owing)],
+          ] as Cell[][])
+        : [];
+      links = x ? [[null, to("parcels", x.parcel_id)]] : [];
+      customTotals = null;
       break;
     }
     case "parcels": {
