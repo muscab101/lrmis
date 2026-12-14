@@ -102,6 +102,7 @@ export const REPORTS = [
   "transfers",
   "demolished",
   "surveyZones",
+  "zoneStatement",
   "certificateStatus",
   "staffActivity",
   "messages",
@@ -220,7 +221,8 @@ export const POS_REPORTS: readonly ReportName[] = [
   "unreconciled",
 ];
 
-export const COLLECTION_BY = ["day", "week", "month"] as const;
+/** Collections: by period, or one line per branch (point of sale) with invoiced vs collected (old LRMIS). */
+export const COLLECTION_BY = ["day", "week", "month", "branch"] as const;
 export type CollectionBy = (typeof COLLECTION_BY)[number];
 export const COLLECTION_BASIS = ["verified", "all"] as const;
 export type CollectionBasis = (typeof COLLECTION_BASIS)[number];
@@ -317,6 +319,7 @@ export const DISTRICT_REPORTS: readonly ReportName[] = [
   "transfers",
   "demolished",
   "surveyZones",
+  "zoneStatement",
   "certificateStatus",
   "staffActivity",
   "messages",
@@ -349,6 +352,7 @@ export const REPORT_POWER: Record<ReportName, PermissionKey> = {
   transfers: "reports.transfers",
   demolished: "reports.demolished",
   surveyZones: "reports.survey_zones",
+  zoneStatement: "reports.parcels",
   certificateStatus: "reports.certificate_status",
   staffActivity: "reports.staff_activity",
   messages: "reports.messages",
@@ -376,7 +380,7 @@ export const REPORT_GROUPS: {
       "parcelStatement",
       "parcels",
       "parcelCard",
-      "surveyZones",
+      "zoneStatement",
       "cards",
       "certificates",
     ],
@@ -397,6 +401,7 @@ export const REPORT_GROUPS: {
       "registrations",
       "owners",
       "locations",
+      "surveyZones",
       "demolished",
       "transfers",
       "certificateStatus",
@@ -429,6 +434,7 @@ export const RELATED_REPORTS: Record<ReportName, ReportName[]> = {
   transfers: ["owners", "certificates", "parcels"],
   demolished: ["parcels", "invoices"],
   surveyZones: ["locations", "registrations", "staffActivity"],
+  zoneStatement: ["parcels", "invoices", "arrears"],
   certificateStatus: ["certificates", "arrears", "invoices"],
   staffActivity: ["cashiers", "surveyZones", "certificates"],
   messages: ["certificates", "payments"],
@@ -615,6 +621,18 @@ async function runReportRaw(name: ReportName, args: ReportArgs, client?: Supabas
         "report",
       ) as PaymentTypeRow[];
     case "collections":
+      if (args.by === "branch")
+        return unwrap(
+          await supabase.rpc("report_collections_branch", {
+            p_from: args.from,
+            p_to: args.to,
+            p_basis: args.basis ?? "verified",
+            p_district: d,
+            ...area,
+            p_pos: args.pos ?? null,
+          }),
+          "report",
+        ) as CollectionsBranchRow[];
       return unwrap(
         await supabase.rpc("report_collections", {
           p_from: args.from,
@@ -712,6 +730,13 @@ async function runReportRaw(name: ReportName, args: ReportArgs, client?: Supabas
         await supabase.rpc(`report_${name}`, { p_from: args.from, p_to: args.to, p_district: d, ...area }),
         "report",
       ) as TransferRow[] | DemolishedRow[];
+    case "zoneStatement":
+      // One zone (neighbourhood) at a time, like the old LRMIS.
+      if (!args.neighbourhood) return [] as ZoneStatementRow[];
+      return unwrap(
+        await supabase.rpc("report_zone_statement", { p_from: args.from, p_to: args.to, p_district: d, ...area }),
+        "report",
+      ) as ZoneStatementRow[];
     case "surveyZones":
       return unwrap(
         await supabase.rpc("report_survey_zones", { p_district: d, ...area }),
@@ -904,6 +929,8 @@ export interface InvoiceRow {
   paid: number;
   balance: number;
   status: string;
+  owner: string | null;
+  owner_phone: string | null;
 }
 export interface PaymentRow {
   payment_id: string;
@@ -920,6 +947,7 @@ export interface PaymentRow {
   payer: string | null;
   amount: number;
   status: string;
+  payer_phone: string | null;
 }
 type ChannelAmounts = {
   cash: number;
@@ -1081,6 +1109,9 @@ export interface ParcelRow {
   owners: string | null;
   registered_at: string | null;
   created_at: string;
+  /** Parcel Registrations only (0365). */
+  account_no?: string | null;
+  owner_phone?: string | null;
 }
 export interface LocationRow {
   level: "district" | "section" | "sector" | "neighbourhood";
@@ -1144,6 +1175,85 @@ export interface ReportSummary {
   expenses: number;
   cash_in: number;
   cash_out: number;
+}
+
+/** Reports → Payments, View = Summary: one line for every payment the report would list (not only 10,000). */
+export interface PaymentsSummary {
+  houses: number;
+  payments: number;
+  service_charge: number;
+  tax: number;
+  credit: number;
+  total: number;
+}
+
+export async function paymentsSummary(args: ReportArgs): Promise<PaymentsSummary> {
+  const supabase = await createClient();
+  const rows = unwrap(
+    await supabase.rpc("report_payments_summary", {
+      p_from: args.from,
+      p_to: args.to,
+      p_district: args.district || null,
+      p_section: args.section || null,
+      p_sector: args.sector || null,
+      p_neighbourhood: args.neighbourhood || null,
+      p_method: args.method ?? null,
+      p_fee_type: args.feeType ?? null,
+      p_pos: args.pos ?? null,
+    }),
+    "report",
+  ) as PaymentsSummary[];
+  return rows[0] ?? { houses: 0, payments: 0, service_charge: 0, tax: 0, credit: 0, total: 0 };
+}
+
+/** Invoices, View = Summary: per receipt type (service charge / tax), over every bill the report would list. */
+export interface InvoicesSummaryLine {
+  kind: "service_charge" | "tax";
+  bills: number;
+  houses: number;
+  invoiced: number;
+  paid: number;
+  outstanding: number;
+}
+
+export async function invoicesSummary(args: ReportArgs): Promise<InvoicesSummaryLine[]> {
+  const supabase = await createClient();
+  return unwrap(
+    await supabase.rpc("report_invoices_summary", {
+      p_from: args.from,
+      p_to: args.to,
+      p_district: args.district || null,
+      p_section: args.section || null,
+      p_sector: args.sector || null,
+      p_neighbourhood: args.neighbourhood || null,
+      p_state: args.filters?.state ?? null,
+    }),
+    "report",
+  ) as InvoicesSummaryLine[];
+}
+
+/** Parcel Registrations, View = Summary: per status, the number of parcels and their area (all of them). */
+export interface ParcelsSummaryLine {
+  status: string;
+  parcels: number;
+  area: number;
+}
+
+export async function parcelsSummary(args: ReportArgs): Promise<ParcelsSummaryLine[]> {
+  const supabase = await createClient();
+  return unwrap(
+    await supabase.rpc("report_parcel_registrations_summary", {
+      p_from: args.from,
+      p_to: args.to,
+      p_district: args.district || null,
+      p_section: args.section || null,
+      p_sector: args.sector || null,
+      p_neighbourhood: args.neighbourhood || null,
+      p_type: args.filters?.regType ?? null,
+      p_approval: args.filters?.approval ?? null,
+    }),
+    "report",
+  ) as ParcelsSummaryLine[];
 }
 
 export async function reportSummary(
@@ -1237,6 +1347,31 @@ export interface DemolishedRow {
   reason: string | null;
   status: string;
   rebuilt: boolean;
+}
+/** Collections by branch: invoiced in the branch's district vs collected at the branch (0367). */
+export interface CollectionsBranchRow {
+  pos_id: string | null;
+  branch: string | null;
+  payments: number;
+  invoiced: number;
+  collected: number;
+  difference: number;
+}
+/** Zone Statement: one line per piece of land in the zone (0367). */
+export interface ZoneStatementRow {
+  parcel_id: string;
+  pun: string | null;
+  account_no: string | null;
+  owner: string | null;
+  owner_phone: string | null;
+  neighbourhood_so: string | null;
+  neighbourhood_en: string | null;
+  house_no: string | null;
+  area_m2: number | null;
+  status: string;
+  invoiced: number;
+  paid: number;
+  balance: number;
 }
 export interface SurveyZoneRow {
   zone_id: string;

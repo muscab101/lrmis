@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
 /**
  * A search or filter form (GET) that updates only the page's content, like a link in the app: the menu, header and
@@ -22,17 +22,21 @@ export function SearchForm({
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
+  // Which button sent the form (its name), so that button alone can show it is working.
+  const [sentBy, setSentBy] = useState("");
   return (
     <form
       className={`${className ?? ""} transition-opacity data-[pending]:opacity-60`}
       role={role}
       aria-busy={pending || undefined}
       data-pending={pending || undefined}
+      data-sent-by={pending && sentBy ? sentBy : undefined}
       onChange={onChange}
       onSubmit={(e) => {
         e.preventDefault();
         const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
         const data = new FormData(e.currentTarget, submitter);
+        setSentBy(submitter?.getAttribute("name") ?? "");
         const query = new URLSearchParams();
         for (const [k, v] of data) if (typeof v === "string") query.append(k, v);
         // A Filter pop-up (a <details>) closes once its Apply button is pressed (or Enter in it), so the list shows.

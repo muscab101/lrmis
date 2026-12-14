@@ -12,21 +12,19 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  Loader2,
 } from "lucide-react";
 import { forbidden } from "next/navigation";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { AreaFilter } from "@/components/reports/area-filter";
-import { AssistantPanel } from "@/components/reports/assistant-panel";
 import { BarChart } from "@/components/reports/bar-chart";
 import { GroupedBars } from "@/components/reports/charts";
 import { ReportPicker } from "@/components/reports/report-picker";
 import {
-  DetailSwitch,
-  ReportTotalsView,
-  SUMMARY_TOPICS,
-  SummaryView,
-  summaryTopic,
-  type SummaryTopic,
+  InvoicesSummaryTable,
+  ParcelsSummaryTable,
+  PaymentsSummaryRow,
+  ReportSummary,
 } from "@/components/reports/summary-view";
 import { Link } from "@/i18n/navigation";
 import { readShape, shapeTable } from "@/lib/report-shape";
@@ -78,6 +76,9 @@ import {
   SNAPSHOT_REPORTS,
   reportRange,
   type IncomeRow,
+  invoicesSummary,
+  parcelsSummary,
+  paymentsSummary,
   runReport,
   type ArrearsRow,
   type CashierRow,
@@ -156,92 +157,29 @@ export default async function ReportsPage({
     sectors: places.sectors.filter((x) => x.parent === section),
     neighbourhoods: places.neighbourhoods.filter((x) => x.parent === sector),
   };
-  // "Less data": the period's key figures only; "More data" (default): the chosen report in full. Both keep the
-  // period and the place when switching.
-  const detail = sp.d === "less" ? "less" : "more";
+  // View (a Report Parameter): Summary = the chosen report's totals and breakdowns; Detail (default) = every line.
+  const summary = sp.d === "less";
   const placeParams = {
     ...(district ? { district } : {}),
     ...(section ? { section } : {}),
     ...(sector ? { sector } : {}),
     ...(nbhd ? { nbhd } : {}),
   };
-  const topic = summaryTopic(sp.show);
-  // The overview is asked for by name (show=…); otherwise Less data shows a report's totals, Revenue by default.
-  const lessHref = (show: SummaryTopic = topic) =>
-    `/reports?${new URLSearchParams({ d: "less", show, from, to, ...placeParams }).toString()}`;
-  const lessReportHref = (r: ReportName) =>
-    `/reports?${new URLSearchParams({ d: "less", r, from, to, ...placeParams }).toString()}`;
-  if (detail === "less") {
-    const lessReport = sp.show ? null : report;
-    const moreHref = `/reports?${new URLSearchParams({ r: report, from, to, ...placeParams }).toString()}`;
-    // The same files as "More data" (all lines), for the chosen period and place.
-    const exportQs = lessReport
-      ? new URLSearchParams({
-          lang,
-          ...(!SNAPSHOT_REPORTS.includes(lessReport) ? { from, to } : {}),
-          ...(DISTRICT_REPORTS.includes(lessReport) || AREA_REPORTS.includes(lessReport)
-            ? { ...(district ? { district } : {}) }
-            : {}),
-          ...(AREA_REPORTS.includes(lessReport)
-            ? { ...(section ? { section } : {}), ...(sector ? { sector } : {}), ...(nbhd ? { nbhd } : {}) }
-            : {}),
-          ...(POS_REPORTS.includes(lessReport) ? { pos: "all" } : {}),
-        }).toString()
-      : "";
-    return (
-      <>
-        <PageHeader
-          title={t("title")}
-          description={t("summary.subtitle")}
-          actions={<DetailSwitch detail="less" lessHref={lessReport ? lessReportHref(lessReport) : lessHref()} moreHref={moreHref} />}
-        >
-          <ReportPicker
-            label={t("report")}
-            current={lessReport ?? `overview:${topic}`}
-            groups={[
-              {
-                label: t("summary.showGroup"),
-                reports: SUMMARY_TOPICS.map((k) => ({ value: `overview:${k}`, label: t(`summary.topics.${k}`), href: lessHref(k) })),
-              },
-              ...groups.map((g) => ({
-                label: t(`groups.${g.key}`),
-                reports: g.reports.map((r) => ({ value: r, label: t(`names.${r}`), href: lessReportHref(r) })),
-              })),
-            ]}
-          />
-        </PageHeader>
-        {lessReport ? (
-          <ReportTotalsView
-            report={lessReport}
-            from={from}
-            to={to}
-            withRange={!SNAPSHOT_REPORTS.includes(lessReport)}
-            place={{ district, section, sector, nbhd }}
-            districts={districts}
-            places={areaPlaces}
-            moreHref={moreHref}
-            exportHref={viewer.can("reports.export") ? `/api/exports/reports/${lessReport}?${exportQs}` : null}
-          />
-        ) : (
-          <SummaryView
-            from={from}
-            to={to}
-            topic={topic}
-            place={{ district, section, sector, nbhd }}
-            districts={districts}
-            places={areaPlaces}
-          />
-        )}
-      </>
-    );
-  }
   const kind = parcelKind(sp.kind);
   // Like the old LRMIS: the report runs only when Generate Report is pressed (go=1); one owner or one land needs
   // choosing first.
   const filters = reportFilters(report, sp);
   const single = SINGLE_REPORTS.includes(report);
   const ready =
-    report === "ownerStatement" ? !!filters.owner : report === "parcelStatement" ? !!filters.pun : report === "parcelCard" ? !!filters.account : true;
+    report === "ownerStatement"
+      ? !!filters.owner
+      : report === "parcelStatement"
+        ? !!filters.pun
+        : report === "parcelCard"
+          ? !!filters.account
+          : report === "zoneStatement"
+            ? !!nbhd
+            : true;
   const go = sp.go === "1" && ready;
   const ownerQuery = report === "ownerStatement" ? (sp.q ?? "").trim().slice(0, 60) : "";
   const ownerMatches = report === "ownerStatement" && !filters.owner && sp.go === "1" && ownerQuery.length >= 3 ? await findOwners(ownerQuery) : [];
@@ -275,7 +213,7 @@ export default async function ReportsPage({
   const billSt = isRevenue ? parseBillStatus(sp.bill) : null;
   const view = isRevenue ? revenueView(sp.view) : "summary";
   const usesArea = AREA_REPORTS.includes(report);
-  const rows = !go ? [] : await runReport(report, {
+  const reportArgs = {
     from,
     to,
     district: district || null,
@@ -292,7 +230,14 @@ export default async function ReportsPage({
     ...(usesArea
       ? { section: section || null, sector: sector || null, neighbourhood: nbhd || null }
       : {}),
-  });
+  };
+  // Payments, View = Summary: totals worked out in the database over every payment (no list needed).
+  // Invoices and Parcel Registrations: grouped totals, also from the database (every record, not only the list's).
+  const payTotals = go && summary && report === "payments" ? await paymentsSummary(reportArgs) : null;
+  const invTotals = go && summary && report === "invoices" ? await invoicesSummary(reportArgs) : null;
+  const parTotals = go && summary && report === "parcels" ? await parcelsSummary(reportArgs) : null;
+  const dbSummary = Boolean(payTotals || invTotals || parTotals);
+  const rows = !go || dbSummary ? [] : await runReport(report, reportArgs);
   const usd = (n: number | string) =>
     format.number(Number(n), { style: "currency", currency: "USD" });
   const usd0 = (n: number) =>
@@ -405,11 +350,25 @@ export default async function ReportsPage({
       <EmptyState
         icon={<BarChart3 />}
         title={t("pressGenerate")}
-        description={single ? t(`needKey.${report}`) : t("pressGenerateBody")}
+        description={single || report === "zoneStatement" ? t(`needKey.${report}`) : t("pressGenerateBody")}
       />
+    );
+  else if (payTotals) body = <PaymentsSummaryRow s={payTotals} />;
+  else if (invTotals)
+    body = invTotals.length ? (
+      <InvoicesSummaryTable lines={invTotals} />
+    ) : (
+      <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />
+    );
+  else if (parTotals)
+    body = parTotals.length ? (
+      <ParcelsSummaryTable lines={parTotals} />
+    ) : (
+      <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />
     );
   else if (rows.length === 0)
     body = <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />;
+  else if (summary) body = <ReportSummary table={await reportTable(report, rows, lang)} />;
   else if (
     (report === "revenue" && view === "detail") ||
     !["revenue", "income", "arrears", "collection", "cashiers"].includes(report)
@@ -437,9 +396,10 @@ export default async function ReportsPage({
             format={usd0}
             data={
               report === "collections"
-                ? (r as CollectionsRow[]).map((x, i) => ({
+                ? (r as (CollectionsRow & { collected?: number })[]).map((x, i) => ({
                     label: String(base.rows[i]?.[0] ?? x.period),
-                    value: Number(x.total),
+                    // By branch: what each branch collected; by period: the period's total.
+                    value: Number(by === "branch" ? x.collected : x.total),
                   }))
                 : CHANNELS.map((c) => ({
                     label: tc(`channels.${c}`),
@@ -522,7 +482,7 @@ export default async function ReportsPage({
                   return (
                     <TableCell
                       key={j}
-                      className={`text-sm ${right(k) ? "text-end tabular-nums" : ""} ${k === "mono" ? "whitespace-nowrap font-mono text-xs" : ""}`}
+                      className={`text-sm ${right(k) ? "text-end tabular-nums whitespace-nowrap" : ""} ${k === "mono" ? "whitespace-nowrap font-mono text-xs" : ""} ${k === "datetime" || k === "date" ? "whitespace-nowrap tabular-nums" : ""}`}
                     >
                       {href && v !== null && v !== "" ? (
                         <Link
@@ -875,9 +835,8 @@ export default async function ReportsPage({
       <PageHeader
         title={t("title")}
         description={t("subtitle")}
-        actions={<DetailSwitch detail="more" lessHref={lessReportHref(report)} moreHref={reportHref(report)} />}
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div>
         <div className="min-w-0 space-y-4">
           <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
             {/* Left: Report Types. Right: Report Parameters, which change with the report chosen. */}
@@ -1057,11 +1016,26 @@ export default async function ReportsPage({
                         {field(t("endDate"), <Input type="date" name="to" defaultValue={to} />)}
                       </>
                     )}
+                    {field(
+                      t("detailLabel"),
+                      <NativeSelect name="d" defaultValue={summary ? "less" : ""} className="w-full">
+                        <option value="">{t("detailMore")}</option>
+                        <option value="less">{t("detailLess")}</option>
+                      </NativeSelect>,
+                    )}
                   </div>
                   <div className="flex justify-end border-t pt-4">
-                    <Button type="submit" name="go" value="1">
-                      <BarChart3 aria-hidden />
-                      {t("generate")}
+                    {/* While the report is being made: a spinning icon and "Generating…" (only after this button). */}
+                    <Button
+                      type="submit"
+                      name="go"
+                      value="1"
+                      className="group-data-[sent-by=go]/params:pointer-events-none group-data-[sent-by=go]/params:opacity-90"
+                    >
+                      <BarChart3 aria-hidden className="group-data-[sent-by=go]/params:hidden" />
+                      <Loader2 aria-hidden className="hidden animate-spin group-data-[sent-by=go]/params:block" />
+                      <span className="group-data-[sent-by=go]/params:hidden">{t("generate")}</span>
+                      <span className="hidden group-data-[sent-by=go]/params:inline">{t("generating")}</span>
                     </Button>
                   </div>
                 </ReportParamsForm>
@@ -1182,10 +1156,10 @@ export default async function ReportsPage({
                       .join(" · ")}
                   </p>
                 </div>
-                {rows.length > 0 && (
+                {(rows.length > 0 || dbSummary) && (
                   <div className="print-hide ms-auto flex flex-wrap gap-1">
                     <ReportPrintButton label={t("print")} />
-                    {viewer.can("reports.export") && (
+                    {viewer.can("reports.export") && !summary && (
                       <>
                         <Button size="sm" variant="outline" asChild>
                           <a href={`/api/exports/reports/${report}?format=pdf&${qs}`}>
@@ -1214,7 +1188,6 @@ export default async function ReportsPage({
             {body}
           </Card>
         </div>
-        {viewer.can("reports.assistant") && <AssistantPanel />}
       </div>
     </>
   );

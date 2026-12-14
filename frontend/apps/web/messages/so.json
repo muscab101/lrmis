@@ -5435,14 +5435,15 @@
       "permits": "Ruqsadaha dhismaha",
       "disputes": "Khilaafaadka",
       "demolished": "Guryaha la dumiyay",
-      "surveyZones": "Warbixinta Aagga",
+      "surveyZones": "Aagagga sahanka",
       "certificateStatus": "Shahaadooyinka sannadkan",
       "staffActivity": "Shaqada shaqaalaha",
       "messages": "SMS iyo fariimaha",
       "ownerStatement": "Warbixinta Masuulka Dhulka",
       "parcelStatement": "Warbixinta Dhulka",
       "parcelCard": "Kaarka Dhulka",
-      "cards": "Codsiyada kaarka"
+      "cards": "Codsiyada kaarka",
+      "zoneStatement": "Warbixinta Aagga"
     },
     "notes": {
       "revenue": "Lacagta la helay, bisha la helay, loona kala qaybiyay waxa ay bixisay. Lacagta aan la qoondeyn waa lacag aan weli biil lagu xirin.",
@@ -5474,7 +5475,8 @@
       "ownerStatement": "Biil kasta iyo lacag-bixin kasta oo dhulka uu hadda leeyahay hal milkiile, muddada, iyo haraaga socda.",
       "parcelStatement": "Biil kasta iyo lacag-bixin kasta oo hal dhul ah (PUN-kiisa ama lambarka koontada), iyo haraaga socda.",
       "parcelCard": "Xogta hal dhul oo lambarka koontada (ama PUN) lagu helo: milkiilayaasha, goobta, baaxadda, dukumentiyada iyo lacagta.",
-      "cards": "Kaararka aqoonsiga ee muddada la bixiyay: khidmadda daabacaadda oo la rabo, sugaya daabacaad, la daabacay, ama la joojiyay."
+      "cards": "Kaararka aqoonsiga ee muddada la bixiyay: khidmadda daabacaadda oo la rabo, sugaya daabacaad, la daabacay, ama la joojiyay.",
+      "zoneStatement": "Dhulka oo dhan ee hal aag (xaafad): milkiilaha, taleefanka, lambarka guriga, bedka iyo xaaladda, iyo lacagta la biileeyey iyo tan la bixiyey muddada, iyo inta weli lagu leeyahay."
     },
     "buckets": {
       "not_due": "Waqtigii ma gaarin",
@@ -5641,7 +5643,8 @@
     "by": {
       "day": "Maalin",
       "week": "Toddobaad (Isn–Axd)",
-      "month": "Bil"
+      "month": "Bil",
+      "branch": "Laan"
     },
     "basisLabel": "Tiri",
     "basis": {
@@ -5740,9 +5743,9 @@
       "payment_receipt": "Rasiidka lacagta",
       "application_status": "Warka codsiga"
     },
-    "detailLabel": "Inta la muujinayo",
-    "detailLess": "Xog kooban",
-    "detailMore": "Xog badan",
+    "detailLabel": "Muuqaalka",
+    "detailLess": "Kooban",
+    "detailMore": "Faahfaahsan",
     "summary": {
       "subtitle": "Tirooyinka muhiimka ah ee muddada: lacagta soo gashay iyo tan baxday, biilasha, dhulka iyo milkiilayaasha.",
       "money": "Lacag",
@@ -5755,7 +5758,7 @@
       "billed": "Biilasha la sameeyay",
       "billsIssued": "{n} biil · {paid} la bixiyay",
       "owed": "Lacagta lagu leeyahay",
-      "outstanding": "Haraaga",
+      "outstanding": "Lagu leeyahay",
       "outstandingSub": "Dhammaan biilasha aan la bixin, ilaa maanta",
       "overdue": "Waqtigii ka dhaafay",
       "overdueSub": "Aan la bixin kadib taariikhda bixinta",
@@ -5773,7 +5776,7 @@
       "certificates": "Shahaadooyinka la bixiyay",
       "transfers": "Wareejimaha la oggolaaday",
       "inPeriod": "Muddadan",
-      "note": "Lacagta soo gashay waa inta la helay muddada; lacagta baxday waa kharashyada lagu qoray Xisaabaadka. Dhulka iyo milkiilayaasha waxaa loo tiriyaa sida ay maanta yihiin. Riix Xog badan si aad u aragto warbixinnada oo dhan, degmo, miis iyo maalin.",
+      "note": "Lacagta soo gashay waa inta la helay muddada; lacagta baxday waa kharashyada lagu qoray Xisaabaadka. Dhulka iyo milkiilayaasha waxaa loo tiriyaa sida ay maanta yihiin. Dooro Faahfaahsan si aad u aragto warbixinnada oo dhan, degmo, miis iyo maalin.",
       "show": "Muuji",
       "showGroup": "Guud ahaan",
       "moneyOutDistrictOnly": "Kharashyada waxaa lagu hayaa degmo ahaan",
@@ -5792,7 +5795,19 @@
       "parcelsCount": "Dhulalka",
       "noType": "Nooc la'aan",
       "houseType": "Nooca guriga",
-      "registeredShare": "Qaybta la diiwaangeliyay"
+      "registeredShare": "Qaybta la diiwaangeliyay",
+      "houses": "Guryaha",
+      "serviceCharge": "Khidmadda Adeegga",
+      "tax": "Canshuur",
+      "credit": "Haraa",
+      "total": "Wadarta",
+      "receiptType": "Nooca rasiidka",
+      "bills": "Biilal",
+      "invoiced": "Lacagta la biileeyey",
+      "paid": "Lacagta la bixiyey",
+      "status": "Xaaladda",
+      "parcels": "Dhulal",
+      "area": "Bedka (m²)"
     },
     "rowsLabel": "Safaf",
     "viewDetailed": "Faahfaahsan (saf kasta)",
@@ -5810,13 +5825,15 @@
     "reportTypes": "Noocyada Warbixinta",
     "reportParams": "Xulashada Warbixinta",
     "generate": "Samee Warbixinta",
+    "generating": "Waa la diyaarinayaa…",
     "print": "Daabac",
     "pressGenerate": "Dooro xulashada kadibna riix Samee Warbixinta",
     "pressGenerateBody": "Natiijooyinka halkan ayay ka muuqanayaan, shax aad daabici karto ama soo dejisan karto.",
     "needKey": {
       "ownerStatement": "Qor magaca milkiilaha, taleefanka ama lambarka aqoonsiga, riix Samee Warbixinta, kadibna dooro milkiilaha.",
       "parcelStatement": "Qor lambarka gaarka ah ee dhulka (PUN), kadibna riix Samee Warbixinta.",
-      "parcelCard": "Qor lambarka koontada, kadibna riix Samee Warbixinta."
+      "parcelCard": "Qor lambarka koontada, kadibna riix Samee Warbixinta.",
+      "zoneStatement": "Dooro degmada, qaybta, waaxda iyo aagga (xaafadda), kadibna riix Samee Warbixinta."
     },
     "allLabel": "Dhammaan",
     "format": "Qaabka",
@@ -5879,7 +5896,9 @@
     "registeredOn": "La diiwaangeliyay",
     "idCard": "Kaarka aqoonsiga",
     "printedAt": "La daabacay",
-    "printFeeDue": "Khidmadda daabacaadda"
+    "printFeeDue": "Khidmadda daabacaadda",
+    "branch": "Laanta",
+    "invoicedAmount": "Lacagta la biileeyey"
   },
   "messages": {
     "title": "Fariimaha",

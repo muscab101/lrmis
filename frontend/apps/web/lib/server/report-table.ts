@@ -14,6 +14,8 @@ import type {
   MessageRow,
   StaffActivityRow,
   SurveyZoneRow,
+  ZoneStatementRow,
+  CollectionsBranchRow,
   TransferRow,
   IncomeRow,
   InvoiceRow,
@@ -267,6 +269,8 @@ export async function reportTable(
       columns = [
         { label: t("number"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
+        { label: t("owner"), kind: "text" },
+        { label: t("phone"), kind: "text" },
         { label: t("district"), kind: "text" },
         { label: t("feeType"), kind: "text" },
         { label: t("issueDate"), kind: "date" },
@@ -279,6 +283,8 @@ export async function reportTable(
       rows = (data as InvoiceRow[]).map((r) => [
         r.number,
         r.pun,
+        r.owner,
+        r.owner_phone,
         pick(r as never, "district"),
         pick(r as never, "fee_name"),
         r.issue_date,
@@ -299,6 +305,8 @@ export async function reportTable(
         { label: t("receipt"), kind: "mono" },
         { label: t("date"), kind: "datetime" },
         { label: t("pun"), kind: "mono" },
+        { label: t("payer"), kind: "text" },
+        { label: t("phone"), kind: "text" },
         { label: t("invoice"), kind: "mono" },
         { label: t("feeType"), kind: "text" },
         { label: t("method"), kind: "text" },
@@ -311,6 +319,8 @@ export async function reportTable(
         r.receipt_no,
         r.received_at,
         r.pun,
+        r.payer,
+        r.payer_phone,
         r.invoices,
         pick(r as never, "fee_types"),
         label("payments.methods", r.method),
@@ -354,6 +364,24 @@ export async function reportTable(
       break;
     }
     case "collections": {
+      if (data.length && "branch" in (data[0] as object)) {
+        // By branch (old LRMIS): amount invoiced, amount collected, difference.
+        columns = [
+          { label: t("branch"), kind: "text" },
+          { label: t("payments"), kind: "int", sum: true },
+          { label: t("invoicedAmount"), kind: "money", sum: true },
+          { label: t("collected"), kind: "money", sum: true },
+          { label: t("difference"), kind: "money", sum: true },
+        ];
+        rows = (data as CollectionsBranchRow[]).map((r) => [
+          r.branch ?? "—",
+          num(r.payments),
+          num(r.invoiced),
+          num(r.collected),
+          num(r.difference),
+        ]);
+        break;
+      }
       const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
         new Intl.DateTimeFormat(so ? "so" : "en-GB", { timeZone: "UTC", ...opts }).format(
           new Date(`${String(d).slice(0, 10)}T00:00:00Z`),
@@ -379,6 +407,37 @@ export async function reportTable(
         ...CHANNEL_COLUMNS.map((c) => num(r[c])),
         num(r.total),
       ]);
+      break;
+    }
+    case "zoneStatement": {
+      const st = await getTranslations({ locale, namespace: "stage.parcelStatus" });
+      columns = [
+        { label: t("pun"), kind: "mono" },
+        { label: t("accountNo"), kind: "mono" },
+        { label: t("owner"), kind: "text" },
+        { label: t("phone"), kind: "mono" },
+        { label: t("neighbourhood"), kind: "text" },
+        { label: t("houseNo"), kind: "text" },
+        { label: t("area"), kind: "num", sum: true },
+        { label: t("status"), kind: "text" },
+        { label: t("invoicedAmount"), kind: "money", sum: true },
+        { label: t("paid"), kind: "money", sum: true },
+        { label: t("balance"), kind: "money", sum: true },
+      ];
+      rows = (data as ZoneStatementRow[]).map((r) => [
+        r.pun,
+        r.account_no,
+        r.owner,
+        r.owner_phone,
+        so ? (r.neighbourhood_so ?? r.neighbourhood_en) : (r.neighbourhood_en ?? r.neighbourhood_so),
+        r.house_no,
+        r.area_m2 == null ? null : num(r.area_m2),
+        st.has(r.status) ? st(r.status) : r.status,
+        num(r.invoiced),
+        num(r.paid),
+        num(r.balance),
+      ]);
+      links = (data as ZoneStatementRow[]).map((r) => [to("parcels", r.parcel_id)]);
       break;
     }
     case "collectionsCashier": {
@@ -593,7 +652,11 @@ export async function reportTable(
     }
     case "parcels": {
       columns = [
+        { label: t("date"), kind: "date" },
+        { label: t("accountNo"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
+        { label: t("owners"), kind: "text" },
+        { label: t("phone"), kind: "text" },
         { label: t("district"), kind: "text" },
         { label: t("neighbourhood"), kind: "text" },
         { label: t("houseNo"), kind: "text" },
@@ -601,10 +664,13 @@ export async function reportTable(
         { label: t("landUse"), kind: "text" },
         { label: t("grade"), kind: "text" },
         { label: t("status"), kind: "text" },
-        { label: t("owners"), kind: "text" },
       ];
       rows = (data as ParcelRow[]).map((r) => [
+        (r.registered_at ?? r.created_at).slice(0, 10),
+        r.account_no ?? null,
         r.pun ?? t("noPun"),
+        r.owners,
+        r.owner_phone ?? null,
         pick(r as never, "district"),
         pick(r as never, "neighbourhood"),
         fullHouseNo(r.neighbourhood_so, r.house_no),
@@ -614,9 +680,8 @@ export async function reportTable(
         r.status === "registered"
           ? label("stage.parcelStatus", r.status)
           : `${label("stage.parcelStatus", r.status)} · ${t("partialShort")}`,
-        r.owners,
       ]);
-      links = (data as ParcelRow[]).map((r) => [to("parcels", r.parcel_id)]);
+      links = (data as ParcelRow[]).map((r) => [null, null, to("parcels", r.parcel_id)]);
       break;
     }
     case "locations": {

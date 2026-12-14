@@ -9,7 +9,7 @@ import { SearchForm } from "@/components/forms/search-form";
 export function ReportParamsForm({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <SearchForm
-      className={className}
+      className={`group/params ${className ?? ""}`}
       onChange={(e) => {
         const el = e.target as unknown as HTMLSelectElement;
         if (["district", "section", "sector"].includes(el.name)) e.currentTarget.requestSubmit();

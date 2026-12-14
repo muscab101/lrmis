@@ -5435,14 +5435,15 @@
       "permits": "Building permits",
       "disputes": "Disputes",
       "demolished": "Demolished houses",
-      "surveyZones": "Zone Statement",
+      "surveyZones": "Survey zones",
       "certificateStatus": "This year's certificates",
       "staffActivity": "Staff work",
       "messages": "SMS & messages",
       "ownerStatement": "Land Owner Statement",
       "parcelStatement": "Parcel Statement",
       "parcelCard": "Parcel Card",
-      "cards": "Card applications"
+      "cards": "Card applications",
+      "zoneStatement": "Zone Statement"
     },
     "notes": {
       "revenue": "Money received, by the month it was received, split by what it paid for. Unallocated credit is money not yet matched to a bill.",
@@ -5474,7 +5475,8 @@
       "ownerStatement": "Every bill and payment of the land one owner holds now, in the period, with the running balance.",
       "parcelStatement": "Every bill and payment of one land (by its PUN or account number), with the running balance.",
       "parcelCard": "The facts of one land by its account number (or PUN): owners, place, size, documents and money.",
-      "cards": "ID cards issued in the period: the print fee still owed, waiting to be printed, printed, or cancelled."
+      "cards": "ID cards issued in the period: the print fee still owed, waiting to be printed, printed, or cancelled.",
+      "zoneStatement": "Every piece of land in one zone (neighbourhood): owner, telephone, house number, area and status, with the amount invoiced and paid in the period and what is still owed."
     },
     "buckets": {
       "not_due": "Not due",
@@ -5641,7 +5643,8 @@
     "by": {
       "day": "Day",
       "week": "Week (Mon–Sun)",
-      "month": "Month"
+      "month": "Month",
+      "branch": "Branch"
     },
     "basisLabel": "Count",
     "basis": {
@@ -5740,9 +5743,9 @@
       "payment_receipt": "Payment receipt",
       "application_status": "Application update"
     },
-    "detailLabel": "How much to show",
-    "detailLess": "Less data",
-    "detailMore": "More data",
+    "detailLabel": "View",
+    "detailLess": "Summary",
+    "detailMore": "Detail",
     "summary": {
       "subtitle": "The main figures for the period: money in and out, bills, land and owners.",
       "money": "Money",
@@ -5773,7 +5776,7 @@
       "certificates": "Certificates issued",
       "transfers": "Transfers approved",
       "inPeriod": "In this period",
-      "note": "Money in is what was received in the period; money out is the expenses recorded in Accounting. Land and owners are counted as they are today. Press More data for the full reports, by district, desk and day.",
+      "note": "Money in is what was received in the period; money out is the expenses recorded in Accounting. Land and owners are counted as they are today. Choose Detail for the full reports, by district, desk and day.",
       "show": "Show",
       "showGroup": "Overview",
       "moneyOutDistrictOnly": "Expenses are kept per district",
@@ -5792,7 +5795,19 @@
       "parcelsCount": "Parcels",
       "noType": "No type",
       "houseType": "House type",
-      "registeredShare": "Registered share"
+      "registeredShare": "Registered share",
+      "houses": "Houses",
+      "serviceCharge": "Service Charge",
+      "tax": "Tax",
+      "credit": "Credit",
+      "total": "Total",
+      "receiptType": "Receipt type",
+      "bills": "Bills",
+      "invoiced": "Amount invoiced",
+      "paid": "Amount paid",
+      "status": "Status",
+      "parcels": "Parcels",
+      "area": "Area (m²)"
     },
     "rowsLabel": "Rows",
     "viewDetailed": "Detailed (every row)",
@@ -5810,13 +5825,15 @@
     "reportTypes": "Report Types",
     "reportParams": "Report Parameters",
     "generate": "Generate Report",
+    "generating": "Generating…",
     "print": "Print",
     "pressGenerate": "Choose the parameters and press Generate Report",
     "pressGenerateBody": "The results show here in a table you can print or download.",
     "needKey": {
       "ownerStatement": "Type the owner's name, phone or ID number, press Generate Report, then choose the owner.",
       "parcelStatement": "Type the Parcel Unique Number (PUN), then press Generate Report.",
-      "parcelCard": "Type the account number, then press Generate Report."
+      "parcelCard": "Type the account number, then press Generate Report.",
+      "zoneStatement": "Choose the district, section, sector and zone (neighbourhood), then press Generate Report."
     },
     "allLabel": "All",
     "format": "Format",
@@ -5879,7 +5896,9 @@
     "registeredOn": "Registered on",
     "idCard": "ID card",
     "printedAt": "Printed",
-    "printFeeDue": "Print fee owed"
+    "printFeeDue": "Print fee owed",
+    "branch": "Branch",
+    "invoicedAmount": "Amount invoiced"
   },
   "messages": {
     "title": "Messages",
