@@ -20,7 +20,7 @@ export interface VerifyResult {
   owners: string[];
 }
 
-const codeSchema = z.object({ code: z.string().regex(/^[A-Z0-9]{12}$/, "validation.verify_code") });
+const codeSchema = z.object({ code: z.string().regex(/^[A-Z0-9]{12,13}$/, "validation.verify_code") });
 
 /** Check a code and return the non-personal details (null: no such document). */
 export const verifyCodeAction = defineAction(

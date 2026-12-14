@@ -253,7 +253,7 @@ async function citizenTool(supabase: SupabaseClient, name: string, input: Record
   }
   if (name === "verify_certificate") {
     const code = String(input.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (code.length !== 12) return { error: "codes have 12 letters and numbers" };
+    if (code.length !== 12 && code.length !== 13) return { error: "codes have 12 letters and numbers (13 on old LRMIS certificates)" };
     const { data } = await supabase.rpc("verify_document", { p_code: code });
     return data ?? { status: "not_found" };
   }

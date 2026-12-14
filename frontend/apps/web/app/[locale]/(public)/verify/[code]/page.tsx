@@ -41,7 +41,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ locale:
   const lang = await getLocale();
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const supabase = await createClient();
-  const { data } = clean.length === 12 ? await supabase.rpc("verify_document", { p_code: clean }) : { data: null };
+  const { data } = (clean.length === 12 || clean.length === 13) ? await supabase.rpc("verify_document", { p_code: clean }) : { data: null };
   const r = data as Result | null;
   const tone = !r ? "none" : r.status === "valid" ? "valid" : "bad";
   return (

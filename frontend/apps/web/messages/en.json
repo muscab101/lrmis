@@ -4906,7 +4906,7 @@
     "privacy": "Only non-personal details are shown. For the full record, visit the land office.",
     "checkAnother": "Check another code",
     "expiredBody": "This certificate was for tax year {year}. Ask for this year's certificate.",
-    "codeLength": "The code has 12 letters and numbers, e.g. ABCD-EFGH-JKMN.",
+    "codeLength": "The code has 12 letters and numbers, e.g. ABCD-EFGH-JKMN (13 on old LRMIS certificates).",
     "tooMany": "Too many checks. Please wait a minute and try again.",
     "scan": "Scan QR",
     "stopScan": "Stop",
@@ -6173,7 +6173,7 @@
       "rejected": "rejected",
       "cancelled": "cancelled"
     },
-    "codeInvalid": "The code has 12 letters and numbers. Check it and try again.",
+    "codeInvalid": "The code has 12 letters and numbers (13 on old LRMIS certificates). Check it and try again.",
     "docNotFound": "No document with that code. It may be fake.",
     "docStatus": "{serial}: {status}. Parcel {pun}. Owners: {owners}",
     "docStatuses": {

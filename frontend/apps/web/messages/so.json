@@ -4906,7 +4906,7 @@
     "privacy": "Faahfaahin shakhsi ah ma jirto halkan. Diiwaanka oo dhan, booqo xafiiska dhulka.",
     "checkAnother": "Hubi koodh kale",
     "expiredBody": "Shahaadadan waxay ahayd sanadka canshuurta {year}. Weydiiso shahaadada sanadkan.",
-    "codeLength": "Koodku waa 12 xaraf iyo lambar, tusaale ABCD-EFGH-JKMN.",
+    "codeLength": "Koodku waa 12 xaraf iyo lambar, tusaale ABCD-EFGH-JKMN (13 shahaadooyinka LRMIS-kii hore).",
     "tooMany": "Hubin badan ayaa la sameeyay. Fadlan sug daqiiqad kadibna isku day.",
     "scan": "Iskaan QR",
     "stopScan": "Jooji",
@@ -6173,7 +6173,7 @@
       "rejected": "la diiday",
       "cancelled": "la joojiyay"
     },
-    "codeInvalid": "Koodku waa 12 xaraf iyo lambar. Hubi oo isku day mar kale.",
+    "codeInvalid": "Koodku waa 12 xaraf iyo lambar (13 shahaadooyinka LRMIS-kii hore). Hubi oo isku day mar kale.",
     "docNotFound": "Dukumenti koodkaas leh ma jiro. Waxaa laga yaabaa inuu been abuur yahay.",
     "docStatus": "{serial}: {status}. Dhulka {pun}. Milkiilayaasha: {owners}",
     "docStatuses": {

@@ -53,7 +53,7 @@ export function channelActions(admin: SupabaseClient, phone: string, lang: Lang)
     },
     async verify(code: string) {
       const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      if (clean.length !== 12) return t("codeInvalid");
+      if (clean.length !== 12 && clean.length !== 13) return t("codeInvalid");
       const { data } = await admin.rpc("verify_document", { p_code: clean });
       if (!data) return t("docNotFound");
       const d = data as { status: string; serial: string; pun?: string; owners?: string[] };

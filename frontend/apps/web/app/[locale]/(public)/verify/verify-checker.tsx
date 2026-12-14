@@ -14,12 +14,12 @@ const format4 = (v: string) =>
   v
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 12)
+    .slice(0, 13)
     .replace(/(.{4})(?=.)/g, "$1-");
 
 /** A scanned QR holds the verify link (…/verify/CODE); a bare code works too. */
 const codeFromScan = (raw: string) => {
-  const m = raw.match(/verify\/([A-Za-z0-9-]{12,14})/);
+  const m = raw.match(/verify\/([A-Za-z0-9-]{12,16})/);
   return format4(m ? m[1]! : raw);
 };
 
@@ -49,7 +49,8 @@ export function VerifyChecker({ initialCode = "" }: { initialCode?: string }) {
 
   const check = async (value = code) => {
     const clean = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (clean.length !== 12) return setError(t("codeLength"));
+    // 12 for new certificates, 13 for those from the old LRMIS.
+    if (clean.length !== 12 && clean.length !== 13) return setError(t("codeLength"));
     setError(null);
     setBusy(true);
     const res = await verifyCodeAction({ code: clean });
