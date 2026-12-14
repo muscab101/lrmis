@@ -83,7 +83,13 @@ const partyFields = z.object({
 
 const idPair = (v: z.output<typeof partyFields>) => (v.idNumber === null) === (v.idType === null);
 
-export const partySchema = partyFields.refine(idPair, { path: ["idNumber"], message: "validation.id_pair" });
+/** A person's name has 2 or 3 words (name, father, grandfather). Organisation names can be longer. */
+export const nameWords = (name: string) => name.trim().split(/\s+/).filter(Boolean).length;
+const personNameOk = (v: z.output<typeof partyFields>) => v.kind !== "person" || [2, 3].includes(nameWords(v.fullName));
+
+export const partySchema = partyFields
+  .refine(idPair, { path: ["idNumber"], message: "validation.id_pair" })
+  .refine(personNameOk, { path: ["fullName"], message: "validation.name_words" });
 export type PartyInput = z.input<typeof partySchema>;
 
 /**
@@ -92,6 +98,7 @@ export type PartyInput = z.input<typeof partySchema>;
  * next of kin and district; an organisation needs its registration number, phone and district. Address is optional.
  */
 export const ownerSchema = partyFields.superRefine((v, ctx) => {
+  if (!personNameOk(v)) ctx.addIssue({ code: "custom", path: ["fullName"], message: "validation.name_words" });
   const need = (key: keyof typeof v) => {
     if (v[key] === null || v[key] === "") ctx.addIssue({ code: "custom", path: [key], message: "validation.required" });
   };

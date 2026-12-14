@@ -44,4 +44,12 @@ describe("owner schema (staff)", () => {
     expect(errors(ownerSchema.safeParse({ ...full, dateOfBirth: "2999-01-01" })).dateOfBirth).toBe("validation.birth_date");
     expect(errors(partySchema.safeParse({ ...full, dateOfBirth: "1888-08-08" })).dateOfBirth).toBe("validation.birth_date");
   });
+
+  it("a person's name has 2 or 3 words; an organisation's can be longer", () => {
+    expect(ownerSchema.safeParse({ ...full, fullName: "Cali Xasan" }).success).toBe(true);
+    expect(errors(ownerSchema.safeParse({ ...full, fullName: "Cali Xasan Maxamed Nuur" })).fullName).toBe("validation.name_words");
+    expect(errors(ownerSchema.safeParse({ ...full, fullName: "Cali" })).fullName).toBe("validation.name_words");
+    expect(errors(partySchema.safeParse({ ...full, fullName: "Qadiijo Jilicoow Maxamud Ka So Horjeedka" })).fullName).toBe("validation.name_words");
+    expect(partySchema.safeParse({ ...full, kind: "organisation", fullName: "Shirkadda Isgaarsiinta Hormuud Telecom" }).success).toBe(true);
+  });
 });
