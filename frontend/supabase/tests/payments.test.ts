@@ -49,7 +49,7 @@ async function registeredParcel(n: number, area: number, ownerUser?: string) {
     [`BN-HDN-012-00000${n}`, `HDN000000${n}`, hodan, nbhd, area, JSON.stringify(square(45.3 + n * 0.0003, 2.04, 0.0001))],
   );
   if (ownerUser) {
-    const party = await scalar<string>(db, `insert into public.parties (full_name, phone, citizen_user_id) values ('Owner', '+252615550101', $1) returning id`, [ownerUser]);
+    const party = await scalar<string>(db, `insert into public.parties (full_name, phone, citizen_user_id) values ('Owner Axmed', '+252615550101', $1) returning id`, [ownerUser]);
     await db.query(`insert into public.parcel_owners (parcel_id, party_id, role, share_pct) values ($1, $2, 'owner', 100)`, [id, party]);
   }
   return id;

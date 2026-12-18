@@ -38,8 +38,8 @@ beforeAll(async () => {
 
 describe("catalog", () => {
   it("seeds 25 modules × 8 actions + 9 special permissions", async () => {
-    // 235, plus Staff activity, Login history and System health (0322), 6 extra powers (0323), 24 report types (0324).
-    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(268);
+    // 235, plus Staff activity, Login history and System health (0322), 6 extra powers (0323), 24 report types (0324), see ID cards (0343).
+    expect(await scalar<number>(db, `select count(*)::int from public.permissions`)).toBe(269);
   });
 
   it("each report type has a power, held by whoever can open Reports; Staff work only with Audit too (0324)", async () => {

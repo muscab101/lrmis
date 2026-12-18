@@ -74,7 +74,7 @@ describe("field land", () => {
 
   it("the parcel edit fixes partial land's size and owner (0136)", async () => {
     await asUser(db, entry, (tx) =>
-      tx.query(`select public.parcel_update_details($1, $2)`, [parcel, JSON.stringify({ plot_width_m: "10", plot_length_m: "15", owner_name: "Xaawo Cali Nuur Axmed", owner_phone: "+252615550124" })]),
+      tx.query(`select public.parcel_update_details($1, $2)`, [parcel, JSON.stringify({ plot_width_m: "10", plot_length_m: "15", owner_name: "Xaawo Cali Axmed", owner_phone: "+252615550124" })]),
     );
     expect(Number(await scalar<string>(db, `select area_m2 from public.parcels where id = $1`, [parcel]))).toBe(150);
     const owner = await scalar<{ full_name: string; phone: string }>(
@@ -82,7 +82,7 @@ describe("field land", () => {
       `select row_to_json(x) from (select pa.full_name, pa.phone from public.parcel_owners po join public.parties pa on pa.id = po.party_id where po.parcel_id = $1) x`,
       [parcel],
     );
-    expect(owner).toEqual({ full_name: "Xaawo Cali Nuur Axmed", phone: "+252615550124" });
+    expect(owner).toEqual({ full_name: "Xaawo Cali Axmed", phone: "+252615550124" });
     // Back to the size the next tests expect.
     await asUser(db, entry, (tx) => tx.query(`select public.parcel_update_details($1, '{"plot_width_m":"12","plot_length_m":"10"}')`, [parcel]));
   });

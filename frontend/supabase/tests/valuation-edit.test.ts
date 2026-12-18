@@ -48,7 +48,7 @@ beforeAll(async () => {
              extensions.st_setsrid(extensions.st_geomfromgeojson($3), 4326), 'registered', now()) returning id`,
     [hodan, nbhd, JSON.stringify(square(45.3, 2.04, 0.0001))],
   );
-  const party = await scalar<string>(db, `insert into public.parties (full_name, phone, citizen_user_id) values ('Owner', '+252615550101', $1) returning id`, [citizen]);
+  const party = await scalar<string>(db, `insert into public.parties (full_name, phone, citizen_user_id) values ('Owner Axmed', '+252615550101', $1) returning id`, [citizen]);
   await db.query(`insert into public.parcel_owners (parcel_id, party_id, role, share_pct) values ($1, $2, 'owner', 100)`, [parcel, party]);
 });
 

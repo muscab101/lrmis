@@ -139,10 +139,12 @@ describe("register (the site check is optional)", () => {
   });
 
   it("registers without a site check: PUN, account number, owners (now registered too), application approved, open survey cancelled", async () => {
+    // The land number is the block and the house number (0369): a number from 1 to 99.
+    await db.query(`update public.applications set house_no = '3' where id = $1`, [app]);
     const r = await asUser(db, registrar, (tx) =>
       scalar<{ pun: string; account_no: string; parcel_id: string; provisional_boundary: boolean }>(tx, `select public.application_register_confirmed($1, 'residential', 'Confirmed on site')`, [app]),
     );
-    expect(r.pun).toMatch(/^HDN1112\d+$/);
+    expect(r.pun).toBe("000103");
     expect(r.account_no).toMatch(/^HDN\d+/);
     expect(r.provisional_boundary).toBe(true);
     expect(await scalar<string>(db, `select status::text from public.applications where id = $1`, [app])).toBe("approved");
@@ -170,8 +172,9 @@ describe("Move to Parcels by the person who created the application (0044)", () 
     await asUser(db, finance, (tx) => tx.query(`select public.application_waive_fee($1, 'Test')`, [own]));
     await asUser(db, boss, (tx) => tx.query(`select public.application_request_site_check($1, $2)`, [own, surveyor]));
     await asUser(db, boss, (tx) => tx.query(`select public.application_confirm_site($1, true)`, [own]));
+    await db.query(`update public.applications set house_no = '4' where id = $1`, [own]);
     const r = await asUser(db, boss, (tx) => scalar<{ pun: string }>(tx, `select public.application_register_confirmed($1, 'residential')`, [own]));
-    expect(r.pun).toMatch(/^HDN1112/);
+    expect(r.pun).toBe("000104");
   });
 });
 
