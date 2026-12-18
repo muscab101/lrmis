@@ -97,6 +97,16 @@ describe("site check (! → ✓)", () => {
     });
   });
 
+  it("an admin who may survey is never picked or accepted", async () => {
+    const root = await scalar<string>(db, `select ur.user_id from public.user_roles ur join public.roles r on r.id = ur.role_id where r.key = 'super_admin'`);
+    const office = await createStaff(db, root, "aa.office@gmail.com", ["admin"], [hodan]);
+    await db.query(`insert into public.role_permissions (role_id, permission_key) select id, 'surveys.create' from public.roles where key = 'admin' on conflict do nothing`);
+    expect(await scalar<boolean>(db, `select private.user_has_permission($1, 'surveys.create')`, [office])).toBe(true);
+    const list = await asUser(db, landOfficer, (tx) => tx.query<{ user_id: string }>(`select user_id from public.survey_candidates($1)`, [draft]));
+    expect(list.rows.map((r) => r.user_id).sort()).toEqual([surveyor, otherSurveyor].sort());
+    await expectError(asUser(db, clerk, (tx) => tx.query(`select public.application_request_site_check($1, $2)`, [draft, office])), "VALIDATION: not_a_surveyor");
+  });
+
   it("the front desk marks ! and the least busy surveyor gets it", async () => {
     const who = await asUser(db, clerk, (tx) => scalar<string>(tx, `select public.application_request_site_check($1, null, 'Check the plot exists')`, [draft]));
     expect([surveyor, otherSurveyor]).toContain(who);

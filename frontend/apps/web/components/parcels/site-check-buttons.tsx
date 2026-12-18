@@ -49,10 +49,13 @@ export function SiteCheckButtons({ parcelId, canRequest, canAnswer, size = "defa
         successMessage={t("requested")}
         submit={() => requestParcelCheckAction({ id: parcelId, note })}
       >
-        {() => (
-          <Field id="checkNote" label={t("noteOptional")}>
-            <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-          </Field>
+        {(fe) => (
+          <>
+            {fe("siteCheck") && <p className="text-danger text-sm">{fe("siteCheck")}</p>}
+            <Field id="checkNote" label={t("noteOptional")}>
+              <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            </Field>
+          </>
         )}
       </FormDialog>
       <FormDialog

@@ -645,10 +645,17 @@ export const requestParcelCheckAction = defineAction(
   "parcels.site_check",
   z.object({ id: z.uuid(), note: z.string().trim().max(500).default("") }),
   async ({ id, note }, ctx) => {
-    unwrap(
-      await ctx.supabase.rpc("parcel_request_site_check", { p_id: id, p_note: note || null }),
-      "request site check",
-    );
+    try {
+      unwrap(
+        await ctx.supabase.rpc("parcel_request_site_check", { p_id: id, p_note: note || null }),
+        "request site check",
+      );
+    } catch (err) {
+      if (err instanceof AppFailure && err.code === "NOT_FOUND" && err.values?.detail === "surveyor") {
+        throw new AppFailure("NOT_FOUND", undefined, { siteCheck: ["validation.no_surveyor_in_district"] });
+      }
+      throw err;
+    }
     refresh();
     revalidatePath("/[locale]/surveys", "layout");
     return null;
