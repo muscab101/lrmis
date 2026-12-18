@@ -116,7 +116,8 @@ export function providerFor(channel: OutgoingMessage["channel"]): MessageProvide
 /** The configured SMS provider, or null when sending is switched off. */
 export function smsProvider(): MessageProvider | null {
   const code = process.env.SMS_PROVIDER ?? (process.env.NODE_ENV === "production" ? "" : "log");
-  if (code === "twilio") return twilioProvider;
+  // Without all three account details nothing can be sent, so it counts as switched off.
+  if (code === "twilio") return process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM ? twilioProvider : null;
   if (code === "log" && process.env.NODE_ENV !== "production") return logProvider;
   return null;
 }

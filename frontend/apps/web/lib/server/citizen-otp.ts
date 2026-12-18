@@ -23,7 +23,10 @@ export const placeholderEmail = (phone: string) => `${phone.replace(/\D/g, "")}@
 /** Development without an SMS provider: the code is shown on screen instead of being sent. */
 export const showCodeOnScreen = () => process.env.NODE_ENV !== "production" && (process.env.SMS_PROVIDER ?? "log") === "log";
 
-export type IssueResult = { ok: true; devCode?: string } | { ok: false; reason: "rate_limited" | "send_failed" | "not_configured" };
+export type IssueResult = { ok: true; devCode?: string } | { ok: false; reason: "rate_limited" | "send_failed" | "not_configured"; error?: string };
+
+/** Codes can be sent by SMS: an SMS company is connected. */
+export const smsReady = () => smsProvider() !== null;
 
 export async function issueCode(phone: string, ip: string | null, lang: "so" | "en", demo = false): Promise<IssueResult> {
   // Made-up DEMO owners: their phones belong to nobody and are never texted, so the code is shown on screen.
@@ -36,8 +39,8 @@ export async function issueCode(phone: string, ip: string | null, lang: "so" | "
   if (!stored) return { ok: false, reason: "rate_limited" };
   if (demo || showCodeOnScreen() || !provider) return { ok: true, devCode: code };
   const body = lang === "en" ? `LRMIS: your sign-in code is ${code}. It expires in 5 minutes. Never share it.` : `LRMIS: koodkaaga gelitaanka waa ${code}. Wuxuu dhacayaa 5 daqiiqo. Cidna ha la wadaagin.`;
-  const sent = await provider.send({ id: `otp-${Date.now()}`, channel: "sms", to_address: phone, body, template_code: "otp" }).catch(() => ({ ok: false }));
-  return sent.ok ? { ok: true } : { ok: false, reason: "send_failed" };
+  const sent = await provider.send({ id: `otp-${Date.now()}`, channel: "sms", to_address: phone, body, template_code: "otp" }).catch((err: Error) => ({ ok: false, error: err.message }));
+  return sent.ok ? { ok: true } : { ok: false, reason: "send_failed", error: sent.error };
 }
 
 /** The phone belongs to someone on the land register: only they can use the citizen portal. */

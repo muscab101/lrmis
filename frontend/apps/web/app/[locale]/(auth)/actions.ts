@@ -221,7 +221,9 @@ export const otpRequestAction = defineAction(
     const res = await issueCode(input.phone, ctx.ip, input.locale, await phoneIsDemo(input.phone));
     if (!res.ok) {
       if (res.reason === "rate_limited") fail("RATE_LIMITED");
-      log("error", "otp.send_failed", { reason: res.reason });
+      // No SMS company is connected: trying again can't help, so say what to do instead.
+      if (res.reason === "not_configured") throw new AppFailure("VALIDATION", undefined, { phone: ["validation.sms_not_connected"] });
+      log("error", "otp.send_failed", { reason: res.reason, error: res.error?.replace(/\+?\d{7,}/g, "•••") });
       fail("UNKNOWN", { detail: "sms_unavailable" });
     }
     return { devCode: res.devCode ?? null };
