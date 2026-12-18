@@ -286,7 +286,7 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
 
   const num = (x: string) => (x.trim() === "" ? Number.NaN : Number(x));
   const area = num(f.width) * num(f.length);
-  // The box drawn around the pin when no roof is found: the plot's width × length.
+  // The box drawn around the pin: the plot's width × length.
   const plotSize = useMemo(() => ({ width: num(f.width), length: num(f.length) }), [f.width, f.length]);
 
   const save = async () => {
@@ -441,11 +441,6 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
             outlineBbox={outline?.bbox ?? null}
             corners={canCorners}
             size={plotSize}
-            onRoofSize={({ width, length }) => {
-              // The house chosen on the map gives the plot's width and length (the surveyor can still change them).
-              setF((p) => ({ ...p, width: String(width), length: String(length) }));
-              toast.success(t("sizeFromRoof", { w: width, l: length }));
-            }}
             onShape={onShape}
           />
           {nearby && (
@@ -504,7 +499,7 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
       <div className="grid gap-4 sm:grid-cols-2">
       <Field id="propertyType" label={t("houseType")} hint={buildingType ? t(`layoutHint_${layout}`) : t("houseTypeHint")} error={fe("propertyType")} required>
         {/* One choice sets both: the house type from Valuation → Property grades (what the bill uses) and the kind of
-            land (one house, a building with floors, or a compound). A drop-down grouped by kind, with each price. */}
+            land (one house, a building with floors, or a compound). A drop-down grouped by kind (the price is not shown here). */}
         <Popover open={typeOpen} onOpenChange={setTypeOpen}>
           <PopoverTrigger asChild>
             <button
@@ -535,7 +530,6 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
                       .filter((x) => x.layout === l)
                       .map((x) => {
                         const on = buildingType === x.id;
-                        const price = x.grade_code ? priceOf(x.grade_code) : null;
                         return (
                           <button
                             key={x.id}
@@ -550,9 +544,6 @@ export function FieldLandForm({ districts, grades, buildingTypes, start = null, 
                           >
                             <Check className={`size-4 shrink-0 ${on ? "opacity-100" : "opacity-0"}`} aria-hidden />
                             <span className="min-w-0 flex-1">{name(x)}</span>
-                            {price != null && (
-                              <span className="text-muted-foreground text-xs tabular-nums">{t("typePrice", { price: price.toFixed(2) })}</span>
-                            )}
                           </button>
                         );
                       })}

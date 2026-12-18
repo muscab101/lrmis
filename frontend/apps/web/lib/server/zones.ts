@@ -23,11 +23,15 @@ export interface ZoneRow {
   registered: number;
 }
 
-/** Survey zones with progress. `mine`: only the ones assigned to the caller. */
+/** Finished: closed by hand, or every house of its target is recorded (the same rule as private.zone_full, migration 0372). */
+export const zoneFinished = (z: Pick<ZoneRow, "status" | "recorded" | "target">) => z.status !== "open" || z.recorded >= z.target;
+
+/** Survey zones with progress. `mine`: only the ones assigned to the caller. "open" leaves out finished zones. */
 export async function listZones(mine: boolean, status: "open" | "any" = "open") {
   const supabase = await createClient();
   const rows = unwrap(await supabase.rpc("survey_zone_list", { p_mine: mine, p_status: status }), "zones") as ZoneRow[];
-  return rows.map((r) => ({ ...r, recorded: Number(r.recorded), partial: Number(r.partial), registered: Number(r.registered) }));
+  const zones = rows.map((r) => ({ ...r, recorded: Number(r.recorded), partial: Number(r.partial), registered: Number(r.registered) }));
+  return status === "open" ? zones.filter((z) => !zoneFinished(z)) : zones;
 }
 
 export interface ZonePlace {

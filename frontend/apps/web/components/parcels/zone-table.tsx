@@ -31,7 +31,7 @@ export function ZoneTable({ rows, me }: { rows: ZoneRow[]; me: string }) {
         </TableHeader>
         <TableBody>
           {rows.map((z) => {
-            const pct = Math.min(100, Math.round((z.recorded / z.target) * 100));
+            const pct = Math.min(100, Math.floor((z.recorded / z.target) * 100));
             const mine = z.surveyor_id === me;
             return (
               <TableRow key={z.id}>
@@ -49,7 +49,7 @@ export function ZoneTable({ rows, me }: { rows: ZoneRow[]; me: string }) {
                   <div className="bg-muted mt-1 h-1.5 w-full overflow-hidden rounded-full" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                     <div className={`h-full ${pct >= 100 ? "bg-status-approved" : "bg-primary"}`} style={{ width: `${pct}%` }} />
                   </div>
-                  {z.status !== "open" && <div className="text-muted-foreground mt-0.5 text-xs">{t(`status.${z.status}`)}</div>}
+                  {(z.status !== "open" || pct >= 100) && <div className="text-muted-foreground mt-0.5 text-xs">{t(`status.${z.status === "open" ? "done" : z.status}`)}</div>}
                 </TableCell>
                 <TableCell className="hidden text-end text-sm tabular-nums lg:table-cell">{format.number(z.partial)}</TableCell>
                 <TableCell className="hidden text-end text-sm tabular-nums lg:table-cell">{format.number(z.registered)}</TableCell>

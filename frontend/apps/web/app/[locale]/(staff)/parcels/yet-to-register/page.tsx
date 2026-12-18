@@ -11,7 +11,7 @@ import { requirePermission } from "@/lib/server/auth";
 import { ZoneAssigner } from "@/components/parcels/zone-assigner";
 import { ZoneTable } from "@/components/parcels/zone-table";
 import { neighbourhoodStatus } from "@/lib/server/parcels";
-import { listRemapZones, listUnmappedLand, listZones, UNMAPPED_PAGE, zonePlaces } from "@/lib/server/zones";
+import { listRemapZones, listUnmappedLand, listZones, UNMAPPED_PAGE, zoneFinished, zonePlaces } from "@/lib/server/zones";
 import { UnmappedLandTable } from "@/components/parcels/unmapped-land-table";
 import { RemapZoneTable } from "@/components/parcels/remap-zone-table";
 import { listDistricts } from "@/lib/server/users";
@@ -75,14 +75,17 @@ export default async function YetToRegisterPage({
   const unmappedPage = Math.max(Number(sp.upage) || 1, 1);
   const [status, zones, remapZones, places, unmapped] = await Promise.all([
     neighbourhoodStatus(district || null),
-    seesZones ? listZones(!canAssign, sp.closed === "1" ? "any" : "open") : Promise.resolve([]),
+    seesZones ? listZones(!canAssign, "any") : Promise.resolve([]),
     seesZones && remapView ? listRemapZones(!canAssign, sp.closed === "1") : Promise.resolve([]),
     canAssign ? zonePlaces(districts.map((d) => d.id)) : Promise.resolve(null),
     seesZones && remapView && remapList === "unmapped"
       ? listUnmappedLand(remapArea ?? (district ? { level: "district", id: district } : null), "all", unmappedPage).catch(() => ({ rows: [], counts: null }))
       : Promise.resolve(null),
   ]);
-  const shownZones = district ? zones.filter((z) => z.district_id === district) : zones;
+  // Finished zones (closed, or every house recorded) leave the list; "Show finished zones too" brings them back.
+  const districtZones = district ? zones.filter((z) => z.district_id === district) : zones;
+  const openZones = districtZones.filter((z) => !zoneFinished(z));
+  const shownZones = sp.closed === "1" ? districtZones : openZones;
   const shownRemaps = district ? remapZones.filter((z) => z.district_id === district) : remapZones;
   const openZoneBy = new Map(
     zones.filter((z) => z.status === "open").map((z) => [z.neighbourhood_id, z.surveyor ?? ""]),
@@ -105,7 +108,7 @@ export default async function YetToRegisterPage({
   const page = Math.min(Math.max(Number(sp.page) || 1, 1), pages);
   const rows = allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const counts: Record<Tab, number> = {
-    zones: remapView ? shownRemaps.filter((z) => z.done < z.total).length : shownZones.filter((z) => z.status === "open").length,
+    zones: remapView ? shownRemaps.filter((z) => z.done < z.total).length : openZones.length,
     waiting: waiting.length,
     not_started: notStarted.length,
   };
