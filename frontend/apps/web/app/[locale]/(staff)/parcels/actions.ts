@@ -251,6 +251,14 @@ const drawnShape = z
   .nullable()
   .default(null);
 
+/** House No errors from the DB (taken, not 1–99, its PUN already used) go under the House No field. */
+function houseNoError(err: unknown): void {
+  const detail = err instanceof AppFailure ? String(err.values?.detail ?? "") : "";
+  if (err instanceof AppFailure && ["house_no_taken", "pun_house_taken", "pun_house_number"].includes(detail)) {
+    throw new AppFailure("VALIDATION", err.values, { houseNo: [`validation.${detail}`] });
+  }
+}
+
 export const addFieldLandAction = defineAction(
   "parcels.field_land",
   z.object({
@@ -309,13 +317,7 @@ export const addFieldLandAction = defineAction(
       return out;
     } catch (err) {
       // Location and House No errors from the DB go under their fields.
-      if (
-        err instanceof AppFailure &&
-        err.code === "CONFLICT" &&
-        err.values?.detail === "house_no_taken"
-      ) {
-        throw new AppFailure("VALIDATION", err.values, { houseNo: ["validation.house_no_taken"] });
-      }
+      houseNoError(err);
       if (err instanceof AppFailure && err.code === "VALIDATION") {
         const detail = String(err.values?.detail ?? "");
         const field = detail.startsWith("pin") || detail === "drawn_shape"
@@ -345,9 +347,7 @@ export const neighbourhoodViewAction = defineAction("parcels.neighbourhood_view"
 
 /** What the map shows when a house pin is clicked: its numbers, owners and place. RLS limits it to the viewer's districts. */
 const landError = (err: unknown): never => {
-  if (err instanceof AppFailure && err.code === "CONFLICT" && err.values?.detail === "house_no_taken") {
-    throw new AppFailure("VALIDATION", err.values, { houseNo: ["validation.house_no_taken"] });
-  }
+  houseNoError(err);
   if (err instanceof AppFailure && err.code === "VALIDATION" && err.values?.detail === "drawn_shape") {
     throw new AppFailure("VALIDATION", err.values, { pin: ["validation.drawn_shape"] });
   }
@@ -449,6 +449,8 @@ export const addLandWithUnitsAction = defineAction(
     note: text(400),
   }),
   async (v, ctx) => {
+    // The building's PUN is made from its house number.
+    if (!v.houseNo) throw new AppFailure("VALIDATION", undefined, { houseNo: ["validation.required"] });
     try {
       const out = unwrap(
         await ctx.supabase.rpc("land_with_units_create", {
@@ -580,11 +582,18 @@ export const houseNumberChoicesAction = defineAction(
       applicationId = a?.id ?? null;
     }
     if (!neighbourhoodId) return null;
-    const [{ data: n }, taken] = await Promise.all([
-      ctx.supabase.from("neighbourhoods").select("code, capacity").eq("id", neighbourhoodId).maybeSingle(),
+    const [{ data: n }, taken, puns] = await Promise.all([
+      ctx.supabase.from("neighbourhoods").select("code, capacity, pun_block").eq("id", neighbourhoodId).maybeSingle(),
       ctx.supabase.rpc("house_numbers_taken", { p_neighbourhood: neighbourhoodId, p_application: applicationId }),
+      // New land: its PUN is the block + the house number, so a number whose PUN exists can't be used again.
+      v.neighbourhoodId && !v.parcelId
+        ? ctx.supabase.from("parcels").select("pun").eq("neighbourhood_id", neighbourhoodId).is("parent_id", null).not("pun", "is", null)
+        : null,
     ]);
-    const nb = n as { code: string; capacity: number | null } | null;
+    const nb = n as { code: string; capacity: number | null; pun_block: string | null } | null;
+    const punTaken = ((puns ? unwrap(puns, "plot numbers") : []) as { pun: string }[])
+      .filter((x) => x.pun.length === 6 && x.pun.slice(0, 4) === nb?.pun_block)
+      .map((x) => ({ house_no: x.pun.slice(4), apartment: false }));
     // Some land stores the number with the neighbourhood code in front (KRWJXL0102): count it as 02.
     const plain = (no: string) => {
       const rest = nb?.code && no.toUpperCase().startsWith(nb.code.toUpperCase()) ? no.slice(nb.code.length) : no;
@@ -596,10 +605,10 @@ export const houseNumberChoicesAction = defineAction(
       /** Shown in front of the number in the House No box. */
       code: nb?.code ?? null,
       capacity: Math.max(1, Number(nb?.capacity ?? 50) || 50),
-      taken: ((unwrap(taken, "house numbers") as { house_no: string; apartment: boolean }[]) ?? [])
+      taken: punTaken.concat(((unwrap(taken, "house numbers") as { house_no: string; apartment: boolean }[]) ?? [])
         .map((x) => ({ ...x, house_no: plain(x.house_no) }))
         // The parcel's own number once (another house with the same number still counts).
-        .filter((x) => (ownPlain && x.house_no === ownPlain && !skippedOwn ? !(skippedOwn = true) : true)),
+        .filter((x) => (ownPlain && x.house_no === ownPlain && !skippedOwn ? !(skippedOwn = true) : true))),
     };
   },
 );

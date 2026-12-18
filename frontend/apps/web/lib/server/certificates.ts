@@ -140,10 +140,10 @@ export async function certificatesCounts() {
 /** Registered parcels without a valid certificate, with what (if anything) blocks one. */
 export async function parcelsToCertify(limit = 30) {
   const supabase = await createClient();
-  const { data: docs } = await supabase.from("issued_documents").select("parcel_id").eq("type", "certificate").eq("status", "valid");
-  const done = new Set(((docs ?? []) as { parcel_id: string }[]).map((d) => d.parcel_id));
-  const { data } = await supabase.from("parcels").select("id, pun, area_m2, registered_at").eq("status", "registered").eq("layout", "house").eq("building_state", "standing").order("registered_at", { ascending: false }).limit(200);
-  const rows = ((data ?? []) as { id: string; pun: string; area_m2: number | null; registered_at: string | null }[]).filter((p) => !done.has(p.id)).slice(0, limit);
+  // Every registered plot is checked in the database (0370), newest first.
+  const { data, error } = await supabase.rpc("parcels_without_certificate", { p_limit: limit });
+  if (error) throw error;
+  const { rows } = data as { rows: { id: string; pun: string; area_m2: number | null; registered_at: string | null }[] };
   return Promise.all(
     rows.map(async (p) => {
       const { data: e } = await supabase.rpc("certificate_eligibility", { p_parcel: p.id });

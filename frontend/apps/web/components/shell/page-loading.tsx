@@ -384,58 +384,57 @@ function Body({
     // "Yet to register by neighbourhood" card with its four big totals. Same classes as MyWork and the page.
     case "incomplete":
       return (
-        <>
-          <section className="mb-8 space-y-3">
-            <Skeleton className="h-5 w-20" />
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {[1, 3, 1, 1, 1, 2].map((lines, i) => (
-                <div key={i} className="bg-card shadow-xs rounded-xl border p-4">
-                  <div className="mb-3 flex items-center gap-2">
-                    <Skeleton className="size-8 rounded-lg" />
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="ms-auto h-5 w-20 rounded-full" />
-                  </div>
-                  <ul className="divide-y">
-                    {Array.from({ length: lines }, (_, j) => (
-                      <li key={j} className="flex items-center justify-between gap-3 py-2">
-                        <Skeleton
-                          className={`h-4 ${["w-36", "w-44", "w-40"][(i + j) % 3]} max-w-[70%]`}
-                        />
-                        <Skeleton className="h-4 w-12" />
-                      </li>
-                    ))}
-                  </ul>
+        <div className="space-y-8">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="bg-card shadow-xs rounded-xl border p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="size-5 rounded" />
                 </div>
-              ))}
-            </div>
-          </section>
-          <section className="bg-card shadow-xs rounded-xl border">
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-              <div className="flex items-center gap-3">
-                <Skeleton className="size-5 rounded" />
-                <div className="space-y-1.5">
-                  <Skeleton className="h-4 w-52 max-w-full" />
-                  <Skeleton className="h-3 w-96 max-w-[60vw]" />
-                </div>
+                <Skeleton className="mt-2 h-8 w-32 max-w-full" />
+                {i < 2 && <Skeleton className="mt-2 h-1.5 w-full rounded-full" />}
+                <Skeleton className="mt-2 h-3 w-16" />
+                <Skeleton className="mt-1.5 h-3 w-48 max-w-full" />
               </div>
-              <Skeleton className="h-4 w-16" />
-            </header>
-            <div className="grid grid-cols-2 gap-px border-b sm:grid-cols-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="space-y-1.5 p-4">
-                  <Skeleton className="h-3 w-16" />
-                  <Skeleton className="h-8 w-28 max-w-full" />
+            ))}
+          </div>
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            {[4, 7].map((lines, i) => (
+              <div key={i} className="bg-card shadow-xs rounded-xl border">
+                <div className="space-y-1.5 border-b p-4">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
                 </div>
+                <ul className="divide-y">
+                  {Array.from({ length: lines }, (_, j) => (
+                    <li key={j} className="px-4 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <Skeleton className={`h-4 ${["w-36", "w-44", "w-40"][j % 3]} max-w-[60%]`} />
+                        <Skeleton className="h-4 w-20" />
+                      </div>
+                      {i === 1 && <Skeleton className="mt-2 h-1.5 w-full rounded-full" />}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="bg-card shadow-xs rounded-xl border">
+            <div className="space-y-1.5 border-b p-4">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-72 max-w-full" />
+            </div>
+            <ul className="divide-y">
+              {Array.from({ length: 8 }, (_, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-1/2" />
+                </li>
               ))}
-            </div>
-            <div className="border-b px-4 py-2">
-              <Skeleton className="h-3 w-56" />
-            </div>
-            <div className="px-4 py-2.5">
-              <Skeleton className="h-4 w-48" />
-            </div>
-          </section>
-        </>
+            </ul>
+          </div>
+        </div>
       );
     // The map fills the page; the spinner sits in its middle.
     case "map":
