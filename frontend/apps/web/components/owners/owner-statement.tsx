@@ -103,8 +103,8 @@ export async function OwnerStatement({ s }: { s: Statement }) {
             </div>
           </div>
 
-          {/* Year by year; open a year to see each bill. */}
-          <div className="overflow-hidden rounded-md border">
+          {/* Year by year; open a year to see each bill. On a phone the lines scroll sideways rather than squeeze. */}
+          <div className="overflow-x-auto rounded-md border [&>*]:min-w-[34rem]">
             <div className="text-muted-foreground bg-muted/50 grid grid-cols-[4.5rem_1fr_1fr_1fr_9rem] gap-3 px-4 py-2 text-xs font-medium">
               <span>{t("year")}</span>
               <span className="text-end">{t("chargedCol")}</span>

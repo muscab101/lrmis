@@ -37,7 +37,7 @@ const FEE_COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color
 function Panel({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("bg-card rounded-xl border p-4 shadow-xs sm:p-5", className)}>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">{title}</h2>
         {action}
       </div>

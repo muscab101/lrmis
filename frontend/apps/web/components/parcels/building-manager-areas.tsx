@@ -61,7 +61,7 @@ export function BuildingManagerAreas({
     <div className="mt-4 grid gap-4 md:grid-cols-2">
       {/* The manager */}
       <div className="rounded-md border p-3 text-sm">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="font-medium">{t("manager")}</p>
           {canEdit && (
             <Button size="sm" variant="outline" onClick={() => setChoosing(true)}>
@@ -85,7 +85,7 @@ export function BuildingManagerAreas({
 
       {/* Extra areas */}
       <div className="rounded-md border p-3 text-sm">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="font-medium">{t("areas")}</p>
           {canEdit && (
             <Button size="sm" variant="outline" onClick={() => setArea(blank)}>

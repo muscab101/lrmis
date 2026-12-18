@@ -43,6 +43,8 @@ export interface Column {
   kind: CellKind;
   /** Add this column up in the totals row. */
   sum?: boolean;
+  /** Keep each value on one line (people's names), like dates and amounts. */
+  nowrap?: boolean;
 }
 
 /** One report as plain columns and rows: the page, the PDF and the Excel file all draw from this. */
@@ -54,6 +56,14 @@ export interface ReportTable {
   totals: Cell[] | null;
   /** Per row and column, the page a cell opens (the invoice, the parcel, ...), or null. Only the page uses these. */
   links: (string | null)[][];
+  /** View = Summary files only: the key figures, shown large above the table. */
+  highlights?: { label: string; value: Cell; kind: CellKind }[];
+  /** View = Summary files only: how a whole splits (paid vs outstanding, …), drawn as one bar. */
+  split?: {
+    title: string;
+    kind: CellKind;
+    parts: { label: string; value: number; tone: "main" | "good" | "warn" | "muted" }[];
+  };
 }
 
 const CHANNEL_COLUMNS = [
@@ -110,7 +120,7 @@ export async function reportTable(
           { label: t("received"), kind: "datetime" },
           { label: t("receipt"), kind: "mono" },
           { label: t("pun"), kind: "mono" },
-          { label: t("payer"), kind: "text" },
+          { label: t("payer"), kind: "text", nowrap: true },
           { label: t("feeType"), kind: "text" },
           { label: t("invoice"), kind: "mono" },
           { label: t("billStatusLabel"), kind: "text" },
@@ -250,7 +260,7 @@ export async function reportTable(
     }
     case "cashiers": {
       columns = [
-        { label: t("cashier"), kind: "text" },
+        { label: t("cashier"), kind: "text", nowrap: true },
         { label: t("shifts"), kind: "int", sum: true },
         { label: t("payments"), kind: "int", sum: true },
         { label: t("amount"), kind: "money", sum: true },
@@ -269,7 +279,7 @@ export async function reportTable(
       columns = [
         { label: t("number"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
-        { label: t("owner"), kind: "text" },
+        { label: t("owner"), kind: "text", nowrap: true },
         { label: t("phone"), kind: "text" },
         { label: t("district"), kind: "text" },
         { label: t("feeType"), kind: "text" },
@@ -305,12 +315,12 @@ export async function reportTable(
         { label: t("receipt"), kind: "mono" },
         { label: t("date"), kind: "datetime" },
         { label: t("pun"), kind: "mono" },
-        { label: t("payer"), kind: "text" },
+        { label: t("payer"), kind: "text", nowrap: true },
         { label: t("phone"), kind: "text" },
         { label: t("invoice"), kind: "mono" },
         { label: t("feeType"), kind: "text" },
         { label: t("method"), kind: "text" },
-        { label: t("cashier"), kind: "text" },
+        { label: t("cashier"), kind: "text", nowrap: true },
         { label: t("pos"), kind: "text" },
         { label: t("amount"), kind: "money", sum: true },
         { label: t("status"), kind: "text" },
@@ -414,7 +424,7 @@ export async function reportTable(
       columns = [
         { label: t("pun"), kind: "mono" },
         { label: t("accountNo"), kind: "mono" },
-        { label: t("owner"), kind: "text" },
+        { label: t("owner"), kind: "text", nowrap: true },
         { label: t("phone"), kind: "mono" },
         { label: t("neighbourhood"), kind: "text" },
         { label: t("houseNo"), kind: "text" },
@@ -442,7 +452,7 @@ export async function reportTable(
     }
     case "collectionsCashier": {
       columns = [
-        { label: t("cashier"), kind: "text" },
+        { label: t("cashier"), kind: "text", nowrap: true },
         { label: t("payments"), kind: "int", sum: true },
         ...channelColumns,
         { label: t("grandTotal"), kind: "money", sum: true },
@@ -471,7 +481,7 @@ export async function reportTable(
     case "shortages": {
       columns = [
         { label: t("date"), kind: "date" },
-        { label: t("cashier"), kind: "text" },
+        { label: t("cashier"), kind: "text", nowrap: true },
         { label: t("number"), kind: "mono" },
         { label: t("recordedLabel"), kind: "money", sum: true },
         { label: t("actualLabel"), kind: "money", sum: true },
@@ -512,7 +522,7 @@ export async function reportTable(
       columns = [
         { label: t("receipt"), kind: "mono" },
         { label: t("date"), kind: "datetime" },
-        { label: t("cashier"), kind: "text" },
+        { label: t("cashier"), kind: "text", nowrap: true },
         { label: t("method"), kind: "text" },
         { label: t("reference"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
@@ -550,7 +560,7 @@ export async function reportTable(
         { label: t("serial"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
         { label: t("accountNo"), kind: "mono" },
-        { label: t("owner"), kind: "text" },
+        { label: t("owner"), kind: "text", nowrap: true },
         ...(cards ? [{ label: t("phone"), kind: "text" as const }] : []),
         { label: t("district"), kind: "text" },
         { label: t("neighbourhood"), kind: "text" },
@@ -655,7 +665,7 @@ export async function reportTable(
         { label: t("date"), kind: "date" },
         { label: t("accountNo"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
-        { label: t("owners"), kind: "text" },
+        { label: t("owners"), kind: "text", nowrap: true },
         { label: t("phone"), kind: "text" },
         { label: t("district"), kind: "text" },
         { label: t("neighbourhood"), kind: "text" },
@@ -731,7 +741,7 @@ export async function reportTable(
     }
     case "owners": {
       columns = [
-        { label: t("owner"), kind: "text" },
+        { label: t("owner"), kind: "text", nowrap: true },
         { label: t("phone"), kind: "mono" },
         { label: t("idNumber"), kind: "mono" },
         { label: t("role"), kind: "text" },
@@ -802,7 +812,7 @@ export async function reportTable(
         { label: t("number"), kind: "mono" },
         { label: t("pun"), kind: "mono" },
         { label: t("houseNo"), kind: "text" },
-        { label: t("owners"), kind: "text" },
+        { label: t("owners"), kind: "text", nowrap: true },
         { label: t("district"), kind: "text" },
         { label: t("neighbourhood"), kind: "text" },
         { label: t("demolishedOn"), kind: "date" },
@@ -860,7 +870,7 @@ export async function reportTable(
     case "certificateStatus": {
       columns = [
         { label: t("pun"), kind: "mono" },
-        { label: t("owner"), kind: "text" },
+        { label: t("owner"), kind: "text", nowrap: true },
         { label: t("phone"), kind: "mono" },
         { label: t("district"), kind: "text" },
         { label: t("neighbourhood"), kind: "text" },

@@ -50,7 +50,7 @@ export function CatalogEditor({ kind, items, canEdit }: { kind: "grades" | "fees
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 border-b p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
         <p className="text-sm text-muted-foreground">{t(kind === "grades" ? "gradesHelp" : "feesHelp")}</p>
         {canEdit && (
           <Button size="sm" onClick={() => setForm(blank)}>
@@ -153,7 +153,7 @@ export function CatalogEditor({ kind, items, canEdit }: { kind: "grades" | "fees
                   }}
                 />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field id="amount" label={t(kind === "grades" ? "amountPerUnit" : "defaultAmount")} error={fe("amount")} required>
                   <Input type="number" min={0} step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} />
                 </Field>

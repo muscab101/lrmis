@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the outline of number cards and charts. */
+/** While this page is coming: the outline of Report Types, Report Parameters and the results card. */
 export default function Loading() {
-  return <PageLoading shape="dashboard" />;
+  return <PageLoading shape="reports" />;
 }

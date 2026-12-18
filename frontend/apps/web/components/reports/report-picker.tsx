@@ -17,7 +17,7 @@ export function ReportPicker({ label, current, groups }: Props) {
   return (
     <label className="grid gap-1 text-sm">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <NativeSelect value={current} onChange={(e) => router.push(hrefs.get(e.target.value)!)} className="w-auto min-w-64 font-medium">
+      <NativeSelect value={current} onChange={(e) => router.push(hrefs.get(e.target.value)!)} className="w-full min-w-0 font-medium">
         {groups.map((g) => (
           <optgroup key={g.label} label={g.label}>
             {g.reports.map((r) => (

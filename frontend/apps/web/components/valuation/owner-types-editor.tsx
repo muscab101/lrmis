@@ -24,7 +24,7 @@ export function OwnerTypesEditor({ items, canEdit }: { items: OwnerType[]; canEd
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 border-b p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
         <p className="text-sm text-muted-foreground">{t("ownerTypesHelp")}</p>
         {canEdit && (
           <Button size="sm" onClick={() => setForm(blank)}>

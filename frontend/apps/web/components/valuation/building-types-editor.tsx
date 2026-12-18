@@ -29,7 +29,7 @@ export function BuildingTypesEditor({ items, grades, canEdit }: { items: Buildin
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 border-b p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
         <p className="text-muted-foreground text-sm">{t("buildingTypesHelp")}</p>
         {canEdit && (
           <Button size="sm" onClick={() => setForm(blank)}>

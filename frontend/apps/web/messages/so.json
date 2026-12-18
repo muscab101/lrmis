@@ -158,6 +158,9 @@
       "PARCEL_LOCKED": "Dhulkan waa la xiray, lama beddeli karo. Weydii qof furi kara dhulka."
     },
     "details": {
+      "pun_house_number": "Lambarka guriga waa inuu noqdaa tiro u dhexeysa 1 ilaa 99. Lambarka dhulka (PUN) waa lambarka blokka oo lagu daray lambarka guriga.",
+      "pun_house_taken": "Lambarkan guriga horay ayaa loogu isticmaalay blokkan, sidaas darteed lambarka dhulka (PUN) waa la qaatay. Hubi lambarka guriga.",
+      "pun_blocks_full": "Ma jiraan lambaro blokk oo bannaan oo xaafad cusub loo siiyo. La xiriir maamulaha nidaamka.",
       "notice_running": "Muddada ogeysiiska dadweynaha weli way socotaa. Diiwaangeli marka ay xirmato.",
       "open_objection": "Waxaa jira diidmooyin aan la xallin ama la aqbalay. Marka hore xalli.",
       "parcel_not_verified": "Dhulka lama hubin (waxaa laga yaabaa inuu muran ku jiro).",
@@ -5807,7 +5810,10 @@
       "paid": "Lacagta la bixiyey",
       "status": "Xaaladda",
       "parcels": "Dhulal",
-      "area": "Bedka (m²)"
+      "area": "Bedka (m²)",
+      "splitPaid": "La bixiyey iyo lagu leeyahay",
+      "splitKind": "Canshuurta iyo khidmadda adeegga",
+      "splitStatus": "La diiwaangeliyey iyo qayb ahaan"
     },
     "rowsLabel": "Safaf",
     "viewDetailed": "Faahfaahsan (saf kasta)",

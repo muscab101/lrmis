@@ -9,9 +9,9 @@ import {
   ArrowUp,
   ArrowUpDown,
   BarChart3,
-  Download,
   FileSpreadsheet,
   FileText,
+  LayoutList,
   Loader2,
 } from "lucide-react";
 import { forbidden } from "next/navigation";
@@ -20,12 +20,8 @@ import { AreaFilter } from "@/components/reports/area-filter";
 import { BarChart } from "@/components/reports/bar-chart";
 import { GroupedBars } from "@/components/reports/charts";
 import { ReportPicker } from "@/components/reports/report-picker";
-import {
-  InvoicesSummaryTable,
-  ParcelsSummaryTable,
-  PaymentsSummaryRow,
-  ReportSummary,
-} from "@/components/reports/summary-view";
+import { SummaryTable } from "@/components/reports/summary-view";
+import { summaryTable } from "@/lib/server/report-summary";
 import { Link } from "@/i18n/navigation";
 import { readShape, shapeTable } from "@/lib/report-shape";
 import { requirePermission } from "@/lib/server/auth";
@@ -76,9 +72,6 @@ import {
   SNAPSHOT_REPORTS,
   reportRange,
   type IncomeRow,
-  invoicesSummary,
-  parcelsSummary,
-  paymentsSummary,
   runReport,
   type ArrearsRow,
   type CashierRow,
@@ -233,11 +226,8 @@ export default async function ReportsPage({
   };
   // Payments, View = Summary: totals worked out in the database over every payment (no list needed).
   // Invoices and Parcel Registrations: grouped totals, also from the database (every record, not only the list's).
-  const payTotals = go && summary && report === "payments" ? await paymentsSummary(reportArgs) : null;
-  const invTotals = go && summary && report === "invoices" ? await invoicesSummary(reportArgs) : null;
-  const parTotals = go && summary && report === "parcels" ? await parcelsSummary(reportArgs) : null;
-  const dbSummary = Boolean(payTotals || invTotals || parTotals);
-  const rows = !go || dbSummary ? [] : await runReport(report, reportArgs);
+  const sumTable = go && summary ? await summaryTable(report, reportArgs, lang) : null;
+  const rows = !go || summary ? [] : await runReport(report, reportArgs);
   const usd = (n: number | string) =>
     format.number(Number(n), { style: "currency", currency: "USD" });
   const usd0 = (n: number) =>
@@ -264,7 +254,8 @@ export default async function ReportsPage({
     ...(billSt ? { bill: billSt } : {}),
     ...(isRevenue && view === "detail" ? { view } : {}),
     ...filterParams(filters),
-    // The files follow the page's sort and summary.
+    // The files follow the page's view (Summary / Detail), sort and summary.
+    ...(summary ? { d: "less" } : {}),
     ...(shape.sort !== null ? { sort: String(shape.sort), dir: shape.dir } : {}),
     ...(shape.group !== null ? { group: String(shape.group) } : {}),
   }).toString();
@@ -353,22 +344,14 @@ export default async function ReportsPage({
         description={single || report === "zoneStatement" ? t(`needKey.${report}`) : t("pressGenerateBody")}
       />
     );
-  else if (payTotals) body = <PaymentsSummaryRow s={payTotals} />;
-  else if (invTotals)
-    body = invTotals.length ? (
-      <InvoicesSummaryTable lines={invTotals} />
-    ) : (
-      <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />
-    );
-  else if (parTotals)
-    body = parTotals.length ? (
-      <ParcelsSummaryTable lines={parTotals} />
+  else if (sumTable)
+    body = sumTable.rows.length ? (
+      <SummaryTable table={sumTable} />
     ) : (
       <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />
     );
   else if (rows.length === 0)
     body = <EmptyState icon={<BarChart3 />} title={t("empty")} description={t("emptyBody")} />;
-  else if (summary) body = <ReportSummary table={await reportTable(report, rows, lang)} />;
   else if (
     (report === "revenue" && view === "detail") ||
     !["revenue", "income", "arrears", "collection", "cashiers"].includes(report)
@@ -478,11 +461,12 @@ export default async function ReportsPage({
               <TableRow key={i}>
                 {r.map((v, j) => {
                   const k = table.columns[j]!.kind;
+                  const oneLine = table.columns[j]!.nowrap;
                   const href = table.links[i]?.[j];
                   return (
                     <TableCell
                       key={j}
-                      className={`text-sm ${right(k) ? "text-end tabular-nums whitespace-nowrap" : ""} ${k === "mono" ? "whitespace-nowrap font-mono text-xs" : ""} ${k === "datetime" || k === "date" ? "whitespace-nowrap tabular-nums" : ""}`}
+                      className={`text-sm ${right(k) ? "text-end tabular-nums whitespace-nowrap" : ""} ${k === "mono" ? "whitespace-nowrap font-mono text-xs" : ""} ${k === "datetime" || k === "date" ? "whitespace-nowrap tabular-nums" : ""} ${oneLine ? "whitespace-nowrap" : ""}`}
                     >
                       {href && v !== null && v !== "" ? (
                         <Link
@@ -840,9 +824,13 @@ export default async function ReportsPage({
         <div className="min-w-0 space-y-4">
           <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
             {/* Left: Report Types. Right: Report Parameters, which change with the report chosen. */}
-            <Card>
-              <CardContent className="space-y-3 pt-5">
+            {/* Only as tall as what it holds, with a tinted strip on top. */}
+            <Card className="gap-0 self-start overflow-hidden py-0">
+              <div className="bg-primary/8 border-primary/10 flex items-center gap-2.5 border-b px-5 py-3">
+                <LayoutList className="text-primary size-4.5" aria-hidden />
                 <h2 className="text-sm font-semibold">{t("reportTypes")}</h2>
+              </div>
+              <CardContent className="space-y-3 py-4">
                 <ReportPicker
                   label={t("report")}
                   current={report}
@@ -855,7 +843,6 @@ export default async function ReportsPage({
                     })),
                   }))}
                 />
-                <p className="text-muted-foreground text-xs">{t(`notes.${report}`)}</p>
               </CardContent>
             </Card>
             <Card>
@@ -1030,7 +1017,7 @@ export default async function ReportsPage({
                       type="submit"
                       name="go"
                       value="1"
-                      className="group-data-[sent-by=go]/params:pointer-events-none group-data-[sent-by=go]/params:opacity-90"
+                      className="w-full sm:w-auto group-data-[sent-by=go]/params:pointer-events-none group-data-[sent-by=go]/params:opacity-90"
                     >
                       <BarChart3 aria-hidden className="group-data-[sent-by=go]/params:hidden" />
                       <Loader2 aria-hidden className="hidden animate-spin group-data-[sent-by=go]/params:block" />
@@ -1156,27 +1143,31 @@ export default async function ReportsPage({
                       .join(" · ")}
                   </p>
                 </div>
-                {(rows.length > 0 || dbSummary) && (
+                {(rows.length > 0 || (sumTable?.rows.length ?? 0) > 0) && (
                   <div className="print-hide ms-auto flex flex-wrap gap-1">
                     <ReportPrintButton label={t("print")} />
-                    {viewer.can("reports.export") && !summary && (
+                    {viewer.can("reports.export") && (
                       <>
-                        <Button size="sm" variant="outline" asChild>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600 hover:bg-transparent hover:text-red-700 dark:text-red-400 dark:hover:bg-transparent"
+                          asChild
+                        >
                           <a href={`/api/exports/reports/${report}?format=pdf&${qs}`}>
                             <FileText aria-hidden />
                             {t("pdf")}
                           </a>
                         </Button>
-                        <Button size="sm" variant="outline" asChild>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-emerald-700 hover:bg-transparent hover:text-emerald-800 dark:text-emerald-400 dark:hover:bg-transparent"
+                          asChild
+                        >
                           <a href={`/api/exports/reports/${report}?format=xlsx&${qs}`}>
                             <FileSpreadsheet aria-hidden />
                             {t("xlsx")}
-                          </a>
-                        </Button>
-                        <Button size="sm" variant="ghost" asChild>
-                          <a href={`/api/exports/reports/${report}?format=csv&${qs}`}>
-                            <Download aria-hidden />
-                            {t("csv")}
                           </a>
                         </Button>
                       </>

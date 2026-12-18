@@ -19,7 +19,7 @@ export async function Pager({ page, pages, href }: { page: number; pages: number
     </>
   );
   return (
-    <div className="flex items-center justify-between gap-3 border-t p-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm">
       <span className="text-muted-foreground">{t("pageOf", { page, pages })}</span>
       <div className="flex gap-2">
         {page > 1 ? (

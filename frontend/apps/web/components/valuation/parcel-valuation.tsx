@@ -222,7 +222,7 @@ export function ParcelValuation({ parcelId, registered, data, grades, can }: Pro
                   ))}
                 </NativeSelect>
               </Field>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field id="units" label={t("units")} error={fe("units")} required>
                   <Input type="number" min={1} value={building.units} onChange={(e) => setBuilding({ ...building, units: e.target.value })} />
                 </Field>

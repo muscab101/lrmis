@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getViewer } from "@/lib/server/auth";
 import { reportPdf, reportXlsx } from "@/lib/server/report-files";
 import { reportTable } from "@/lib/server/report-table";
+import { summaryTable } from "@/lib/server/report-summary";
 import {
   AREA_REPORTS,
   BASIS_REPORTS,
@@ -76,7 +77,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // And this report's own power (0324).
     supabase.rpc("has_permission", { p_key: REPORT_POWER[report] }),
   ]);
-  if (!allowed || !mayOpen) return NextResponse.json({ code: "PERMISSION_DENIED" }, { status: 403 });
+  if (!allowed || !mayOpen)
+    return NextResponse.json({ code: "PERMISSION_DENIED" }, { status: 403 });
   const sp = Object.fromEntries(request.nextUrl.searchParams);
   const { from, to } = reportRange(sp);
   const area = reportArea(sp);
@@ -98,29 +100,28 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const place = usesArea
     ? { section: area.section, sector: area.sector, neighbourhood: area.neighbourhood }
     : {};
-  const rows = (await runReport(
-    report,
-    {
-      from,
-      to,
-      district,
-      kind,
-      method,
-      feeType: fee,
-      by,
-      basis,
-      pos,
-      checkStatus: checkSt,
-      billStatus: billSt,
-      view,
-      filters: reportFilters(report, sp),
-      ...place,
-    },
-    supabase,
-  )) as unknown[];
+  // View = Summary (?d=less): the file holds the summary, the same table as the page.
+  const summary = sp.d === "less" && format !== "csv";
+  const args = {
+    from,
+    to,
+    district,
+    kind,
+    method,
+    feeType: fee,
+    by,
+    basis,
+    pos,
+    checkStatus: checkSt,
+    billStatus: billSt,
+    view,
+    filters: reportFilters(report, sp),
+    ...place,
+  };
+  const rows = summary ? [] : ((await runReport(report, args, supabase)) as unknown[]);
   const snapshot = SNAPSHOT_REPORTS.includes(report);
   const stamp = snapshot ? new Date().toISOString().slice(0, 10) : `${from}-${to}`;
-  const file = `lrmis-${report}${report === "parcels" && kind !== "all" ? `-${kind}` : ""}${method ? `-${method}` : ""}${fee ? `-${fee}` : ""}${report === "collections" ? `-${by}` : ""}-${stamp}`;
+  const file = `lrmis-${report}${summary ? "-summary" : ""}${report === "parcels" && kind !== "all" ? `-${kind}` : ""}${method ? `-${method}` : ""}${fee ? `-${fee}` : ""}${report === "collections" ? `-${by}` : ""}-${stamp}`;
   const headers = (type: string, ext: string) => ({
     "content-type": type,
     "content-disposition": `attachment; filename="${file}.${ext}"`,
@@ -141,13 +142,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const t = await getTranslations({ locale, namespace: "reports" });
   const [base, viewer, districts] = await Promise.all([
-    reportTable(report, rows, locale),
+    summary ? summaryTable(report, args, locale, supabase) : reportTable(report, rows, locale),
     getViewer(),
     listDistricts(),
   ]);
   // The same view as the page: detailed or summed up by a column, sorted by any column.
   const q = request.nextUrl.searchParams;
-  const table = shapeTable(base, readShape({ sort: q.get("sort"), dir: q.get("dir"), group: q.get("group") }), t("rowsLabel"));
+  const table = summary
+    ? base
+    : shapeTable(
+        base,
+        readShape({ sort: q.get("sort"), dir: q.get("dir"), group: q.get("group") }),
+        t("rowsLabel"),
+      );
   const d = districts.find((x) => x.id === district);
   const nm = (o: { name_so: string; name_en: string; code?: string }) =>
     `${o.code ? `${o.code} · ` : ""}${locale === "so" ? o.name_so : o.name_en}`;
@@ -205,6 +212,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     ...(checkSt ? [`${t("checkStatusLabel")}: ${t(`checkStatus.${checkSt}`)}`] : []),
     ...(billSt ? [`${t("billStatusLabel")}: ${t(`billStatus.${billSt}`)}`] : []),
     ...(isRevenue ? [`${t("viewLabel")}: ${t(`views.${view}`)}`] : []),
+    `${t("detailLabel")}: ${summary ? t("detailLess") : t("detailMore")}`,
     ...(await financeLines()),
   ];
   if (format === "xlsx") {
@@ -213,7 +221,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
     });
   }
-  return new NextResponse(await reportPdf(table, { lines, locale, by: viewer?.profile.full_name }), {
-    headers: headers("application/pdf", "pdf"),
-  });
+  return new NextResponse(
+    await reportPdf(table, { lines, locale, by: viewer?.profile.full_name, signatures: summary }),
+    {
+      headers: headers("application/pdf", "pdf"),
+    },
+  );
 }

@@ -99,10 +99,10 @@ export function LocationsTable({ rows, total, pageSize, query, districts, counts
       </nav>
 
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b p-3">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPlaceholder")} className="max-w-xs" aria-label={tc("search")} />
+        <div className="search-busy flex flex-wrap items-center gap-3 border-b p-3 data-[pending]:cursor-wait" data-pending={pending || undefined} aria-busy={pending || undefined}>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} readOnly={pending} placeholder={t("searchPlaceholder")} className="max-w-xs" aria-label={tc("search")} />
           <div className="w-52">
-            <NativeSelect value={query.district} onChange={(e) => setParams({ district: e.target.value })} aria-label={t("district")}>
+            <NativeSelect disabled={pending} value={query.district} onChange={(e) => setParams({ district: e.target.value })} aria-label={t("district")}>
               <option value="">{t("allDistricts")}</option>
               {districts.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -239,7 +239,7 @@ export function LocationsTable({ rows, total, pageSize, query, districts, counts
           </Table>
         )}
 
-        <div className="flex items-center justify-between border-t p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between border-t p-3 text-sm">
           <span className="text-muted-foreground">{tc("pageOf", { page: query.page, pages })}</span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={query.page <= 1 || pending} onClick={() => setParams({ page: query.page - 1 })}>

@@ -49,12 +49,12 @@ export function PlaceSelects({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {ORDER.map((level) =>
         level === "district" || value[ORDER[ORDER.indexOf(level) - 1]!] ? (
           <label key={level} className="grid gap-1 text-sm">
             <span className="text-xs text-muted-foreground">{level === "district" ? districtLabel : t(KEY[level as keyof typeof KEY])}</span>
-            <NativeSelect name={level} value={value[level] ?? ""} onChange={(e) => pick(level, e.target.value)} className="h-9 w-auto">
+            <NativeSelect name={level} value={value[level] ?? ""} onChange={(e) => pick(level, e.target.value)} className="h-9 w-full min-w-0">
               <option value="">{level === "district" ? anyDistrict : t("all")}</option>
               {options[level].map((p) => (
                 <option key={p.id} value={p.id}>

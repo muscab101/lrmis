@@ -637,7 +637,7 @@ export function SurveyWorkspace({ survey, outline, canEdit, canReview, canCorner
           <CardHeader>
             <CardTitle className="text-base">{t("neighbours")}</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {(["north", "east", "south", "west"] as const).map((k) => (
               <Field key={k} id={`n-${k}`} label={t(`sides.${k}`)}>
                 <Input
@@ -658,7 +658,7 @@ export function SurveyWorkspace({ survey, outline, canEdit, canReview, canCorner
           <CardHeader>
             <CardTitle className="text-base">{t("building")}</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field id="b-type" label={t("buildingType")}>
               <NativeSelect
                 value={building.type ?? "none"}

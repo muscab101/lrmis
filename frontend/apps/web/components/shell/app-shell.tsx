@@ -79,7 +79,7 @@ export function AppShell({ permissions, user, testingAs, recording, office = nul
       </aside>
 
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent className="start-0 end-auto max-w-72 border-0 bg-sidebar p-0 [&>button]:text-sidebar-foreground" closeLabel={tc("close")}>
+        <SheetContent side="start" className="max-w-72 border-0 bg-sidebar p-0 [&>button]:text-sidebar-foreground" closeLabel={tc("close")}>
           <DialogTitle className="sr-only">{t("label")}</DialogTitle>
           <Sidebar groups={groups} collapsed={false} onToggle={() => setMobileOpen(false)} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
@@ -106,7 +106,7 @@ export function AppShell({ permissions, user, testingAs, recording, office = nul
             </div>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <main id="main" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-8 lg:px-10">
           {children}
         </main>
       </div>

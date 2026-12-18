@@ -343,7 +343,7 @@ export default async function AccountingPage({
     const rates = await listFxRates();
     body = (
       <Card className="overflow-hidden">
-        <div className="text-muted-foreground flex items-center justify-between border-b p-3 text-sm">
+        <div className="text-muted-foreground flex flex-wrap items-center justify-between border-b p-3 text-sm">
           {t("ratesHelp")}
           {viewer.can("accounting.update") && <FxRateButton />}
         </div>

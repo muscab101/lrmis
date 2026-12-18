@@ -190,7 +190,7 @@ function CopyRow({
 
   return (
     <li className="px-3 py-2">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0">
           <span className="block font-mono text-xs">{c.number}</span>
           <span className="text-muted-foreground block truncate text-xs">{label}</span>

@@ -100,7 +100,7 @@ export default async function IncompletePage({ params }: { params: Promise<{ loc
 
       {remaining && (
         <section id="places" className="bg-card mb-5 scroll-mt-20 rounded-xl border shadow-xs">
-          <header className="flex items-center justify-between gap-3 border-b p-4">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <div className="flex items-center gap-3">
               <span className="text-primary [&_svg]:size-5">{ICONS.places}</span>
               <div>
@@ -159,7 +159,7 @@ export default async function IncompletePage({ params }: { params: Promise<{ loc
             .filter((g) => g.count > 0 && g.key !== "places")
             .map((g) => (
               <section key={g.key} id={g.key} className="bg-card scroll-mt-20 rounded-xl border shadow-xs">
-                <header className="flex items-center justify-between gap-3 border-b p-4">
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                   <div className="flex items-center gap-3">
                     <span className="text-primary [&_svg]:size-5">{ICONS[g.key]}</span>
                     <div>

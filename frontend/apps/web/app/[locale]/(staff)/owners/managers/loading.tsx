@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the outline of a search bar and table. */
+/** While this page is coming: the owner tabs, then the search strip and the table. */
 export default function Loading() {
-  return <PageLoading />;
+  return <PageLoading tabs={3} />;
 }

@@ -298,7 +298,7 @@ export function ParcelLegalCard({ parcel, data, can, newOwner = null }: Props) {
                 <AsyncCombobox search={searchParties} value={lessee ? [lessee] : []} onChange={(o) => setLessee(o[0] ?? null)} placeholder={t("addPerson")} searchPlaceholder={tc("search")} emptyText={tc("noResults")} />
               </div>
             </Field>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field id="start" label={t("start")} error={fe("start")} required>
                 <Input type="date" value={f.start ?? ""} onChange={(e) => set("start", e.target.value)} />
               </Field>
@@ -335,7 +335,7 @@ export function ParcelLegalCard({ parcel, data, can, newOwner = null }: Props) {
       >
         {(fe) => (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field id="plot" label={t("plotNo")}>
                 <Input value={f.plot ?? ""} onChange={(e) => set("plot", e.target.value)} />
               </Field>

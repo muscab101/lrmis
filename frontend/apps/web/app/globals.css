@@ -13,3 +13,21 @@
     display: none;
   }
 }
+
+/*
+ * Table searches (SearchForm): while the result is coming, the search box shows a small spinning icon on its right
+ * (an animated SVG, so no extra markup on any page) and keeps its text clear of it.
+ */
+.search-busy[data-pending] :is(input[type="text"], input[type="search"], input[type="tel"], input:not([type])) {
+  padding-inline-end: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e4fa3' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M21 12a9 9 0 1 1-6.22-8.56'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1.1rem 1.1rem;
+  background-position: right 0.75rem center;
+}
+[dir="rtl"] .search-busy[data-pending] :is(input[type="text"], input[type="search"], input[type="tel"], input:not([type])) {
+  background-position: left 0.75rem center;
+}
+.dark .search-busy[data-pending] :is(input[type="text"], input[type="search"], input[type="tel"], input:not([type])) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236ea0ee' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M21 12a9 9 0 1 1-6.22-8.56'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+}

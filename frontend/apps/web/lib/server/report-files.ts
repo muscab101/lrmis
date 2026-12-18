@@ -15,6 +15,8 @@ export interface ReportMeta {
   locale?: string;
   /** Who made the file. */
   by?: string | null;
+  /** Signature lines under the table (prepared, checked, approved): for summaries handed on as official sheets. */
+  signatures?: boolean;
 }
 
 const AUTHORITY = "Dowladda Hoose ee Muqdisho · Mogadishu Municipality";
@@ -31,6 +33,10 @@ const WORDS = {
     preparedOn: "Prepared on",
     preparedBy: "Prepared by",
     rows: "Rows",
+    preparedSign: "Prepared by",
+    checkedSign: "Checked by",
+    approvedSign: "Approved by",
+    signDate: "Name, signature and date",
   },
   so: {
     org: "Dowladda Hoose ee Muqdisho",
@@ -41,6 +47,10 @@ const WORDS = {
     preparedOn: "La diyaariyay",
     preparedBy: "Waxaa diyaariyay",
     rows: "Safaf",
+    preparedSign: "Waxaa diyaariyay",
+    checkedSign: "Waxaa hubiyay",
+    approvedSign: "Waxaa ansixiyay",
+    signDate: "Magaca, saxiixa iyo taariikhda",
   },
 };
 const words = (locale?: string) => (locale === "so" ? WORDS.so : WORDS.en);
@@ -337,7 +347,79 @@ export async function reportPdf(table: ReportTable, meta: ReportMeta): Promise<A
   doc.setFontSize(8);
   doc.setTextColor(0);
   doc.text(ref, barX + barW / 2, barY + barH + 10, { align: "center" });
-  const tableY = panelY + panelH + 14;
+  let tableY = panelY + panelH + 14;
+
+  // View = Summary: the key figures as large numbers, then how the whole splits, before the table.
+  if (table.highlights?.length) {
+    const hs = table.highlights.slice(0, 5);
+    const gap = 10;
+    const cardW = (panelW - gap * (hs.length - 1)) / hs.length;
+    const cardH = 56;
+    hs.forEach((h, i) => {
+      const cx = panelX + i * (cardW + gap);
+      doc.setFillColor(243, 246, 250);
+      doc.setDrawColor(222, 228, 237);
+      doc.setLineWidth(0.6);
+      doc.roundedRect(cx, tableY, cardW, cardH, 4, 4, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(110);
+      doc.text(h.label.toUpperCase(), cx + 10, tableY + 17, { charSpace: 0.6, maxWidth: cardW - 20 });
+      const value = cellText(h.value, h.kind);
+      doc.setTextColor(...NAVY);
+      let size = 17;
+      doc.setFontSize(size);
+      while (size > 9 && doc.getTextWidth(value) > cardW - 20) doc.setFontSize((size -= 1));
+      doc.text(value, cx + 10, tableY + 41);
+    });
+    tableY += cardH + 16;
+  }
+  const split = table.split && table.split.parts.filter((p) => p.value > 0);
+  const whole = split ? split.reduce((s, p) => s + p.value, 0) : 0;
+  if (split && split.length > 1 && whole > 0) {
+    const TONES: Record<string, [number, number, number]> = {
+      main: NAVY,
+      good: [46, 125, 80],
+      warn: [214, 132, 30],
+      muted: [150, 160, 178],
+    };
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(110);
+    doc.text(table.split!.title.toUpperCase(), panelX, tableY + 6, { charSpace: 0.8 });
+    const barY2 = tableY + 14;
+    const barH2 = 12;
+    let bx = panelX;
+    split.forEach((p, i) => {
+      const wPart = i === split.length - 1 ? panelX + panelW - bx : (p.value / whole) * panelW;
+      doc.setFillColor(...TONES[p.tone]!);
+      doc.rect(bx, barY2, Math.max(wPart, 0.5), barH2, "F");
+      bx += wPart;
+    });
+    // Legend: colour, name, amount and share.
+    let lx = panelX;
+    const ly = barY2 + barH2 + 15;
+    doc.setFontSize(8.5);
+    split.forEach((p) => {
+      const pct = `${((p.value / whole) * 100).toFixed(1)}%`;
+      const amount = cellText(p.value, table.split!.kind);
+      doc.setFillColor(...TONES[p.tone]!);
+      doc.rect(lx, ly - 7, 8, 8, "F");
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(70);
+      doc.text(p.label, lx + 12, ly);
+      let tx = lx + 12 + doc.getTextWidth(p.label) + 5;
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...NAVY);
+      doc.text(amount, tx, ly);
+      tx += doc.getTextWidth(amount) + 4;
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(110);
+      doc.text(`(${pct})`, tx, ly);
+      lx = tx + doc.getTextWidth(`(${pct})`) + 18;
+    });
+    tableY = ly + 16;
+  }
 
   const align = (k: CellKind): "right" | "left" => (numeric(k) ? "right" : "left");
   autoTable(doc, {
@@ -389,6 +471,34 @@ export async function reportPdf(table: ReportTable, meta: ReportMeta): Promise<A
     footStyles: { fillColor: [239, 243, 248], textColor: 0, fontStyle: "bold" },
     alternateRowStyles: { fillColor: [250, 250, 250] },
   });
+
+  // Signature lines under the table: prepared, checked, approved.
+  if (meta.signatures) {
+    const { height: pageH } = doc.internal.pageSize;
+    const last = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? tableY;
+    let sy = last + 56;
+    if (sy + 30 > pageH - margin - 10) {
+      doc.addPage();
+      sy = margin + 70;
+    }
+    const names = [w.preparedSign, w.checkedSign, w.approvedSign];
+    const gap = 24;
+    const sw = (right - margin - gap * 2) / 3;
+    names.forEach((n, i) => {
+      const sx = margin + i * (sw + gap);
+      doc.setDrawColor(140);
+      doc.setLineWidth(0.6);
+      doc.line(sx, sy, sx + sw, sy);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...NAVY);
+      doc.text(n, sx, sy + 13);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(120);
+      doc.text(w.signDate, sx, sy + 24);
+    });
+  }
 
   const pages = doc.getNumberOfPages();
   const { width, height } = doc.internal.pageSize;

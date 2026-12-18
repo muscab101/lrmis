@@ -31,10 +31,10 @@ export function OwnersFilters({ q, kind, stage, total }: { q: string; kind: stri
   }, [term]);
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b p-3">
-      <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t("searchPlaceholder")} className="max-w-xs" aria-label={tc("search")} />
+    <div className="search-busy flex flex-wrap items-center gap-3 border-b p-3 data-[pending]:cursor-wait" data-pending={pending || undefined} aria-busy={pending || undefined}>
+      <Input value={term} onChange={(e) => setTerm(e.target.value)} readOnly={pending} placeholder={t("searchPlaceholder")} className="max-w-xs" aria-label={tc("search")} />
       <div className="w-44">
-        <NativeSelect value={kind} onChange={(e) => go({ kind: e.target.value })} aria-label={t("kind")}>
+        <NativeSelect disabled={pending} value={kind} onChange={(e) => go({ kind: e.target.value })} aria-label={t("kind")}>
           <option value="">{t("anyKind")}</option>
           <option value="person">{t("kind_person")}</option>
           <option value="organisation">{t("kind_organisation")}</option>

@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the outline of a search bar and table. */
+/** While this page is coming: three numbers, then the runs table. */
 export default function Loading() {
-  return <PageLoading />;
+  return <PageLoading chips={3} strip={false} />;
 }

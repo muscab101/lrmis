@@ -155,16 +155,17 @@ export function UsersTable({ rows, total, query, roles, districts, perms, me }: 
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b p-3">
+      <div className="search-busy flex flex-wrap items-center gap-3 border-b p-3 data-[pending]:cursor-wait" data-pending={pending || undefined} aria-busy={pending || undefined}>
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          readOnly={pending}
           placeholder={t("searchPlaceholder")}
           className="max-w-xs"
           aria-label={tc("search")}
         />
         <div className="w-40">
-          <NativeSelect value={query.status} onChange={(e) => setParams({ status: e.target.value })} aria-label={t("colStatus")}>
+          <NativeSelect disabled={pending} value={query.status} onChange={(e) => setParams({ status: e.target.value })} aria-label={t("colStatus")}>
             <option value="any">{t("anyStatus")}</option>
             {(["active", "invited", "suspended", "deleted"] as const).map((s) => (
               <option key={s} value={s}>
@@ -174,7 +175,7 @@ export function UsersTable({ rows, total, query, roles, districts, perms, me }: 
           </NativeSelect>
         </div>
         <div className="w-56">
-          <NativeSelect value={query.roleId} onChange={(e) => setParams({ roleId: e.target.value })} aria-label={t("colRoles")}>
+          <NativeSelect disabled={pending} value={query.roleId} onChange={(e) => setParams({ roleId: e.target.value })} aria-label={t("colRoles")}>
             <option value="">{t("anyRole")}</option>
             {roles.map((r) => (
               <option key={r.id} value={r.id}>
@@ -243,7 +244,7 @@ export function UsersTable({ rows, total, query, roles, districts, perms, me }: 
         </>
       )}
 
-      <div className="flex items-center justify-between border-t p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between border-t p-3 text-sm">
         <span className="text-muted-foreground">{t("pageOf", { page: query.page, pages })}</span>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={query.page <= 1 || pending} onClick={() => setParams({ page: query.page - 1 })}>

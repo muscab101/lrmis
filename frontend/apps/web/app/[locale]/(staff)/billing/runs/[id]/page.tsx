@@ -109,7 +109,7 @@ export default async function RunPage({
             <CardTitle className="text-base">{run.status === "issued" ? t("result") : t("previewTitle")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <p className="label-caps text-muted-foreground">{t("parcelsInScope")}</p>
                 <p className="text-2xl font-semibold tabular-nums">{p.parcels ?? 0}</p>

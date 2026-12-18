@@ -158,6 +158,9 @@
       "PARCEL_LOCKED": "This parcel is locked, so it can't be changed. Ask someone who can unlock parcels."
     },
     "details": {
+      "pun_house_number": "The house number must be a number from 1 to 99. The plot number (PUN) is the block number plus the house number.",
+      "pun_house_taken": "This house number is already used in this block, so its plot number (PUN) is taken. Check the house number.",
+      "pun_blocks_full": "There are no free block numbers left for a new neighbourhood. Ask the system manager.",
       "notice_running": "The public notice period is still running. Register after it closes.",
       "open_objection": "There are unresolved or upheld objections. Resolve them first.",
       "parcel_not_verified": "The parcel isn't verified (it may be disputed).",
@@ -5807,7 +5810,10 @@
       "paid": "Amount paid",
       "status": "Status",
       "parcels": "Parcels",
-      "area": "Area (m²)"
+      "area": "Area (m²)",
+      "splitPaid": "Paid and outstanding",
+      "splitKind": "Tax and service charge",
+      "splitStatus": "Registered and partial"
     },
     "rowsLabel": "Rows",
     "viewDetailed": "Detailed (every row)",

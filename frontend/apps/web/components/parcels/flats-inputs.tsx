@@ -360,7 +360,7 @@ export function FlatsInputs({
 
       {/* One owner: one invoice, the base and the upper storeys. */}
       {one && land > 0 && (
-        <div className="space-y-2 border-t pt-4">
+        <div className="space-y-2 overflow-x-auto border-t pt-4">
           <h3 className="text-sm font-semibold">{t("oneInvoiceTitle")}</h3>
           <table className="w-full text-sm">
             <tbody className="divide-y">
@@ -386,7 +386,7 @@ export function FlatsInputs({
 
       {/* What the bills come to with today's Valuation prices. */}
       {!one && ready && (
-        <div className="space-y-2 border-t pt-4">
+        <div className="space-y-2 overflow-x-auto border-t pt-4">
           <h3 className="text-sm font-semibold">{t("billTitle")}</h3>
           <table className="w-full text-sm">
             <tbody className="divide-y">
