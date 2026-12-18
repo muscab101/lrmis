@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError } from "@/components/forms/form-error";
 import { applyFieldErrors } from "@/lib/client/errors";
-import { resetPasswordAction } from "../actions";
+import { signIn } from "@/lib/client/sign-in";
 import { PasswordFields } from "../password-fields";
 
 export function ResetPasswordForm() {
@@ -21,7 +21,7 @@ export function ResetPasswordForm() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
-    const res = await resetPasswordAction(values);
+    const res = await signIn("resetPassword", values);
     if (!res.ok) {
       applyFieldErrors(res.error, form.setError);
       return setError(res.error);

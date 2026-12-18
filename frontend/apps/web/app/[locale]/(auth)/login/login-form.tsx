@@ -15,8 +15,8 @@ import { FormError } from "@/components/forms/form-error";
 import { PasswordInput } from "@/components/forms/password-input";
 import { Link } from "@/i18n/navigation";
 import { applyFieldErrors, useValidationMessage } from "@/lib/client/errors";
+import { signIn } from "@/lib/client/sign-in";
 import { markJustSignedIn } from "@/lib/welcome";
-import { googleSignInAction, loginAction } from "../actions";
 
 export function LoginForm({ next, initialError, googleEnabled }: { next?: string | undefined; initialError: string | null; googleEnabled: boolean }) {
   const t = useTranslations("auth");
@@ -30,7 +30,7 @@ export function LoginForm({ next, initialError, googleEnabled }: { next?: string
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
-    const res = await loginAction(values);
+    const res = await signIn("staff", values);
     if (!res.ok) {
       applyFieldErrors(res.error, form.setError);
       setError(res.error);
@@ -75,7 +75,7 @@ export function LoginForm({ next, initialError, googleEnabled }: { next?: string
             loading={googleLoading}
             onClick={async () => {
               setGoogleLoading(true);
-              const res = await googleSignInAction({ locale: locale as "so" | "en", next: next ? next.slice(3) : "/dashboard" });
+              const res = await signIn("google", { locale: locale as "so" | "en", next: next ? next.slice(3) : "/dashboard" });
               if (res.ok) window.location.assign(res.data.url);
               else {
                 setError(res.error);

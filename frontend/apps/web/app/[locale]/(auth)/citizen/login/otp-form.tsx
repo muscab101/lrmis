@@ -13,7 +13,8 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError } from "@/components/forms/form-error";
 import { applyFieldErrors, useValidationMessage } from "@/lib/client/errors";
-import { otpRequestAction, otpVerifyAction } from "../../actions";
+import { signIn } from "@/lib/client/sign-in";
+import { otpRequestAction } from "../../actions";
 
 export function OtpForm() {
   const t = useTranslations("auth");
@@ -42,7 +43,7 @@ export function OtpForm() {
 
   const checkCode = verify.handleSubmit(async (values) => {
     setError(null);
-    const res = await otpVerifyAction(values);
+    const res = await signIn("citizen", values);
     if (!res.ok) {
       applyFieldErrors(res.error, verify.setError);
       return setError(res.error.code === "VALIDATION" ? null : res.error);

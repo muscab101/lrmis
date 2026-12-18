@@ -4,11 +4,8 @@ import { Button } from "@dhulka/ui/button";
 import { FlaskConical } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import {
-  startTestLoginAction,
-  stopTestLoginAction,
-} from "@/app/[locale]/(admin)/admin/activity/actions";
 import { FormDialog } from "@/components/forms/form-dialog";
+import { signIn } from "@/lib/client/sign-in";
 
 /** Opens the system as this user, to check they can do their work. */
 export function TestLoginButton({
@@ -42,7 +39,7 @@ export function TestLoginButton({
         title={t("confirmTitle", { name })}
         description={t("confirmBody")}
         confirmLabel={t("confirm")}
-        submit={() => startTestLoginAction({ userId })}
+        submit={() => signIn("startTest", { userId })}
         onDone={() => window.location.assign(`/${locale}/dashboard`)}
       />
     </>
@@ -68,7 +65,7 @@ export function TestingBanner({ name }: { name: string }) {
         disabled={busy}
         onClick={async () => {
           setBusy(true);
-          const r = await stopTestLoginAction({});
+          const r = await signIn("stopTest", {});
           if (r.ok) window.location.assign(`/${locale}/admin/users/${r.data.target}`);
           else window.location.assign(`/${locale}/login`);
         }}

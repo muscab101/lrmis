@@ -11,7 +11,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { FormError } from "@/components/forms/form-error";
 import { applyFieldErrors } from "@/lib/client/errors";
-import { changePasswordAction } from "../actions";
+import { signIn } from "@/lib/client/sign-in";
 import { PasswordFields } from "../password-fields";
 
 type Values = z.input<typeof changePasswordSchema>;
@@ -24,7 +24,7 @@ export function ChangePasswordForm({ forced }: { forced: boolean }) {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
-    const res = await changePasswordAction(values);
+    const res = await signIn("changePassword", values);
     if (!res.ok) {
       const onField = applyFieldErrors(res.error, form.setError);
       return setError(onField && res.error.code !== "PASSWORD_BREACHED" ? null : res.error);

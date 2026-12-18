@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
 import { Button } from "@dhulka/ui/button";
 import { EmptyState, Mono } from "@dhulka/ui/misc";
+import { isOldPageError, reloadOnce } from "@/lib/client/reload-once";
 import { PageLoading } from "@/components/shell/page-loading";
 
 // A page that failed while loading (usually the database being slow for a moment after sitting idle) is loaded once
@@ -37,6 +38,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     });
 
   useEffect(() => {
+    if (isOldPageError(error) && reloadOnce()) return;
     if (claimRetry(window.location.pathname + window.location.search)) retry();
     else setRetrying(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per error

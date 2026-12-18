@@ -9,7 +9,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { FormError } from "@/components/forms/form-error";
 import { useValidationMessage } from "@/lib/client/errors";
-import { mfaStartAction, mfaVerifyAction } from "../actions";
+import { signIn } from "@/lib/client/sign-in";
+import { mfaStartAction } from "../actions";
 
 type Start = { mode: "verify"; factorId: string } | { mode: "enroll"; factorId: string; qrCode: string; secret: string };
 
@@ -33,7 +34,7 @@ export function MfaFlow() {
     setSubmitting(true);
     setFieldError(undefined);
     setError(null);
-    const res = await mfaVerifyAction({ factorId: start.factorId, code });
+    const res = await signIn("mfa", { factorId: start.factorId, code });
     if (!res.ok) {
       setSubmitting(false);
       const msg = res.error.fieldErrors?.code?.[0];
