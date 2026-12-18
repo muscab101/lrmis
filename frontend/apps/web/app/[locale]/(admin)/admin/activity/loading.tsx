@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the filters in the header, then the table. */
+/** While this page is coming: the live button and the day, then the table. */
 export default function Loading() {
-  return <PageLoading headFields={2} strip={false} />;
+  return <PageLoading headFields={["h-8 w-24", "w-44"]} cols="- - - - - - -" />;
 }

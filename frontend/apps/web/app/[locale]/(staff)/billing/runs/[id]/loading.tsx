@@ -5,9 +5,11 @@ export default function Loading() {
   return (
     <PageLoading
       shape="cards"
+      eyebrow
       actions={2}
+      width="mx-auto max-w-5xl"
       grid="md:grid-cols-[1fr_1.2fr]"
-      items={["facts", "facts", "table:2"]}
+      items={["plain", "facts", "table:2:- sm - - - -"]}
     />
   );
 }

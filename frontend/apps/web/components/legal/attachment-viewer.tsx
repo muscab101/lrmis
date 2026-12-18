@@ -248,7 +248,7 @@ export function AttachmentGallery({
   const next = useCallback(() => setIndex((x) => (x + 1) % items.length), [items.length]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid *:min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
       {/* The chosen file, large. */}
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">

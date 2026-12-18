@@ -60,7 +60,7 @@ export async function SurveyFileCards({
   };
 
   return (
-    <section aria-label={t("caseTitle")} className="mb-5 grid gap-5 lg:grid-cols-3">
+    <section aria-label={t("caseTitle")} className="mb-5 grid *:min-w-0 gap-5 lg:grid-cols-3">
       <Card>
         <CardHeader className="flex-row items-start justify-between gap-3">
           <div>

@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the check-a-certificate form. */
+/** While this page is coming: the top bar, the number box and the help. */
 export default function Loading() {
-  return <PageLoading shape="form" width="mx-auto max-w-2xl px-5 py-10" />;
+  return <PageLoading shape="public" kind="verify" />;
 }

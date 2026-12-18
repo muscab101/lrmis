@@ -170,7 +170,7 @@ export default async function DashboardPage({ params, searchParams }: { params: 
         )}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid *:min-w-0 gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
           {period.series && period.collected && (
             <Panel

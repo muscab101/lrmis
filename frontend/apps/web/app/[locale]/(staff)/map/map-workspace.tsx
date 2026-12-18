@@ -206,7 +206,7 @@ export function MapWorkspace({
   const name = (p: Record<string, unknown>) => String((locale === "so" ? p.name_so : p.name_en) || p.name_so || "");
 
   return (
-    <div className="relative -mx-4 -my-8 h-[calc(100dvh-4rem)] sm:-mx-6 lg:-mx-10">
+    <div className="relative -mx-3 -my-5 h-[calc(100dvh-4rem)] sm:-mx-6 sm:-my-8 lg:-mx-10">
       <DhulkaMap
         ref={mapRef}
         className="absolute inset-0"

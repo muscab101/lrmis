@@ -60,7 +60,7 @@ export default async function HealthPage({ params }: { params: Promise<{ locale:
           </span>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid *:min-w-0 gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <Card className="overflow-hidden">
             <Table>

@@ -91,7 +91,7 @@ export default async function RunPage({
           {run.cancel_reason}
         </Alert>
       )}
-      <div className="grid gap-5 md:grid-cols-[1fr_1.2fr]">
+      <div className="grid *:min-w-0 gap-5 md:grid-cols-[1fr_1.2fr]">
         <Card>
           <CardContent className="pt-5">
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">

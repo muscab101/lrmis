@@ -845,7 +845,7 @@ export default async function MigrationPage({
         <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${progress}%` }} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid *:min-w-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {/* The stepper: every stage, done or not; the open one is marked. */}
         <nav aria-label={t("stagesTitle")} className="h-fit">
           <ol className="space-y-1">

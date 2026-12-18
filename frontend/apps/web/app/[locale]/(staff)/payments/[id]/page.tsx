@@ -65,7 +65,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ locale
         </Alert>
       )}
       {p.status === "unmatched" && <Alert tone="info" title={t("unmatchedTitle")} className="mb-5">{t("unmatchedBody")}</Alert>}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid *:min-w-0 gap-5 md:grid-cols-2">
         <Card>
           <CardContent className="pt-5">
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">

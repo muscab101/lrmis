@@ -166,7 +166,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ locale: 
           />
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid *:min-w-0 gap-6 lg:grid-cols-[1fr_1.2fr]">
         <Card>
           <CardHeader>
             <CardTitle>{t("details")}</CardTitle>

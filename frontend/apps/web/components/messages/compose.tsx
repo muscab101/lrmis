@@ -169,7 +169,7 @@ export function Compose({ templates, canSchedule = true }: { templates: Template
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid *:min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-6">
         {/* 1. Who gets it */}
         <Card>

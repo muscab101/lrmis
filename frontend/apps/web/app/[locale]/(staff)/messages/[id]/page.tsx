@@ -57,7 +57,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         </div>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid *:min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 border-b p-3">
             <nav className="flex flex-wrap gap-5 text-sm">

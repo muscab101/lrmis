@@ -165,7 +165,7 @@ export default async function StaffWorkPage({
       {work.length === 0 ? (
         <EmptyState icon={<ClipboardList aria-hidden />} title={t("workNone")} />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[19rem_1fr]">
+        <div className="grid *:min-w-0 items-start gap-6 lg:grid-cols-[19rem_1fr]">
           {/* The day at a glance; stays in view while the list scrolls. */}
           <Card className="lg:sticky lg:top-20">
             <CardContent className="space-y-6 p-5">

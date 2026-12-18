@@ -168,7 +168,7 @@ export async function OverviewTab({ from, to }: { from: string; to: string }) {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid *:min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title={t("overview.inOutTitle")}>
           <TrendChart
             series={o.series.map((p) => ({
@@ -210,7 +210,7 @@ export async function OverviewTab({ from, to }: { from: string; to: string }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid *:min-w-0 gap-4 lg:grid-cols-3">
         <Panel title={t("overview.byChannel")}>
           {o.by_channel.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("overview.nothing")}</p>

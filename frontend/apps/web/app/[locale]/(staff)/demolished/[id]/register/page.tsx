@@ -61,7 +61,7 @@ export default async function RegisterAgainPage({
         title={t("registerAgainTitle")}
         description={t("registerAgainBody")}
       />
-      <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
+      <div className="grid *:min-w-0 gap-5 lg:grid-cols-[1fr_18rem]">
         <Card>
           <CardContent className="pt-6">
             <RegisterAgainForm

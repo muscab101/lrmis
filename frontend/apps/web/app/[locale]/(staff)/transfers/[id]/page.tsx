@@ -135,7 +135,7 @@ export default async function TransferPage({ params }: { params: Promise<{ local
         </Alert>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid *:min-w-0 gap-5 md:grid-cols-2">
         {/* 1. The transfer. */}
         <Card className="md:col-span-2">
           <CardHeader>

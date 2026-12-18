@@ -67,7 +67,7 @@ export default async function CashierPage({
       {!shift ? (
         <OpenShift points={points} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div className="grid *:min-w-0 gap-5 lg:grid-cols-[1.3fr_1fr]">
           {/* Keyed by ?find so a Cash link from To collect loads that bill even on the same page. */}
           <TakePayment key={find} shift={shift} initialFind={find} pushProviders={pushProviders} />
           <Card className="h-fit overflow-hidden">

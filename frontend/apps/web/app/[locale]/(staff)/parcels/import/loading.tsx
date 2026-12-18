@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the import form. */
+/** While this page is coming: the steps and the two buttons. */
 export default function Loading() {
-  return <PageLoading shape="form" />;
+  return <PageLoading shape="cards" items={["plain"]} />;
 }

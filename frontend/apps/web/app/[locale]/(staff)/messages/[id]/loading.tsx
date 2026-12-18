@@ -5,9 +5,11 @@ export default function Loading() {
   return (
     <PageLoading
       shape="cards"
+      eyebrow
+      desc={false}
       headChips={5}
-      grid="lg:grid-cols-[minmax(0,1fr)_20rem]"
-      items={["table", "facts"]}
+      grid="gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+      items={["rows:1:- - - -", "facts"]}
     />
   );
 }

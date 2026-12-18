@@ -1,6 +1,14 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the outline of the map. */
+/** While this page is coming: the map beside the new plots. */
 export default function Loading() {
-  return <PageLoading shape="map" />;
+  return (
+    <PageLoading
+      shape="cards"
+      eyebrow
+      desc={false}
+      grid="lg:grid-cols-[1fr_22rem]"
+      items={["editor", "facts"]}
+    />
+  );
 }

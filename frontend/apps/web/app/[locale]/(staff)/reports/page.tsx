@@ -563,7 +563,7 @@ export default async function ReportsPage({
     const sum = (k: keyof IncomeRow) => r.reduce((s2, x) => s2 + Number(x[k]), 0);
     body = (
       <>
-        <CardContent className="grid gap-6 pt-5 lg:grid-cols-2">
+        <CardContent className="grid *:min-w-0 gap-6 pt-5 lg:grid-cols-2">
           <div>
             <h3 className="mb-2 text-sm font-medium">{t("cashFlow")}</h3>
             <GroupedBars
@@ -1043,7 +1043,7 @@ export default async function ReportsPage({
           </div>
           {status && (
             <Card>
-              <CardContent className="grid gap-4 pt-5 lg:grid-cols-[1fr_1.2fr]">
+              <CardContent className="grid *:min-w-0 gap-4 pt-5 lg:grid-cols-[1fr_1.2fr]">
                 <div className="space-y-2 text-sm">
                   <p className="font-medium">{t("verificationTitle")}</p>
                   <ul className="grid grid-cols-2 gap-2">

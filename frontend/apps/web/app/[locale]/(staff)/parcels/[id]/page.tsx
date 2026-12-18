@@ -263,7 +263,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
           </CardContent>
         </Card>
       )}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid *:min-w-0 gap-5 md:grid-cols-2">
         <Card>
           <CardContent className="pt-5">
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -332,56 +332,59 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
                   newOwner={ownerDistricts ? { districts: ownerDistricts, districtId: ownerDistricts.find((d) => d.code === p.district?.code)?.id ?? null } : null}
                 />
               )}
-              <table className="w-full text-sm">
-                <thead className="bg-primary/[0.07] dark:bg-primary/[0.05] text-foreground/75 text-xs">
-                  <tr className="border-b text-start">
-                    <th className="py-2 pe-3 text-start font-medium">PUN</th>
-                    {p.layout === "flats" && <th className="py-2 pe-3 text-start font-medium">{tu("floor")}</th>}
-                    <th className="py-2 pe-3 text-end font-medium">{tu("ownM2")}</th>
-                    {p.layout === "flats" && (
-                      <>
-                        <th className="py-2 pe-3 text-end font-medium">{tu("unitFactor")}</th>
-                        <th className="py-2 pe-3 text-end font-medium">{tu("taxableM2")}</th>
-                      </>
-                    )}
-                    {p.layout === "compound" && (
-                      <>
-                        <th className="py-2 pe-3 text-end font-medium">{tu("sharedM2")}</th>
-                        <th className="py-2 pe-3 text-end font-medium">{tu("totalM2")}</th>
-                      </>
-                    )}
-                    <th className="py-2 pe-3 text-start font-medium">{t("owners")}</th>
-                    <th className="py-2 text-end font-medium">{tu("owes")}</th>
-                  </tr>
-                </thead>
-                <tbody className={`divide-y ${zebraRows}`}>
-                  {land.units.map((u) => (
-                    <tr key={u.id}>
-                      <td className="py-2 pe-3">
-                        <Link href={`/parcels/${u.id}`} className="hover:text-primary">
-                          <Mono>{u.pun ?? u.unit_no}</Mono>
-                        </Link>
-                      </td>
-                      {p.layout === "flats" && <td className="py-2 pe-3 tabular-nums">{u.unit_floor ?? "—"}</td>}
-                      <td className="py-2 pe-3 text-end tabular-nums">{num(u.own_m2, "m²")}</td>
+              {/* On a phone the table scrolls sideways inside the card. */}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-sm">
+                  <thead className="bg-primary/[0.07] dark:bg-primary/[0.05] text-foreground/75 text-xs">
+                    <tr className="border-b text-start">
+                      <th className="py-2 pe-3 text-start font-medium">PUN</th>
+                      {p.layout === "flats" && <th className="py-2 pe-3 text-start font-medium">{tu("floor")}</th>}
+                      <th className="py-2 pe-3 text-end font-medium">{tu("ownM2")}</th>
                       {p.layout === "flats" && (
                         <>
-                          <td className="py-2 pe-3 text-end tabular-nums">{u.unit_factor != null ? Number(u.unit_factor).toFixed(2) : "—"}</td>
-                          <td className="py-2 pe-3 text-end font-medium tabular-nums">{num(u.area_m2, "m²")}</td>
+                          <th className="py-2 pe-3 text-end font-medium">{tu("unitFactor")}</th>
+                          <th className="py-2 pe-3 text-end font-medium">{tu("taxableM2")}</th>
                         </>
                       )}
                       {p.layout === "compound" && (
                         <>
-                          <td className="py-2 pe-3 text-end tabular-nums">{num(u.shared_m2, "m²")}</td>
-                          <td className="py-2 pe-3 text-end font-medium tabular-nums">{num(u.area_m2, "m²")}</td>
+                          <th className="py-2 pe-3 text-end font-medium">{tu("sharedM2")}</th>
+                          <th className="py-2 pe-3 text-end font-medium">{tu("totalM2")}</th>
                         </>
                       )}
-                      <td className="py-2 pe-3">{u.owners.join(", ") || "—"}</td>
-                      <td className={`py-2 text-end tabular-nums ${u.owed > 0 ? "font-medium text-danger" : ""}`}>{money(u.owed)}</td>
+                      <th className="py-2 pe-3 text-start font-medium">{t("owners")}</th>
+                      <th className="py-2 text-end font-medium">{tu("owes")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className={`divide-y ${zebraRows}`}>
+                    {land.units.map((u) => (
+                      <tr key={u.id}>
+                        <td className="py-2 pe-3">
+                          <Link href={`/parcels/${u.id}`} className="hover:text-primary">
+                            <Mono>{u.pun ?? u.unit_no}</Mono>
+                          </Link>
+                        </td>
+                        {p.layout === "flats" && <td className="py-2 pe-3 tabular-nums">{u.unit_floor ?? "—"}</td>}
+                        <td className="py-2 pe-3 text-end tabular-nums">{num(u.own_m2, "m²")}</td>
+                        {p.layout === "flats" && (
+                          <>
+                            <td className="py-2 pe-3 text-end tabular-nums">{u.unit_factor != null ? Number(u.unit_factor).toFixed(2) : "—"}</td>
+                            <td className="py-2 pe-3 text-end font-medium tabular-nums">{num(u.area_m2, "m²")}</td>
+                          </>
+                        )}
+                        {p.layout === "compound" && (
+                          <>
+                            <td className="py-2 pe-3 text-end tabular-nums">{num(u.shared_m2, "m²")}</td>
+                            <td className="py-2 pe-3 text-end font-medium tabular-nums">{num(u.area_m2, "m²")}</td>
+                          </>
+                        )}
+                        <td className="py-2 pe-3">{u.owners.join(", ") || "—"}</td>
+                        <td className={`py-2 text-end tabular-nums ${u.owed > 0 ? "font-medium text-danger" : ""}`}>{money(u.owed)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               {land.spaces.length > 0 && (
                 <div className="mt-4 border-t pt-3">
                   <p className="text-sm font-medium">{tu("sharedTitle")}</p>

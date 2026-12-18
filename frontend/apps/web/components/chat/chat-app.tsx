@@ -474,7 +474,7 @@ export function ChatApp({ me, initial }: { me: string; initial: string | null })
         : t("noMessages"));
 
   return (
-    <div className="bg-card -mx-4 -my-8 flex h-[calc(100dvh-4rem)] overflow-hidden border-y sm:-mx-6 lg:-mx-10">
+    <div className="bg-card -mx-3 -my-5 flex h-[calc(100dvh-4rem)] overflow-hidden border-y sm:-mx-6 sm:-my-8 lg:-mx-10">
       {/* The list of chats */}
       <aside
         className={cn("flex w-full shrink-0 flex-col border-e md:w-80", openId && "hidden md:flex")}

@@ -107,7 +107,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
           <Figure label={t("dueDate")} value={date(inv.due_date)} />
         </dl>
       </Card>
-      <div className="grid items-start gap-5 md:grid-cols-[1.4fr_1fr]">
+      <div className="grid *:min-w-0 items-start gap-5 md:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{t("billDetails")}</CardTitle>

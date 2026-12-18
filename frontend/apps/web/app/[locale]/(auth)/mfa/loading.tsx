@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/shell/page-loading";
 
-/** While this page is coming: the outline of a small card. */
+/** While this page is coming: the code box. */
 export default function Loading() {
-  return <PageLoading shape="card" />;
+  return <PageLoading shape="card" fields={1} />;
 }

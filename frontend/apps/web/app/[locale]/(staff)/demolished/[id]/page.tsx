@@ -147,7 +147,7 @@ export default async function DemolitionPage({
             .join(" · ")}
         </Alert>
       )}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid *:min-w-0 gap-5 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{t("originalPlace")}</CardTitle>
