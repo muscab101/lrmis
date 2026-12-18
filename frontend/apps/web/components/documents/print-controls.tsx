@@ -102,7 +102,7 @@ function PrinterSelect({
 }
 
 /** The sheet on screen: always a preview. It cannot be printed from the browser; paper comes only from an added printer. */
-function Preview({ fixed = false, pages = 1, children }: { fixed?: boolean; pages?: number; children: React.ReactNode }) {
+function Preview({ fixed = false, children }: { fixed?: boolean; children: React.ReactNode }) {
   const t = useTranslations("documents");
   return (
     <>
@@ -110,13 +110,11 @@ function Preview({ fixed = false, pages = 1, children }: { fixed?: boolean; page
       <div className="relative print:hidden">
         <div
           aria-hidden
-          className={`pointer-events-none ${fixed ? "fixed" : "absolute"} inset-0 z-10 grid auto-rows-fr place-items-center overflow-hidden`}
+          className={`pointer-events-none ${fixed ? "fixed" : "absolute"} inset-0 z-10 grid place-items-center overflow-hidden`}
         >
-          {Array.from({ length: pages }, (_, i) => (
-            <span key={i} className="-rotate-30 select-none whitespace-nowrap text-[64px] font-bold tracking-widest text-red-600/15">
-              {t("previewWatermark")}
-            </span>
-          ))}
+          <span className="-rotate-30 select-none whitespace-nowrap text-[64px] font-bold tracking-widest text-red-600/15">
+            {t("previewWatermark")}
+          </span>
         </div>
         {children}
       </div>
@@ -132,7 +130,6 @@ export function PrintControls({
   canPrint,
   printers,
   payment = null,
-  pages,
   children,
 }: {
   id: string;
@@ -143,8 +140,6 @@ export function PrintControls({
   printers: Choice[];
   /** An ID card whose print bill isn't paid yet: printing waits for the cashier. */
   payment?: { invoiceNumber: string | null } | null;
-  /** How many sheets it has: each is marked as a preview. */
-  pages?: number;
   children: React.ReactNode;
 }) {
   const t = useTranslations("documents");
@@ -230,7 +225,7 @@ export function PrintControls({
           </>
         )}
       </div>
-      <Preview pages={pages}>{children}</Preview>
+      <Preview>{children}</Preview>
     </>
   );
 }
