@@ -124,7 +124,7 @@ describe("check if it exists", () => {
     await asUser(db, surveyor, (tx) => tx.query(`select public.parcel_confirm_site($1, true)`, [part]));
     await completeLand(db);
     const r = await asUser(db, registrar, (tx) => scalar<{ pun: string }>(tx, `select public.parcel_register($1)`, [part]));
-    expect(r.pun).toMatch(/^HDN/);
+    expect(r.pun).toMatch(/^\d{6}$/);
   });
 });
 
@@ -139,7 +139,7 @@ describe("registering land that was started through an old application", () => {
     await db.query(`update public.parcels set property_type = (select code from public.property_grades order by sort limit 1) where id = $1`, [part]);
     await completeLand(db);
     const r = await asUser(db, registrar, (tx) => scalar<{ pun: string }>(tx, `select public.parcel_register($1)`, [part]));
-    expect(r.pun).toMatch(/^HDN/);
+    expect(r.pun).toMatch(/^\d{6}$/);
     expect(await scalar<string>(db, `select status::text from public.applications where id = $1`, [app])).toBe("approved");
     expect(await scalar<number>(db, `select count(*)::int from public.parcel_owners where parcel_id = $1 and valid_to is null`, [part])).toBe(1);
     expect(await scalar<number>(db, `select count(*)::int from public.notifications where user_id = $1 and title_en like $2`, [cashier, `%${r.pun}%`])).toBeGreaterThan(0);
