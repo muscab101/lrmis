@@ -4849,6 +4849,8 @@
       "land_use": "isticmaalka dhulka",
       "building": "dhismaha"
     },
+    "pageOf": "Bogga {page} ee {total}",
+    "taxPage": "Canshuurta {year}",
     "taxPaid": "Canshuurta la bixiyay {year}",
     "bill": "Biil",
     "charged": "La qaaday",

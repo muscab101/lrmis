@@ -4849,6 +4849,8 @@
       "land_use": "land use",
       "building": "building"
     },
+    "pageOf": "Page {page} of {total}",
+    "taxPage": "Tax for {year}",
     "taxPaid": "Tax paid for {year}",
     "bill": "Bill",
     "charged": "Charged",

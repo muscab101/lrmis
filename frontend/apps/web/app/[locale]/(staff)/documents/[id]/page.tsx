@@ -97,10 +97,12 @@ export default async function DocumentPage({ params }: { params: Promise<{ local
           ) : (
             <CertificateLocked serial={d.serial} kind="card" />
           )}
-          <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
-            <span className={`-rotate-30 font-bold tracking-widest whitespace-nowrap text-red-600/15 select-none ${d.type === "certificate" ? "text-[64px]" : "text-[28px]"}`}>
-              {t("previewWatermark")}
-            </span>
+          <div aria-hidden className="pointer-events-none absolute inset-0 grid auto-rows-fr place-items-center overflow-hidden">
+            {Array.from({ length: d.type === "certificate" && viewer.can("certificates.design") ? 2 : 1 }, (_, i) => (
+              <span key={i} className={`-rotate-30 font-bold tracking-widest whitespace-nowrap text-red-600/15 select-none ${d.type === "certificate" ? "text-[64px]" : "text-[28px]"}`}>
+                {t("previewWatermark")}
+              </span>
+            ))}
           </div>
         </div>
         </ScreenshotShield>
