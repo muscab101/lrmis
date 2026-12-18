@@ -937,7 +937,6 @@
     "noData": "Nothing yet.",
     "arrearsTitle": "Unpaid bills by age",
     "byDistrictTitle": "Collected by district (this year)",
-    "periodSubtitle": "Here's how the registry did, {range}.",
     "periodLabel": "Period",
     "lastDays": "{days} days",
     "reportsButton": "Reports",
@@ -1030,7 +1029,7 @@
         "not_printed": "Certificates never printed"
       }
     },
-    "updatedAt": "Live · updated {time}"
+    "updatedAt": "Live · {time}"
   },
   "admin": {
     "users": {

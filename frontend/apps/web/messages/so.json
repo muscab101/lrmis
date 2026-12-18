@@ -937,7 +937,6 @@
     "noData": "Weli waxba.",
     "arrearsTitle": "Biilasha aan la bixin, da'dooda",
     "byDistrictTitle": "Inta la ururiyay degmo kasta (sannadkan)",
-    "periodSubtitle": "Sidee buu diiwaanku u shaqeeyay, {range}.",
     "periodLabel": "Muddo",
     "lastDays": "{days} maalmood",
     "reportsButton": "Warbixinno",
@@ -1030,7 +1029,7 @@
         "not_printed": "Shahaado aan weligood la daabicin"
       }
     },
-    "updatedAt": "Toos · la cusboonaysiiyay {time}"
+    "updatedAt": "Toos · {time}"
   },
   "admin": {
     "users": {

@@ -93,17 +93,14 @@ export default async function DashboardPage({ params, searchParams }: { params: 
 
   return (
     <div className="space-y-5">
-      {/* Header: greeting, period switch and quick actions. */}
+      {/* Header: greeting, one line with the office, the days shown and the live time, then the period switch. */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-flag text-xs font-semibold">
-            {new Intl.DateTimeFormat(locale === "so" ? "so-SO" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date())}
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t("greeting", { name: firstName })}</h1>
-          <OfficeBadge office={office} className="mt-1" />
-          <p className="text-muted-foreground mt-0.5 text-sm">{t("periodSubtitle", { range: rangeLabel })}</p>
-          <div className="mt-1.5">
-            <LiveRefresh label={t("updatedAt", { time: format.dateTime(new Date(), { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })} />
+          <h1 className="text-2xl font-semibold tracking-tight">{t("greeting", { name: firstName })}</h1>
+          <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <OfficeBadge office={office} />
+            <span>{rangeLabel}</span>
+            <LiveRefresh label={t("updatedAt", { time: format.dateTime(new Date(), { hour: "2-digit", minute: "2-digit" }) })} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
