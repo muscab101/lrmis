@@ -202,7 +202,7 @@ export async function CertificateSheet({
         </div>
       </div>
       )}
-      <header className="relative flex items-center justify-between gap-4">
+      <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- print, static asset */}
         <img src="/brand/banadir-emblem-256.png" alt="" className="size-20 object-contain" />
         <div className="text-center">
@@ -213,7 +213,7 @@ export async function CertificateSheet({
           </h1>
           <p className="text-[14px] font-medium text-(--cert)">{design.title_en ?? t("certificateTitleEn")}</p>
         </div>
-        <div className="w-20 text-end">
+        <div className="text-end">
           <p className="text-[9px] text-neutral-500">{t("serial")}</p>
           <p className="font-mono text-[11px] font-semibold">{doc.serial}</p>
         </div>
