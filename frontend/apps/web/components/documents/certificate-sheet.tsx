@@ -401,8 +401,12 @@ export async function CertificateSheet({
           </p>
           {val ? (
             <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[10px]">
-              <dt className="text-neutral-500">{t("propertyType")}</dt>
-              <dd className="font-medium">{lang === "so" ? val.type_so : val.type_en}</dd>
+              {val.type && (
+                <>
+                  <dt className="text-neutral-500">{t("propertyType")}</dt>
+                  <dd className="font-medium">{lang === "so" ? val.type_so : val.type_en}</dd>
+                </>
+              )}
               {val.floors != null && (
                 <>
                   <dt className="text-neutral-500">{t("floors")}</dt>
@@ -415,8 +419,16 @@ export async function CertificateSheet({
                   ? `${format.number(Number(val.area_m2), { maximumFractionDigits: 2 })} m²`
                   : "—"}
               </dd>
-              <dt className="text-neutral-500">{t("rate")}</dt>
-              <dd className="tabular-nums">{t("perM2", { amount: usd(val.rate_m2) })}</dd>
+              {val.rate_m2 != null && (
+                <>
+                  <dt className="text-neutral-500">{t("rate")}</dt>
+                  <dd className="tabular-nums">
+                    {t("perM2", {
+                      amount: format.number(Number(val.rate_m2), { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 }),
+                    })}
+                  </dd>
+                </>
+              )}
               {Number(val.upper_storeys ?? 0) > 0 && (
                 <>
                   <dt className="text-neutral-500">{t("upperStoreys", { count: Number(val.upper_storeys) })}</dt>

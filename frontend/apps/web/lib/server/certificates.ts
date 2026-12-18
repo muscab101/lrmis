@@ -35,12 +35,13 @@ export interface Snapshot {
   receipts?: { receipt_no: string; at: string; amount: number }[];
   paid_in_full?: boolean;
   valuation?: {
-    type: string;
-    type_so: string;
-    type_en: string;
+    /** Empty for land with no house type yet (0385): its tax is the one on its bill. */
+    type: string | null;
+    type_so: string | null;
+    type_en: string | null;
     floors: number | null;
     area_m2: number | null;
-    rate_m2: number;
+    rate_m2: number | null;
     /** The yearly tax: the land part plus any upper storeys. */
     tax: number;
     /** A storey building's upper storeys and what they add (0283; absent on older certificates). */
@@ -103,7 +104,13 @@ export async function getDocument(id: string) {
     .select(`${COLS}, verify_code, snapshot, replaces_id, cancel_reason, cancelled_at, print_jobs(id, kind, printed_at, printed_by), reprint_requests!reprint_requests_document_id_fkey(id, kind, reason, status, requested_by, requested_at, fee_invoice_id, decision_note, new_document_id)`)
     .eq("id", id)
     .maybeSingle();
-  return unwrap(res, "document") as unknown as DocumentDetail | null;
+  const doc = unwrap(res, "document") as unknown as DocumentDetail | null;
+  // Certificates from the old LRMIS were saved without their bills and tax: those come from the register (0385).
+  if (doc?.type === "certificate" && (!doc.snapshot.bills?.length || !doc.snapshot.valuation)) {
+    const missing = unwrap(await supabase.rpc("certificate_tax_facts", { p_id: id }), "certificate tax") as Partial<Snapshot>;
+    return { ...doc, snapshot: { ...doc.snapshot, ...missing } };
+  }
+  return doc;
 }
 
 export interface ReprintRow {

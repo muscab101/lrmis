@@ -81,6 +81,30 @@ describe("certificate actions", () => {
     expect(facts).toEqual({ house_no: "01", invoice_no: "INV-2026-000777", phones: { [partyA]: "+252615550101" } });
   });
 
+  it("an old certificate saved without bills gets its tax from the register; its saved copy stays as it is", async () => {
+    const cert = await validCert(parcels[0]!);
+    const tax = (id: string) => asUser(db, registrar, (tx) => scalar<{ bills?: { number: string; paid: number }[]; paid_in_full?: boolean; valuation?: unknown }>(tx, `select public.certificate_tax_facts($1)`, [id]));
+    const bill = await scalar<string>(db, `select id from public.invoices where number = 'INV-2026-000777'`);
+    await db.exec("begin");
+    await db.query(`update public.invoices set issue_date = '2026-03-01' where id = $1`, [bill]);
+    await db.query(`insert into public.invoice_lines (invoice_id, kind, description, amount) values ($1, 'tax', 'Property bill 2026', 10)`, [bill]);
+    const old = `snapshot || '{"tax_year": 2026, "bills": [], "valuation": null}'`;
+    await db.query(`update public.issued_documents set snapshot = ${old} where id = $1`, [cert]);
+    const f = await tax(cert);
+    expect(f.bills).toEqual([expect.objectContaining({ number: "INV-2026-000777", paid: 10 })]);
+    expect(f.paid_in_full).toBe(true);
+    // 400 m² and $10: $0.025 per m².
+    expect(f.valuation).toMatchObject({ type: null, area_m2: 400, rate_m2: 0.025, tax: 10 });
+    expect(await scalar(db, `select snapshot -> 'bills' from public.issued_documents where id = $1`, [cert])).toEqual([]);
+    // A size that doesn't give the tax exactly: no made-up price.
+    await db.query(`update public.invoice_lines set amount = 10.01 where invoice_id = $1`, [bill]);
+    expect((await tax(cert)).valuation).toMatchObject({ rate_m2: null, tax: 10.01 });
+    // No bill that year: still empty, never another year's bill.
+    await db.query(`update public.issued_documents set snapshot = snapshot || '{"tax_year": 2025}' where id = $1`, [cert]);
+    expect(await tax(cert)).toEqual({});
+    await db.exec("rollback");
+  });
+
   it("bulk send queues each unprinted document and reports the already printed", async () => {
     const ids = [await validCert(parcels[0]!), await validCert(parcels[1]!)];
     await printOnPrinter(db, printer, ids[0]!);
