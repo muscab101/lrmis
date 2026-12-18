@@ -42,6 +42,16 @@ describe("survey zones", () => {
     await expectError(asUser(db, surveyor, (tx) => tx.query(`select * from public.district_surveyors($1)`, [hodan])), "PERMISSION_DENIED");
   });
 
+  it("never offers or accepts an admin, only people with the Surveyor role", async () => {
+    const boss = await createStaff(db, await scalar<string>(db, `select ur.user_id from public.user_roles ur join public.roles r on r.id = ur.role_id where r.key = 'super_admin'`), "office.admin@gmail.com", ["admin"], [hodan]);
+    // On the live site admins may survey too; that alone must not put them on the list.
+    await db.query(`insert into public.role_permissions (role_id, permission_key) select id, 'surveys.create' from public.roles where key = 'admin' on conflict do nothing`);
+    expect(await scalar<boolean>(db, `select private.user_has_permission($1, 'surveys.create')`, [boss])).toBe(true);
+    const rows = await asUser(db, landOfficer, (tx) => tx.query<{ user_id: string }>(`select * from public.district_surveyors($1)`, [hodan]));
+    expect(rows.rows.map((r) => r.user_id)).not.toContain(boss);
+    await expectError(asUser(db, landOfficer, (tx) => tx.query(`select public.survey_zone_assign($1, $2, null)`, [nbhd, boss])), "VALIDATION: surveyor");
+  });
+
   it("assigns a neighbourhood with its capacity as the target; one open zone per neighbourhood", async () => {
     await expectError(asUser(db, surveyor, (tx) => tx.query(`select public.survey_zone_assign($1, $2, null)`, [nbhd, surveyor])), "PERMISSION_DENIED");
     await expectError(asUser(db, landOfficer, (tx) => tx.query(`select public.survey_zone_assign($1, $2, null)`, [nbhd, karaanSurveyor])), "VALIDATION: surveyor");
