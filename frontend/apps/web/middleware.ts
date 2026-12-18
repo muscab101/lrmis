@@ -24,7 +24,7 @@ const AUTH_FLOW = [/^\/mfa$/, /^\/change-password$/, /^\/reset-password$/];
 const CITIZEN = [/^\/portal(\/|$)/];
 /** Top-level staff sections. Anything else is unknown: a signed-in person gets the 404 page. */
 const STAFF =
-  /^\/(dashboard|incomplete|map|chat|printers|demolished|applications|parcels|owners|surveys|valuation|billing|invoices|payments|collections|cashier|points-of-sale|accounting|transfers|disputes|permits|documents|reports|assistant|messages|locations|audit|admin|design)(\/|$)/;
+  /^\/(dashboard|incomplete|map|chat|printers|demolished|deleted|applications|parcels|apartments|owners|surveys|valuation|billing|invoices|payments|collections|cashier|points-of-sale|accounting|transfers|disputes|permits|documents|reports|assistant|messages|locations|audit|admin|design)(\/|$)/;
 
 const IDLE_COOKIE = "dhulka_last_seen";
 const IDLE_MINUTES = Number(process.env.SESSION_IDLE_MINUTES ?? 30);
