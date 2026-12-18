@@ -4954,7 +4954,8 @@
       "sale": "Sale",
       "gift": "Gift",
       "inheritance": "Inheritance",
-      "court_order": "Court order"
+      "court_order": "Court order",
+      "old_system": "Old system"
     },
     "disputeKinds": {
       "boundary": "Boundary",

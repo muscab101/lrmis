@@ -166,6 +166,7 @@ export default async function IncompletePage({ params, searchParams }: { params:
   const byDistrict = [...over.districts].sort((a, b) => (b.waiting ?? 0) - (a.waiting ?? 0) || (b.owed ?? 0) - (a.owed ?? 0) || label(a).localeCompare(label(b)));
 
   const lists = all.groups.filter((g) => g.count > 0 && g.rows.length > 0);
+  const stacks = twoStacks(lists);
   const failed = [...all.failed.map((k) => t(`groups.${k}`)), ...over.failed.map((k) => t(`parts.${k}`))];
   const nothing =
     failed.length === 0 && lists.length === 0 && waiting.length === 0 && details.length === 0 && !f.waiting && !f.owners_waiting && !f.bills && !f.no_certificate && !f.unprinted && !f.expiring;
@@ -416,28 +417,35 @@ export default async function IncompletePage({ params, searchParams }: { params:
               <h2 className="font-semibold">{t("sections.lists")}</h2>
               <p className="text-muted-foreground text-xs">{t("sections.listsHint")}</p>
             </div>
-            <div className="grid items-start gap-5 lg:grid-cols-2">
-              {lists.map((g) => (
-                <Panel key={g.key} id={g.key} icon={ICONS[g.key]} title={t(`groups.${g.key}`)} count={n(g.count)} hint={t(`hints.${g.key}`)} href={g.href} open={t("openList")}>
-                  <ul className="divide-y">
-                    {g.rows.map((r) => (
-                      <li key={r.id}>
-                        <Link href={r.href} className="hover:bg-muted/40 flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                          <span className="min-w-0">
-                            <Mono className="block truncate">{r.title}</Mono>
-                            {r.detail && <span className="text-muted-foreground block truncate text-xs">{r.detail}</span>}
-                          </span>
-                          <span className="shrink-0 text-end">
-                            {r.amount != null && <span className="block font-medium tabular-nums">{usd(r.amount)}</span>}
-                            {statusText(g.key, r.status) && <span className="bg-muted inline-block rounded-full px-2 py-0.5 text-[11px]">{statusText(g.key, r.status)}</span>}
-                            {r.at && <span className="text-muted-foreground block text-[11px]">{format.dateTime(new Date(r.at), { dateStyle: "medium" })}</span>}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  {g.count > g.rows.length && <p className="text-muted-foreground border-t px-4 py-2 text-xs">{t("andMore", { count: g.count - g.rows.length })}</p>}
-                </Panel>
+            {/* Two stacks on a wide screen, so a short card leaves no hole beside a tall one; one list in the usual order on a phone. */}
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+              {stacks.map((stack, i) => (
+                <div key={i} className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-5">
+                  {stack.map(({ group: g, order }) => (
+                    <div key={g.key} className="min-w-0" style={{ order }}>
+                      <Panel id={g.key} icon={ICONS[g.key]} title={t(`groups.${g.key}`)} count={n(g.count)} hint={t(`hints.${g.key}`)} href={g.href} open={t("openList")}>
+                        <ul className="divide-y">
+                          {g.rows.map((r) => (
+                            <li key={r.id}>
+                              <Link href={r.href} className="hover:bg-muted/40 flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                                <span className="min-w-0">
+                                  <Mono className="block truncate">{r.title}</Mono>
+                                  {r.detail && <span className="text-muted-foreground block truncate text-xs">{r.detail}</span>}
+                                </span>
+                                <span className="shrink-0 text-end">
+                                  {r.amount != null && <span className="block font-medium tabular-nums">{usd(r.amount)}</span>}
+                                  {statusText(g.key, r.status) && <span className="bg-muted inline-block rounded-full px-2 py-0.5 text-[11px]">{statusText(g.key, r.status)}</span>}
+                                  {r.at && <span className="text-muted-foreground block text-[11px]">{format.dateTime(new Date(r.at), { dateStyle: "medium" })}</span>}
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                        {g.count > g.rows.length && <p className="text-muted-foreground border-t px-4 py-2 text-xs">{t("andMore", { count: g.count - g.rows.length })}</p>}
+                      </Panel>
+                    </div>
+                  ))}
+                </div>
               ))}
             </div>
           </section>
@@ -445,6 +453,19 @@ export default async function IncompletePage({ params, searchParams }: { params:
       </div>
     </>
   );
+}
+
+/** Puts each card, in order, under the shorter of two stacks (heights in pixels, close enough to balance them). */
+function twoStacks(lists: IncompleteGroup[]) {
+  const stacks: { group: IncompleteGroup; order: number }[][] = [[], []];
+  const heights = [0, 0];
+  lists.forEach((group, order) => {
+    const rows = group.rows.reduce((sum, r) => sum + 21 + Math.max(r.detail ? 36 : 20, (r.amount != null ? 20 : 0) + (r.status ? 21 : 0) + (r.at ? 17 : 0)), 0);
+    const to = heights[1]! < heights[0]! ? 1 : 0;
+    stacks[to]!.push({ group, order });
+    heights[to]! += 110 + rows + (group.count > group.rows.length ? 33 : 0);
+  });
+  return stacks;
 }
 
 /** A thin bar for a share of the whole (0–100). The number beside it says the same, so it is hidden from screen readers. */

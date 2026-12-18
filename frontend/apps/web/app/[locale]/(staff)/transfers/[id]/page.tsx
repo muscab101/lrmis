@@ -42,7 +42,7 @@ export default async function TransferPage({ params }: { params: Promise<{ local
   if (!tr) notFound();
   const usd = (n: number) => format.number(Number(n), { style: "currency", currency: "USD" });
   const state = transferState(tr.status, tr.review_status);
-  const partyIds = [...tr.from_owners, ...tr.to_owners].map((o) => o.party_id);
+  const partyIds = [...tr.from_owners, ...tr.to_owners].map((o) => o.party_id).filter(Boolean);
   const [land, docs, events, contacts, place] = await Promise.all([
     tr.parcel ? getParcel(tr.parcel.id) : null,
     listTransferDocuments(tr.id),
@@ -75,14 +75,19 @@ export default async function TransferPage({ params }: { params: Promise<{ local
       <p className="text-sm text-muted-foreground">{t("none")}</p>
     ) : (
       <div className="space-y-4">
-        {list.map((o) => {
+        {list.map((o, i) => {
           const c = contacts.find((x) => x.id === o.party_id);
           return (
-            <div key={o.party_id} className="space-y-1 text-sm">
+            <div key={o.party_id ?? i} className="space-y-1 text-sm">
               <p className="flex flex-wrap items-baseline justify-between gap-2">
-                <Link href={`/owners/${o.party_id}`} className="font-medium hover:text-primary">
-                  {o.full_name}
-                </Link>
+                {o.party_id ? (
+                  <Link href={`/owners/${o.party_id}`} className="font-medium hover:text-primary">
+                    {o.full_name}
+                  </Link>
+                ) : (
+                  // An old-system transfer whose person has no owner record here.
+                  <span className="font-medium">{o.full_name}</span>
+                )}
                 <span className="text-xs text-muted-foreground">
                   {ta(`roles.${o.role}`)}
                   {o.share_pct != null && Number(o.share_pct) < 100 && ` · ${Number(o.share_pct)}%`}

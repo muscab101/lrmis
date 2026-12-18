@@ -8,7 +8,7 @@ type OwnerEntry = { party_id: string; full_name: string; role: string; share_pct
 export interface TransferRow {
   id: string;
   number: string;
-  kind: "sale" | "gift" | "inheritance" | "court_order";
+  kind: "sale" | "gift" | "inheritance" | "court_order" | "old_system";
   status: RequestStatus;
   declared_value: number | null;
   from_owners: OwnerEntry[];
