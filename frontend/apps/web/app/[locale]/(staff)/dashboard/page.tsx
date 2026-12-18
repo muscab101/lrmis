@@ -9,15 +9,13 @@ import { AssistantCard } from "@/components/dashboard/assistant-card";
 import { segClass, segGroupClass } from "@/components/shell/tabs";
 import { Gauge, SplitBars, WeekdayBars } from "@/components/dashboard/mini-charts";
 import { LiveRefresh } from "@/components/dashboard/live-refresh";
-import { DeltaPill, StatCard, change } from "@/components/dashboard/stat-card";
+import { StatCard, change } from "@/components/dashboard/stat-card";
 import { TrendChart } from "@/components/dashboard/trend-chart";
 import { Link } from "@/i18n/navigation";
 import { TAX_BILL_ALSO, TAX_BILL_CODE } from "@/lib/fees";
 import { requireStaff } from "@/lib/server/auth";
 import { dashboardKpis, dashboardPeriod } from "@/lib/server/reports";
 import type { ApplicationStatus } from "@dhulka/core/schemas";
-import { OfficeBadge } from "@/components/shell/office-badge";
-import { userOffice } from "@/lib/server/office";
 
 export async function generateMetadata() {
   const t = await getTranslations("dashboard");
@@ -55,7 +53,7 @@ export default async function DashboardPage({ params, searchParams }: { params: 
   const range = (RANGES as readonly number[]).includes(Number((await searchParams).range)) ? Number((await searchParams).range) : 30;
 
   // "My work" (each job's waiting work) is on the Incomplete page.
-  const [kpis, period, office] = await Promise.all([dashboardKpis(), dashboardPeriod(range), userOffice()]);
+  const [kpis, period] = await Promise.all([dashboardKpis(), dashboardPeriod(range)]);
 
   const usd = (n: number, compact = false) =>
     format.number(Number(n), { style: "currency", currency: "USD", maximumFractionDigits: compact ? 1 : 0, notation: compact ? "compact" : "standard" });
@@ -93,18 +91,16 @@ export default async function DashboardPage({ params, searchParams }: { params: 
 
   return (
     <div className="space-y-5">
-      {/* Header: greeting, one line with the office, the days shown and the live time, then the period switch. */}
+      {/* Header: greeting and live time, then the period switch. The office is in the top bar. */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("greeting", { name: firstName })}</h1>
-          <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <OfficeBadge office={office} />
-            <span>{rangeLabel}</span>
+          <div className="mt-1">
             <LiveRefresh label={t("updatedAt", { time: format.dateTime(new Date(), { hour: "2-digit", minute: "2-digit" }) })} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <nav className={segGroupClass} aria-label={t("periodLabel")}>
+          <nav className={segGroupClass} aria-label={t("periodLabel")} title={rangeLabel}>
             {RANGES.map((r) => (
               <Link
                 key={r}
@@ -192,28 +188,20 @@ export default async function DashboardPage({ params, searchParams }: { params: 
                 </span>
               }
             >
-              <div className="grid gap-4 lg:grid-cols-[13rem_1fr]">
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-3xl font-semibold tracking-tight tabular-nums">{usd(period.collected.cur)}</p>
-                    <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
-                      <DeltaPill pct={change(Number(period.collected.cur), Number(period.collected.prev))} newLabel={t("newLabel")} />
-                      {t("vsLastPeriod")}
-                    </p>
-                  </div>
-                  {billed && (
-                    <dl className="space-y-2 text-sm">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">{t("billed")}</dt>
-                        <dd className="font-medium tabular-nums">{usd(billed.cur)}</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">{t("outstanding")}</dt>
-                        <dd className="text-warning font-medium tabular-nums">{usd(billed.outstanding)}</dd>
-                      </div>
-                    </dl>
-                  )}
-                </div>
+              {/* The collected amount is in the first card above. */}
+              <div className="space-y-4">
+                {billed && (
+                  <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                    <div className="flex gap-2">
+                      <dt className="text-muted-foreground">{t("billed")}</dt>
+                      <dd className="font-medium tabular-nums">{usd(billed.cur)}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="text-muted-foreground">{t("outstanding")}</dt>
+                      <dd className="text-warning font-medium tabular-nums">{usd(billed.outstanding)}</dd>
+                    </div>
+                  </dl>
+                )}
                 <TrendChart series={period.series.map((p) => ({ day: p.day, collected: Number(p.collected), billed: Number(p.billed) }))} labels={{ collected: t("collected"), billed: t("billed") }} />
               </div>
               <div className="mt-5 border-t pt-4">
