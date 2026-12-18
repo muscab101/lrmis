@@ -126,3 +126,54 @@ describe("anniversary from registration (0308)", () => {
     await db.query(`update public.parcels set status = 'registered' where id = $1`, [parcel]);
   });
 });
+
+describe("land with no house type (0381)", () => {
+  const year = new Date().getUTCFullYear();
+  let nb: string;
+  let n = 300;
+  const land = async (type: string | null, bills: { period: number; tax: number; penalty?: number; status?: string; fee?: string }[]) => {
+    n++;
+    const id = await scalar<string>(
+      db,
+      `insert into public.parcels (pun, account_no, district_id, neighbourhood_id, land_use, area_m2, plot_width_m, plot_length_m, property_type, geom, status, registered_at, tax_anniversary)
+       values ($1, $2, $3, $4, 'residential', 100, 10, 10, $5, extensions.st_setsrid(extensions.st_geomfromgeojson($6), 4326), 'registered', $7::date, $7::date) returning id`,
+      [`BN-HDN-012-000${n}`, `HDN0000${n}`, hodan, nb, type, JSON.stringify(square(45.3 + n * 0.001, 2.04, 0.0001)), yearsAgo(3)],
+    );
+    for (const b of bills) {
+      const inv = await scalar<string>(
+        db,
+        `insert into public.invoices (number, parcel_id, district_id, fee_type_id, period, issue_date, due_date, total, status)
+         select $1, $2, $3, f.id, $4::text, make_date($4::text::int, 1, 5), make_date($4::text::int, 3, 5), $5, $6::public.invoice_status from public.fee_types f where f.code = $7 returning id`,
+        [`T-${n}-${b.period}-${b.fee ?? "t"}`, id, hodan, String(b.period), b.tax + (b.penalty ?? 0), b.status ?? "issued", b.fee ?? "property_tax"],
+      );
+      await db.query(`insert into public.invoice_lines (invoice_id, kind, description, amount) values ($1, 'tax', 'Land tax', $2)`, [inv, b.tax]);
+      if (b.penalty) await db.query(`insert into public.invoice_lines (invoice_id, kind, description, amount) values ($1, 'penalty', 'Late', $2)`, [inv, b.penalty]);
+    }
+    return id;
+  };
+  const bill = (id: string) =>
+    scalar<{ total: string; line: string } | null>(
+      db,
+      `select row_to_json(x) from (select i.total, (select string_agg(l.description, ';') from public.invoice_lines l where l.invoice_id = i.id) as line
+         from public.invoices i where i.parcel_id = $1 and i.period = $2 and i.run_id is not null) x`,
+      [id, String(year)],
+    ).catch(() => null);
+
+  it("gets last year's tax (without the late penalty), a typed land its own price, and unknown land is skipped", async () => {
+    nb = await scalar<string>(db, `select neighbourhood_id::text from public.parcels where id = $1`, [parcel]);
+    const same = await land(null, [{ period: year - 2, tax: 99 }, { period: year - 1, tax: 42.25, penalty: 2.11 }]);
+    const first = await land(null, [{ period: year - 1, tax: 30, fee: "property_bill" }]);
+    const typed = await land("anniv", [{ period: year - 1, tax: 42.25 }]);
+    const never = await land(null, []);
+    const cancelled = await land(null, [{ period: year - 1, tax: 10, status: "cancelled" }]);
+    const old = await land(null, [{ period: year - 2, tax: 10 }]);
+    await db.query(`select private.billing_anniversary_daily()`);
+    expect(await bill(same)).toEqual({ total: 42.25, line: `Tax bill ${year} (same as ${year - 1})` });
+    expect(Number((await bill(first))?.total)).toBe(30);
+    expect(Number((await bill(typed))?.total)).toBe(50);
+    expect((await bill(typed))?.line).toContain("100.0 m² × 0.5");
+    for (const id of [never, cancelled, old]) expect(await bill(id)).toBeNull();
+    // Once only.
+    expect((await scalar<{ bills: number }>(db, `select private.billing_anniversary_daily()`)).bills).toBe(0);
+  });
+});

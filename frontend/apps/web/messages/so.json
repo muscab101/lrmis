@@ -3605,7 +3605,7 @@
     "previewTitle": "Horudhac",
     "parcelsInScope": "Dhulalka ku jira",
     "exceptions": {
-      "no_assessment": "Cabbir ama nooc lagu qiimeeyo ma leh (la dhaafay)",
+      "no_assessment": "Nooc guri iyo biil canshuureed sannadkii hore ma leh (la dhaafay)",
       "already_invoiced": "Sannadkan horay ayaa loo biilay (la dhaafay)",
       "zero_amount": "Wax lagu bixiyo ma jiro (laga booday)",
       "not_registered_yet": "Sannadkaas weli lama diiwaangelin (la dhaafay)"

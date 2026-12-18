@@ -3605,7 +3605,7 @@
     "previewTitle": "Preview",
     "parcelsInScope": "Parcels in scope",
     "exceptions": {
-      "no_assessment": "No size or type to price it (skipped)",
+      "no_assessment": "No house type and no tax bill the year before (skipped)",
       "already_invoiced": "Already billed for this year (skipped)",
       "zero_amount": "Nothing to pay (skipped)",
       "not_registered_yet": "Not registered yet in that year (skipped)"
