@@ -6,17 +6,15 @@ import { IMPERSONATION_COOKIE, openImpersonation } from "./lib/impersonation";
 
 const intl = createIntlMiddleware(routing);
 
-/** Paths (after the locale) anyone can open. */
+/** The only paths (after the locale) that open without signing in. Every other address, known or not, goes to the sign-in page. */
 const PUBLIC = [
   /^\/$/,
   /^\/login$/,
   /^\/citizen\/login$/,
   /^\/forgot-password$/,
   /^\/setup$/,
-  /^\/design$/,
   /^\/verify(\/|$)/,
   /^\/pay\//,
-  /^\/track(\/|$)/,
   /^\/notices$/,
   /^\/agent-print\//,
 ];
@@ -24,9 +22,9 @@ const PUBLIC = [
 const AUTH_FLOW = [/^\/mfa$/, /^\/change-password$/, /^\/reset-password$/];
 /** Citizen portal. Everything else is the staff area. */
 const CITIZEN = [/^\/portal(\/|$)/];
-/** Top-level staff sections. Anything else is unknown and gets the 404 page, not a sign-in prompt. */
+/** Top-level staff sections. Anything else is unknown: a signed-in person gets the 404 page. */
 const STAFF =
-  /^\/(dashboard|incomplete|map|chat|printers|demolished|applications|parcels|owners|surveys|valuation|billing|invoices|payments|collections|cashier|points-of-sale|accounting|transfers|disputes|permits|documents|reports|assistant|messages|locations|audit|admin)(\/|$)/;
+  /^\/(dashboard|incomplete|map|chat|printers|demolished|applications|parcels|owners|surveys|valuation|billing|invoices|payments|collections|cashier|points-of-sale|accounting|transfers|disputes|permits|documents|reports|assistant|messages|locations|audit|admin|design)(\/|$)/;
 
 const IDLE_COOKIE = "dhulka_last_seen";
 const IDLE_MINUTES = Number(process.env.SESSION_IDLE_MINUTES ?? 30);
@@ -84,13 +82,14 @@ export async function middleware(request: NextRequest) {
   const isAuthFlow = AUTH_FLOW.some((r) => r.test(path));
   const isCitizen = CITIZEN.some((r) => r.test(path));
   const isStaff = !isPublic && !isAuthFlow && !isCitizen;
-  if (isStaff && !STAFF.test(path)) return response;
+  if (isPublic) return response;
+  const isUnknown = isStaff && !STAFF.test(path);
 
   if (!user) {
-    if (isPublic) return response;
-    return redirectTo(isCitizen ? "/citizen/login" : "/login", { next: request.nextUrl.pathname });
+    // An unknown address has no page to come back to after signing in.
+    return redirectTo(isCitizen ? "/citizen/login" : "/login", isUnknown ? undefined : { next: request.nextUrl.pathname });
   }
-  if (isPublic) return response;
+  if (isUnknown) return response;
 
   const { data } = await supabase.rpc("my_session_state");
   const state = data as SessionState | null;
@@ -158,5 +157,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except API routes, auth callbacks, Next internals and static files.
-  matcher: ["/((?!api|auth|_next|_vercel|.*\\..*).*)"],
+  // Pages always start with the language, so those are always checked, even with a dot in the address.
+  matcher: ["/((?!api|auth|_next|_vercel|.*\\..*).*)", "/(en|so)/:path*"],
 };
