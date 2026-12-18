@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, ChevronDown, Download, Eye, Receipt, SlidersHorizontal } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { NumberPager } from "@/components/admin/number-pager";
+import { CancelInvoiceIcon } from "@/components/billing/invoice-actions";
 import { InvoicePrintNow } from "@/components/billing/invoice-print-now";
 import { InvoiceTools } from "@/components/billing/invoice-tools";
 import { PAGE_SIZES } from "@/components/billing/page-sizes";
@@ -39,6 +40,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const format = await getFormatter();
   const sp = await searchParams;
   const canPrint = viewer.can("invoices.print");
+  const canCancel = viewer.can("invoices.cancel");
   const canCollect = viewer.can("cashier.view");
   const f = invoicePageFilters(sp);
   const page = Math.max(1, Number(sp.page) || 1);
@@ -56,9 +58,9 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
     billingCounts(),
     myDistricts(),
     supabase.from("fee_types").select("code, name_so, name_en, active").order("sort").order("name_en"),
-    supabase.from("invoices").select("period").order("period", { ascending: false }).limit(1000),
+    supabase.rpc("invoice_years"),
   ]);
-  const years = [...new Set(((periods.data ?? []) as { period: string }[]).map((r) => r.period.slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))];
+  const years = (periods.data ?? []) as string[];
   const nm = (o: { name_so: string | null; name_en: string | null }) => (locale === "so" ? o.name_so : o.name_en) ?? "";
 
   // Everything the URL carries, so sorting, paging and the page size keep the filter and search.
@@ -355,6 +357,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                             </Button>
                           )}
                           {i.status !== "cancelled" && canPrint && <InvoicePrintNow id={i.id} iconOnly />}
+                          {canCancel && i.status === "issued" && !(Number(i.paid) > 0) && <CancelInvoiceIcon id={i.id} number={i.number} />}
                         </div>
                       </TableCell>
                     </TableRow>

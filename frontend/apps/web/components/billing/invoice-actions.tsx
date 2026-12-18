@@ -4,6 +4,7 @@ import { Button } from "@dhulka/ui/button";
 import { Field } from "@dhulka/ui/field";
 import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input, Textarea } from "@dhulka/ui/input";
+import { XCircle } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { cancelInvoiceAction, createInvoiceAction } from "@/app/[locale]/(staff)/billing/actions";
@@ -20,7 +21,6 @@ interface Props {
 export function InvoiceActions({ invoice, me, can }: Props) {
   const t = useTranslations("billing");
   const [cancelling, setCancelling] = useState(false);
-  const [reason, setReason] = useState("");
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -31,23 +31,46 @@ export function InvoiceActions({ invoice, me, can }: Props) {
         </Button>
       )}
 
-      <FormDialog
-        open={cancelling}
-        onOpenChange={setCancelling}
-        title={t("cancelInvoiceTitle")}
-        description={t("cancelInvoiceBody")}
-        confirmLabel={t("cancelInvoice")}
-        destructive
-        successMessage={t("invoiceCancelled")}
-        submit={() => cancelInvoiceAction({ id: invoice.id, reason })}
-      >
-        {(fe) => (
-          <Field id="reason" label={t("reason")} error={fe("reason")} required>
-            <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-        )}
-      </FormDialog>
+      <CancelInvoiceDialog id={invoice.id} open={cancelling} onOpenChange={setCancelling} />
     </div>
+  );
+}
+
+/** Asks for the reason, then cancels the bill. It stays on record as cancelled. */
+function CancelInvoiceDialog({ id, number, open, onOpenChange }: { id: string; number?: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations("billing");
+  const [reason, setReason] = useState("");
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={number ? t("cancelInvoiceNumber", { number }) : t("cancelInvoiceTitle")}
+      description={t("cancelInvoiceBody")}
+      confirmLabel={t("cancelInvoice")}
+      destructive
+      successMessage={t("invoiceCancelled")}
+      submit={() => cancelInvoiceAction({ id, reason })}
+    >
+      {(fe) => (
+        <Field id="reason" label={t("reason")} error={fe("reason")} required>
+          <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      )}
+    </FormDialog>
+  );
+}
+
+/** The bill list: take a wrong or extra unpaid bill out, straight from its row. */
+export function CancelInvoiceIcon({ id, number }: { id: string; number: string }) {
+  const t = useTranslations("billing");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" size="icon-sm" className="text-danger" aria-label={t("cancelInvoice")} title={t("cancelInvoice")} onClick={() => setOpen(true)}>
+        <XCircle aria-hidden />
+      </Button>
+      {open && <CancelInvoiceDialog id={id} number={number} open onOpenChange={setOpen} />}
+    </>
   );
 }
 

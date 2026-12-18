@@ -66,7 +66,8 @@ export default async function UserDetailPage({ params, searchParams }: { params:
   // Powers: what the roles give, and what was given or taken away for this user only (Super Admin sets these).
   const fromRole = [...new Set(roleIds.flatMap((r) => rolePermissions[r] ?? []))];
   const overrideRows = (overrides.data ?? []) as { permission_key: string; allow: boolean }[];
-  const recordTotal = ((records.data ?? {}) as { total?: number }).total ?? 0;
+  // Unknown (the check failed) is not "none": permanent delete stays hidden then.
+  const recordTotal = (records.data as { total?: number } | null)?.total ?? null;
   // Desks the user may work at: those in their districts (all of them for an all-districts account).
   type DeskJoin = { id: string; code: string; name: string; district_id: string | null; districts: { name_so: string; name_en: string } | null };
   const districtIds = new Set(districts.map((d) => d.id));

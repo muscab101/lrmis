@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
 /** Server-rendered pager: the page number lives in the URL. Arrow and word stay on one line, also when greyed out. */
-export async function Pager({ page, pages, href }: { page: number; pages: number; href: (page: number) => string }) {
+export async function Pager({ page, pages, more, href }: { page: number; pages: number; /** The last page is not known, only that there is another one. */ more?: boolean; href: (page: number) => string }) {
   const t = await getTranslations("common");
   const prev = (
     <>
@@ -20,7 +20,7 @@ export async function Pager({ page, pages, href }: { page: number; pages: number
   );
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm">
-      <span className="text-muted-foreground">{t("pageOf", { page, pages })}</span>
+      <span className="text-muted-foreground">{more === undefined ? t("pageOf", { page, pages }) : t("pageNo", { page })}</span>
       <div className="flex gap-2">
         {page > 1 ? (
           <Button variant="outline" size="sm" className="whitespace-nowrap" asChild>

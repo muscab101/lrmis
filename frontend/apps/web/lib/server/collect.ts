@@ -28,10 +28,25 @@ export interface CollectHouse {
   bills: CollectBill[];
 }
 
-/** Registered houses in the cashier's districts that still owe money, with their unpaid bills. */
+/** How many unpaid bills the cashier's list shows; the rest are found by searching. */
+export const COLLECT_ROWS = 200;
+
+export interface CollectTotals {
+  houses: number;
+  bills: number;
+  due: number;
+}
+
+/** Everything still owed on registered houses in the cashier's districts, not only the rows shown. */
+export async function collectTotals(): Promise<CollectTotals> {
+  const supabase = await createClient();
+  return unwrap(await supabase.rpc("cashier_collect_totals", {}), "collect totals") as CollectTotals;
+}
+
+/** Registered houses in the cashier's districts that still owe money, with their unpaid bills (the first ones). */
 export async function housesToCollect(): Promise<CollectHouse[]> {
   const supabase = await createClient();
-  const rows = unwrap(await supabase.rpc("cashier_to_collect", {}), "to collect") as (CollectBill & Omit<CollectHouse, "due" | "bills">)[];
+  const rows = unwrap(await supabase.rpc("cashier_to_collect", { p_limit: COLLECT_ROWS }), "to collect") as (CollectBill & Omit<CollectHouse, "due" | "bills">)[];
   const houses = new Map<string, CollectHouse>();
   for (const r of rows) {
     const h =

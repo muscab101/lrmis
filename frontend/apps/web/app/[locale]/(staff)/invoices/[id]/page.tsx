@@ -136,7 +136,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
                     <Mono>{inv.run.number}</Mono>
                   </Link>,
                 ],
-                inv.penalty_applied_at && [t("penalty"), date(inv.penalty_applied_at)],
+                // Old imported bills carry the date only so the nightly penalty skips them: nothing was added to those.
+                inv.penalty_applied_at && inv.invoice_lines.some((l) => l.kind === "penalty") && [t("penalty"), date(inv.penalty_applied_at)],
                 inv.note && [t("noteLabel"), inv.note],
               ]}
             />

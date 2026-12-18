@@ -21,6 +21,7 @@
     "loading": "Waa la soo rarayaa…",
     "previous": "Hore",
     "next": "Xiga",
+    "pageNo": "Bogga {page}",
     "pageOf": "Bogga {page} ee {pages}",
     "on": "Shidan",
     "off": "Dansan",
@@ -3702,7 +3703,7 @@
     "creditNoteRequested": "Warqadda dhimista waa la codsaday.",
     "amount": "Lacag",
     "cancelInvoiceTitle": "Ma la joojinayaa biilkan?",
-    "cancelInvoiceBody": "Biilasha aan lacag lagu bixin oo keliya ayaa la joojin karaa.",
+    "cancelInvoiceBody": "Biilasha aan lacag lagu bixin oo keliya ayaa la joojin karaa. Biilka lacagtiisa lama rabo mar dambe, diiwaankana wuxuu ku hadhayaa isagoo la joojiyay.",
     "invoiceCancelled": "Biilka waa la joojiyay.",
     "paymentPlanBody": "U kala qaybi waxa milkiiluhu leeyahay qaybo bille ah. Ganaaxa daahitaanka wuu istaagayaa inta qorshuhu sugayo ama shaqeynayo.",
     "planRequested": "Qorshaha bixinta waa la codsaday.",
@@ -3875,7 +3876,8 @@
       "punNeeded": "Qor PUN-ka dhulka.",
       "make": "Samee biilka",
       "made": "Biilka {number} waa la sameeyay: {total}."
-    }
+    },
+    "cancelInvoiceNumber": "Ma la joojinayaa biilka {number}?"
   },
   "pay": {
     "title": "Bixi biilkaaga",
@@ -4122,7 +4124,8 @@
       "houseTotal": "{amount} wadar ahaan",
       "takePayment": "Qaado lacag-bixin",
       "colHouseNo": "Lambarka guriga",
-      "colAccountNo": "Lambarka akoonka"
+      "colAccountNo": "Lambarka akoonka",
+      "firstOnly": "Waxaa muuqda {shown} ka mid ah {all} biil oo aan la bixin. Si aad mid kale u hesho, kor ka raadi lambarka biilka, PUN-ka ama guriga."
     },
     "cardPrint": {
       "title": "Daabacaadda kaarka aqoonsiga",

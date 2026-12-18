@@ -7,6 +7,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { z } from "zod";
 import { Pager } from "@/components/admin/pager";
 import { Link } from "@/i18n/navigation";
+import { unwrap } from "@/lib/server/action";
 import { requirePermission } from "@/lib/server/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AuditFilters } from "./audit-filters";
@@ -47,12 +48,14 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
   const q = querySchema.parse(await searchParams);
   const supabase = await createClient();
 
-  let req = supabase.from("audit_log").select("id, at, actor_email, action, table_name, record_id, before, after, ip, request_id", { count: "exact" });
+  let req = supabase.from("audit_log").select("id, at, actor_email, action, table_name, record_id, before, after, ip, request_id");
   if (q.action) req = req.ilike("action", `${q.action.replace(/[%_]/g, "")}%`);
   if (q.table) req = req.eq("table_name", q.table);
   if (q.record) req = req.eq("record_id", q.record);
-  const { data, count } = await req.order("at", { ascending: false }).range((q.page - 1) * PAGE, q.page * PAGE - 1);
-  const rows = (data ?? []) as {
+  // One row more than the page tells whether there is a next page; counting millions of rows took too long.
+  const data = unwrap(await req.order("at", { ascending: false }).range((q.page - 1) * PAGE, q.page * PAGE), "audit");
+  const hasNext = (data ?? []).length > PAGE;
+  const rows = (data ?? []).slice(0, PAGE) as {
     id: number;
     at: string;
     actor_email: string | null;
@@ -140,7 +143,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
             </TableBody>
           </Table>
         )}
-        <Pager page={q.page} pages={Math.max(1, Math.ceil((count ?? 0) / PAGE))} href={qs} />
+        <Pager page={q.page} pages={hasNext ? q.page + 1 : q.page} more={hasNext} href={qs} />
       </Card>
     </>
   );

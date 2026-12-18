@@ -7,7 +7,7 @@ import { CardPrintBill } from "@/components/payments/card-print-bill";
 import { ToCollect } from "@/components/payments/to-collect";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
-import { housesToCollect } from "@/lib/server/collect";
+import { collectTotals, housesToCollect } from "@/lib/server/collect";
 import { listPayments, listPointsOfSale, myOpenShift } from "@/lib/server/payments";
 import { availableOnlineProviders } from "@/lib/server/providers";
 import { createClient } from "@/lib/supabase/server";
@@ -46,8 +46,9 @@ export default async function CashierPage({
   }
   const find = ((await searchParams).find ?? "").slice(0, 40);
   // Every registered house in the district that still owes: the cashier collects from this list, only while a shift is open.
-  const houses = shift ? await housesToCollect() : [];
-  const [points, taken] = await Promise.all([
+  const [houses, totals, points, taken] = await Promise.all([
+    shift ? housesToCollect() : [],
+    shift ? collectTotals() : null,
     shift
       ? []
       : listPointsOfSale({
@@ -103,7 +104,7 @@ export default async function CashierPage({
         </div>
       )}
       {shift && (
-        <ToCollect houses={houses} shiftOpen />
+        <ToCollect houses={houses} totals={totals!} shiftOpen />
       )}
       <CardPrintBill />
     </>

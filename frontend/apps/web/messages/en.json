@@ -21,6 +21,7 @@
     "loading": "Loading…",
     "previous": "Previous",
     "next": "Next",
+    "pageNo": "Page {page}",
     "pageOf": "Page {page} of {pages}",
     "on": "On",
     "off": "Off",
@@ -3702,7 +3703,7 @@
     "creditNoteRequested": "Credit note requested.",
     "amount": "Amount",
     "cancelInvoiceTitle": "Cancel this invoice?",
-    "cancelInvoiceBody": "Only invoices with no payments can be cancelled.",
+    "cancelInvoiceBody": "Only invoices with no payments can be cancelled. The bill stops being owed and stays on record as cancelled.",
     "invoiceCancelled": "Invoice cancelled.",
     "paymentPlanBody": "Split what the owner owes into monthly instalments. Late penalties stop while the plan is pending or active.",
     "planRequested": "Payment plan requested.",
@@ -3875,7 +3876,8 @@
       "punNeeded": "Type the land's PUN.",
       "make": "Make the bill",
       "made": "Bill {number} made: {total}."
-    }
+    },
+    "cancelInvoiceNumber": "Cancel bill {number}?"
   },
   "pay": {
     "title": "Pay your invoice",
@@ -4122,7 +4124,8 @@
       "houseTotal": "{amount} in all",
       "takePayment": "Take payment",
       "colHouseNo": "House no.",
-      "colAccountNo": "Account no."
+      "colAccountNo": "Account no.",
+      "firstOnly": "Showing the first {shown} of {all} unpaid bills. To find another one, search for its bill number, PUN or house above."
     },
     "cardPrint": {
       "title": "ID card print",

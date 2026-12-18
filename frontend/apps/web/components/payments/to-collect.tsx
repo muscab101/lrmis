@@ -5,27 +5,28 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { HandCoins } from "lucide-react";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import type { CollectHouse } from "@/lib/server/collect";
+import type { CollectHouse, CollectTotals } from "@/lib/server/collect";
 import { fullHouseNo } from "@/lib/house-no";
 
 /**
  * Cashier → To collect: a table of the registered houses in the desk's district that still owe, one line per unpaid bill.
  * "Take payment" opens the cash payment form on that bill. Card payments are for citizens only (online).
  */
-export async function ToCollect({ houses, shiftOpen }: { houses: CollectHouse[]; shiftOpen: boolean }) {
+export async function ToCollect({ houses, totals, shiftOpen }: { houses: CollectHouse[]; totals: CollectTotals; shiftOpen: boolean }) {
   const t = await getTranslations("payments.collect");
   const format = await getFormatter();
   const lang = await getLocale();
   const usd = (n: number) => format.number(n, { style: "currency", currency: "USD" });
-  const total = houses.reduce((s, h) => s + h.due, 0);
+  const shown = houses.reduce((n, h) => n + h.bills.length, 0);
   return (
     <Card className="mt-5 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
         <div>
           <h2 className="font-medium">{t("title")}</h2>
           <p className="text-muted-foreground text-xs">{shiftOpen ? t("subtitle") : t("openShiftFirst")}</p>
+          {shown < totals.bills && <p className="text-muted-foreground text-xs">{t("firstOnly", { shown, all: totals.bills })}</p>}
         </div>
-        <div className="text-sm tabular-nums">{t("summary", { houses: houses.length, amount: usd(total) })}</div>
+        <div className="text-sm tabular-nums">{t("summary", { houses: totals.houses, amount: usd(totals.due) })}</div>
       </div>
       {houses.length === 0 ? (
         <EmptyState icon={<HandCoins />} title={t("empty")} description={t("emptyBody")} />
@@ -88,7 +89,7 @@ export async function ToCollect({ houses, shiftOpen }: { houses: CollectHouse[];
             )}
             <TableRow>
               <TableCell colSpan={7} className="text-end text-sm font-medium tabular-nums">
-                {t("summary", { houses: houses.length, amount: usd(total) })}
+                {t("summary", { houses: totals.houses, amount: usd(totals.due) })}
               </TableCell>
             </TableRow>
           </TableBody>
