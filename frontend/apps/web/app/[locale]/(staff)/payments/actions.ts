@@ -9,6 +9,7 @@ import { parcelForCashier } from "@/lib/server/payments";
 import { getProvider, ingestEvent } from "@/lib/server/providers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePun, punFilter } from "@/lib/pun";
+import { landCredit } from "@/lib/server/land-credit";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "validation.date");
 const money = z.coerce.number().positive("validation.amount").max(100_000_000, "validation.amount");
@@ -52,7 +53,7 @@ export const findParcelAction = defineAction(
     if (!out) throw new AppFailure("NOT_FOUND", undefined, { pun: ["validation.pun_not_found"] });
     // District cashiers only collect for registered land (0298): partial land is registered first.
     if (["draft", "surveyed", "verified"].includes(out.parcel.status)) throw new AppFailure("CONFLICT", { detail: "cashier_partial" });
-    return out;
+    return { ...out, credit: await landCredit(out.parcel.id) };
   },
 );
 

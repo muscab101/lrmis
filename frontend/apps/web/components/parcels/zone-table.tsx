@@ -5,11 +5,15 @@ import { EmptyState, Mono } from "@dhulka/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@dhulka/ui/table";
 import { Route } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { ZoneRowActions } from "@/components/parcels/zone-row-actions";
 import { Link } from "@/i18n/navigation";
 import type { ZoneRow } from "@/lib/server/zones";
 
-/** Assigned zones with their progress (houses recorded since assignment out of the target). Work happens on the zone's page (Open). */
-export function ZoneTable({ rows, me }: { rows: ZoneRow[]; me: string }) {
+/**
+ * Assigned zones with their progress (houses recorded since assignment out of the target). Work happens on the zone's
+ * page: its name, or Open. Whoever gives out zones (`manage`) gets Change surveyor and Cancel instead of Open.
+ */
+export function ZoneTable({ rows, me, manage }: { rows: ZoneRow[]; me: string; manage?: { change: boolean; cancel: boolean } }) {
   const t = useTranslations("yetToRegister.zones");
   const locale = useLocale();
   const format = useFormatter();
@@ -58,9 +62,13 @@ export function ZoneTable({ rows, me }: { rows: ZoneRow[]; me: string }) {
                   {z.assigned_by && <div>{z.assigned_by}</div>}
                 </TableCell>
                 <TableCell className="text-end">
-                  <Button size="sm" variant="outline" asChild>
-                    <Link href={`/surveys/zones/${z.id}`}>{t("open")}</Link>
-                  </Button>
+                  {manage?.change || manage?.cancel ? (
+                    z.status === "open" && <ZoneRowActions zone={z} name={name(z)} canChange={manage.change} canCancel={manage.cancel} />
+                  ) : (
+                    <Button size="sm" variant="outline" asChild>
+                      <Link href={`/surveys/zones/${z.id}`}>{t("open")}</Link>
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             );

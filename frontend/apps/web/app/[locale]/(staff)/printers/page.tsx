@@ -158,7 +158,7 @@ export default async function PrintersPage({ params }: { params: Promise<{ local
           <CardHeader>
             <CardTitle className="text-base">{t("jobsTitle")}</CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="p-0 sm:p-0">
             <Table>
               <TableHeader>
                 <TableRow>

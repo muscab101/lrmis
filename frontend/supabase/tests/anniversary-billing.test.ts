@@ -48,10 +48,15 @@ beforeAll(async () => {
   await db.query(`update public.settings set value = to_jsonb($1::text) where key = 'billing.anniversary_from'`, [yearsAgo(1)]);
 });
 
-describe("billing on each property's anniversary", () => {
-  it("a certificate lasts until the property's next anniversary", async () => {
-    expect(await scalar<string>(db, `select private.next_anniversary($1::date)::text`, [yearsAgo(1)])).toBe(iso(new Date(new Date().setUTCFullYear(new Date().getUTCFullYear() + 1))));
-    expect(await scalar<string>(db, `select private.last_anniversary($1::date)::text`, [yearsAgo(1)])).toBe(iso(new Date()));
+describe("yearly billing on 1 January", () => {
+  it("the yearly day is 1 January for every property, first the year after it was registered (0387)", async () => {
+    const y = new Date().getUTCFullYear();
+    const last = (d: string) => scalar<string | null>(db, `select private.last_anniversary($1::date)::text`, [d]);
+    expect(await scalar<string>(db, `select private.next_anniversary($1::date)::text`, [yearsAgo(1)])).toBe(`${y + 1}-01-01`);
+    expect(await scalar<string>(db, `select private.next_anniversary(current_date)::text`)).toBe(`${y + 1}-01-01`);
+    expect(await last(yearsAgo(1))).toBe(`${y}-01-01`);
+    expect(await last(`${y - 1}-12-31`)).toBe(`${y}-01-01`);
+    expect(await last(`${y}-01-01`)).toBeNull();
   });
 
   it("on the anniversary: the old certificate expires and the year's tax bill is made (once)", async () => {
@@ -173,7 +178,28 @@ describe("land with no house type (0381)", () => {
     expect(Number((await bill(typed))?.total)).toBe(50);
     expect((await bill(typed))?.line).toContain("100.0 m² × 0.5");
     for (const id of [never, cancelled, old]) expect(await bill(id)).toBeNull();
+    // Land that can't be priced doesn't use up the places, and each call makes only so many (0387).
+    const more = [await land("anniv", []), await land("anniv", []), await land(null, [{ period: year - 1, tax: 7 }])];
+    const some = async () => (await scalar<{ bills: number }>(db, `select private.billing_anniversary_daily(2)`)).bills;
+    expect([await some(), await some(), await some()]).toEqual([2, 1, 0]);
+    for (const id of more) expect(await bill(id)).not.toBeNull();
     // Once only.
     expect((await scalar<{ bills: number }>(db, `select private.billing_anniversary_daily()`)).bills).toBe(0);
+  });
+});
+
+describe("a certificate from before the 1 January rule (0387)", () => {
+  it("gives way to the new one when the year's bill is paid, and one that runs far enough is kept", async () => {
+    const y = new Date().getUTCFullYear();
+    const cert = () => db.query<{ id: string; ends: string }>(`select id, expires_at::date::text as ends from public.issued_documents where parcel_id = $1 and type = 'certificate' and status = 'valid'`, [parcel]);
+    const before = (await cert()).rows[0]!;
+    expect(before.ends).toBe(`${y + 1}-01-01`);
+    expect(await scalar<string | null>(db, `select private.try_auto_certificate($1)`, [parcel])).toBeNull();
+    await db.query(`update public.issued_documents set expires_at = make_date($2::int, 12, 31) where id = $1`, [before.id, y]);
+    const fresh = await scalar<string | null>(db, `select private.try_auto_certificate($1)`, [parcel]);
+    const now = (await cert()).rows;
+    // On 31 December itself the old one has ended anyway; either way exactly one valid certificate is left, the new one.
+    expect(now.map((c) => [c.id, c.ends])).toEqual([[fresh, `${y + 1}-01-01`]]);
+    expect(await scalar<string>(db, `select status::text from public.issued_documents where id = $1`, [before.id])).toBe("expired");
   });
 });

@@ -63,6 +63,22 @@ describe("survey zones", () => {
     await expectError(asUser(db, landOfficer, (tx) => tx.query(`select public.survey_zone_assign($1, $2, 10)`, [nbhd, surveyor2])), "CONFLICT: zone_open");
   });
 
+  it("a zone given to the wrong surveyor goes to another one, and back; nothing else changes", async () => {
+    const change = (who: string, to: string | null) => asUser(db, who, (tx) => tx.query(`select public.survey_zone_reassign($1, $2)`, [zone, to]));
+    await expectError(change(surveyor, surveyor2), "PERMISSION_DENIED");
+    await expectError(change(landOfficer, karaanSurveyor), "VALIDATION: surveyor");
+    await expectError(change(landOfficer, surveyor), "VALIDATION: surveyor");
+    await expectError(change(landOfficer, null), "VALIDATION: surveyor");
+    await change(landOfficer, surveyor2);
+    const list = (who: string) => asUser(db, who, (tx) => tx.query(`select * from public.survey_zone_list(true)`));
+    expect([(await list(surveyor)).rows.length, (await list(surveyor2)).rows.length]).toEqual([0, 1]);
+    expect(await scalar<number>(db, `select count(*)::int from public.notifications where user_id = $1 and kind = 'survey_zone.removed'`, [surveyor])).toBe(1);
+    const z = await db.query(`select target, note, status from public.survey_zones where id = $1`, [zone]);
+    expect(z.rows[0]).toEqual({ target: 50, note: "Start from the market", status: "open" });
+    await change(landOfficer, surveyor);
+    expect([(await list(surveyor)).rows.length, (await list(surveyor2)).rows.length]).toEqual([1, 0]);
+  });
+
   it("the surveyor sees the zone and its progress as land is added there", async () => {
     await asUser(db, surveyor, (tx) =>
       tx.query(`select public.field_land_create($1)`, [

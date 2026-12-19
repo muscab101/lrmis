@@ -46,12 +46,13 @@ export function ApprovalActions({
           </Link>
         </Button>,
       )}
-      {canApprove && (
-        <Button size="sm" variant="ghost" className="text-primary hover:text-primary ms-1 h-8" onClick={() => setDialog("approve")}>
-          <Check aria-hidden />
-          {t("approve")}
-        </Button>
-      )}
+      {canApprove &&
+        key(
+          t("approve"),
+          <Button variant="ghost" size="icon-sm" className="text-primary hover:text-primary" aria-label={t("approve")} onClick={() => setDialog("approve")}>
+            <Check aria-hidden />
+          </Button>,
+        )}
       {canReject &&
         key(
           t("reject"),

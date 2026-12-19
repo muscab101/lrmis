@@ -1,5 +1,5 @@
 import { zebraRows } from "@dhulka/ui/table";
-import { MapPinOff } from "lucide-react";
+import { Coins, MapPinOff } from "lucide-react";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { Alert, Mono, PageHeader } from "@dhulka/ui/misc";
@@ -23,6 +23,8 @@ import { MarkDemolished } from "@/components/demolitions/mark-demolished";
 import { listPropertyTypes, propertyTypeName } from "@/lib/server/property-types";
 import { getParcelValuation, listGrades } from "@/lib/server/valuation";
 import { ParcelValuation } from "@/components/valuation/parcel-valuation";
+import { LandCreditNotice } from "@/components/billing/land-credit-notice";
+import { landCredit } from "@/lib/server/land-credit";
 import { ParcelInvoices } from "@/components/billing/parcel-invoices";
 import { ParcelCertificate } from "@/components/documents/parcel-certificate";
 import { TransferHistory } from "@/components/legal/transfer-history";
@@ -40,15 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: p.pun ?? (p.house_no ? `${t("houseNoShort")} ${fullHouseNo(p.neighbourhood?.code, p.house_no)}` : t("noPun")) };
 }
 
-/** The next anniversary of a date, after today (the yearly tax bill day). */
-function nextAnniversary(anchor: string) {
-  const a = new Date(`${anchor}T00:00:00Z`);
-  const today = new Date();
-  const d = new Date(a);
-  d.setUTCFullYear(Math.max(a.getUTCFullYear() + 1, today.getUTCFullYear()));
-  while (d <= today) d.setUTCFullYear(d.getUTCFullYear() + 1);
-  return d;
-}
+/** The next yearly tax bill day: always 1 January (0387). */
+const nextTaxBillDay = () => new Date(Date.UTC(new Date().getUTCFullYear() + 1, 0, 1));
 
 export default async function ParcelPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -67,7 +62,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
   const holdsUnits = p.layout !== "house";
   const canSeeDemolitions = viewer.can("parcels.demolitions");
   // Everything else the page shows depends only on the land itself, so it is all asked for at once (one wait, not ten).
-  const [owed, [valuation, grades], [land, parent], demolitions, withMoney, [extras, ownerDistricts], billCheck, tu, td, tr, tj, remapWith] = await Promise.all([
+  const [owed, [valuation, grades], [land, parent], demolitions, withMoney, [extras, ownerDistricts], billCheck, tu, td, tr, tj, remapWith, credit, tc] = await Promise.all([
     // Registered land with bills: paid in full, or what's still owed.
     (async () => {
       if (partial || !viewer.can("invoices.view")) return null;
@@ -99,6 +94,9 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
     p.remap_status === "assigned" && p.remap_surveyor
       ? createClient().then(async (s) => ((await s.from("profiles").select("full_name").eq("user_id", p.remap_surveyor!).maybeSingle()).data as { full_name: string } | null)?.full_name ?? null)
       : Promise.resolve(null),
+    // Money paid over and kept for this land.
+    viewer.can("invoices.view") ? landCredit(p.id) : Promise.resolve(null),
+    getTranslations("credit"),
   ]);
   const owners = p.parcel_owners.filter((o) => !o.valid_to);
   const money = (n: number) => format.number(n, { style: "currency", currency: "USD" });
@@ -140,7 +138,8 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
     [t("perimeter"), num(p.perimeter_m, "m")],
     [ta("propertyType"), propertyTypeName(propertyTypes, p.property_type, lang) ?? "—"],
     [ts("landUse"), ts(`landUses.${p.land_use}`)],
-    [t("place"), [p.district && (lang === "so" ? p.district.name_so : p.district.name_en), p.neighbourhood && (lang === "so" ? p.neighbourhood.name_so : p.neighbourhood.name_en)].filter(Boolean).join(" · ")],
+    [t("district"), (lang === "so" ? p.district?.name_so : p.district?.name_en) ?? "—"],
+    [t("neighbourhood"), (lang === "so" ? p.neighbourhood?.name_so : p.neighbourhood?.name_en) ?? "—"],
     [ta("plotNo"), p.plot_no ?? "—"],
     [t("houseNo"), fullHouseNo(p.neighbourhood?.code, p.house_no) ?? "—"],
     ...(p.flat_no && parent?.layout !== "compound" ? [[t("flatNo"), p.flat_no] as [string, string]] : []),
@@ -148,7 +147,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
     [t("registeredOn"), p.registered_at ? format.dateTime(new Date(p.registered_at), { dateStyle: "medium" }) : "—"],
     // Registered land: the next yearly tax bill (its certificate ends the same day).
     ...(p.status === "registered" && p.tax_anniversary && p.building_state !== "demolished"
-      ? [[t("nextTaxBill"), format.dateTime(nextAnniversary(p.tax_anniversary), { dateStyle: "medium" })] as [string, React.ReactNode]]
+      ? [[t("nextTaxBill"), format.dateTime(nextTaxBillDay(), { dateStyle: "medium" })] as [string, React.ReactNode]]
       : []),
   ];
 
@@ -165,6 +164,12 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
               <StatusBadge tone={owed > 0 ? "rejected" : "paid"}>
                 {owed > 0 ? t("notPaidLabel") : t("paidLabel")}
               </StatusBadge>
+            )}
+            {credit && (
+              <span className="text-success inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap">
+                <Coins className="size-3.5 shrink-0" aria-hidden />
+                {tc("badge", { amount: money(credit.total) })}
+              </span>
             )}
           </span>
         }
@@ -248,6 +253,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
           {p.lock_reason}
         </Alert>
       )}
+      {credit && <LandCreditNotice credit={credit} archived={archived} className="mb-5" />}
       {billCheck?.differs && (viewer.can("parcels.update") || viewer.can("parcels.approve")) && (
         <Card className="border-status-pending/40 mb-5">
           <CardHeader>

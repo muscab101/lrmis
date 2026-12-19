@@ -15,6 +15,7 @@ export default async function CitizenParcelPage({ params }: { params: Promise<{ 
   const t = await getTranslations("portal");
   const ts = await getTranslations("stage");
   const tpay = await getTranslations("payments");
+  const tc = await getTranslations("credit");
   const format = await getFormatter();
   const lang = await getLocale();
   const me = await citizenOverview();
@@ -46,6 +47,11 @@ export default async function CitizenParcelPage({ params }: { params: Promise<{ 
       {(p.demolished || p.partial) && (
         <Alert tone="warning" title={t(p.demolished ? "demolishedTitle" : "partialTitle")} className="mb-5">
           {t(p.demolished ? "demolishedNotice" : "partialNotice", { district: name(p.district) })}
+        </Alert>
+      )}
+      {p.credit > 0 && (
+        <Alert tone="success" title={tc("yours", { amount: usd(p.credit) })} className="mb-5">
+          {!p.demolished && tc(Number(p.balance) > 0 ? "yoursOpen" : "yoursNext")}
         </Alert>
       )}
       <div className="grid *:min-w-0 gap-5 md:grid-cols-2">

@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
+import { creditByLand } from "./land-credit";
 
 type Named = { name_so: string; name_en: string } | null;
 
@@ -21,6 +22,8 @@ export interface CitizenParcel {
   share: number | null;
   balance: number;
   overdue: number;
+  /** Money paid over and kept for this land. */
+  credit: number;
   invoices: { id: string; number: string; period: string; due_date: string; total: number; balance: number; status: string; fee_so: string; fee_en: string; token: string | null }[];
   documents: { id: string; type: "certificate" | "id_card"; serial: string; status: string; verify_code: string; issued_at: string; expires_at: string | null }[];
   geom: GeoJSON.Polygon | null;
@@ -37,7 +40,9 @@ export async function citizenOverview(): Promise<CitizenOverview> {
   const supabase = await createClient();
   // Links the account to the owner already on the register with the same phone (first visit).
   await supabase.rpc("my_party");
-  return unwrap(await supabase.rpc("citizen_overview"), "overview") as CitizenOverview;
+  const me = unwrap(await supabase.rpc("citizen_overview"), "overview") as CitizenOverview;
+  const credit = await creditByLand(me.parcels.map((p) => p.id));
+  return { ...me, parcels: me.parcels.map((p) => ({ ...p, credit: credit.get(p.id) ?? 0 })) };
 }
 
 export interface CitizenMe {

@@ -34,6 +34,12 @@ interface Rec {
 const size = (b: number) =>
   b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`;
 
+/** LRMIS-Full-Name-2026-12-19-1454.html, in Mogadishu time. */
+const recordingName = (name: string, at: string) => {
+  const when = new Date(new Date(at).getTime() + 3 * 3_600_000).toISOString().slice(0, 16).replace("T", "-").replace(":", "");
+  return `LRMIS-${name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")}-${when}.html`;
+};
+
 export async function generateMetadata() {
   const t = await getTranslations("staffActivity");
   return { title: t("title") };
@@ -138,7 +144,11 @@ export default async function StaffActivityPersonPage({
                         </p>
                       )}
                     </span>
-                    <RecordingPlayer id={r.id} />
+                    <RecordingPlayer
+                      id={r.id}
+                      title={`${name} · ${format.dateTime(new Date(r.started_at), { dateStyle: "medium", timeStyle: "short" })}`}
+                      fileName={recordingName(name, r.started_at)}
+                    />
                   </li>
                 ))}
               </ul>

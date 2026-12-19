@@ -76,6 +76,17 @@ describe("top-up invoice for paid land (0332)", () => {
     expect(topup.lines).toContain("Upper storeys changed from 0 to 4");
   });
 
+  it("Empty Land paid, then a Villa in the same month: the same size at the new price, less what was paid", async () => {
+    await db.query(`insert into public.property_grades (code, name_so, name_en, amount) values ('warehouse', 'Dhul Banaan', 'Empty Land', 0.1) on conflict (code) do update set amount = 0.1, active = true`);
+    const { parcel, first } = await paidRegisteredVilla("61", { property_type: "warehouse", plot_width_m: 12, plot_length_m: 12 });
+    expect(first.total).toBe("14.40"); // 144 m² × 0.10
+    await edit(parcel, { property_type: "villa" });
+    const bills = await taxBills(parcel);
+    expect(bills.map((b) => [b.status, b.total])).toEqual([["paid", "14.40"], ["issued", "28.80"]]); // 144 × 0.30 = 43.20, less 14.40
+    await pay(parcel, bills[1]!.id, 28.8);
+    expect((await taxBills(parcel)).map((b) => b.status)).toEqual(["paid", "paid"]);
+  });
+
   it("paid in full; then more upper floors: a second top-up for the rest only", async () => {
     const { parcel } = await paidRegisteredVilla("42");
     await edit(parcel, { property_type: "storey" });
@@ -169,6 +180,50 @@ describe("top-up invoice for paid land (0332)", () => {
     expect(await unallocated()).toBe("20.00");
     expect(await held()).toBe("20.00");
     expect(await scalar<number>(db, `select count(*)::int from public.parcel_history where parcel_id = $1 and action = 'credit_applied'`, [parcel])).toBe(1);
+  });
+
+  it("Villa paid, then Empty Land: the credit pays the next two yearly bills, and the third is owed", async () => {
+    const { parcel, first } = await paidRegisteredVilla("62", { plot_width_m: 12, plot_length_m: 12 });
+    expect(first.total).toBe("43.20"); // 144 m² × 0.30
+    const credit = () => scalar<string>(db, `select coalesce(sum(unallocated), 0)::text from public.payments where parcel_id = $1`, [parcel]);
+    await edit(parcel, { property_type: "warehouse" }); // 144 × 0.10 = 14.40
+    expect(await credit()).toBe("28.80");
+    const year = new Date().getUTCFullYear();
+    const yearly = async (y: number) => {
+      const run = await scalar<string>(
+        db,
+        `insert into public.billing_runs (number, year, period, fee_type_id, district_ids, parcel_ids, due_date, automatic, status)
+         select 'BR-T-' || $1::int, $1::int, $1::int::text, f.id, array[$2::uuid], array[$3::uuid], current_date + 60, true, 'approved' from public.fee_types f where f.code = 'property_tax' returning id`,
+        [y, hodan, parcel],
+      );
+      await db.query(`select private.billing_run_issue($1)`, [run]);
+      const b = (await db.query<{ status: string; total: string; paid: string }>(`select status::text, total::text, paid::text from public.invoices where run_id = $1`, [run])).rows[0]!;
+      return [b.status, b.total, b.paid, await credit()];
+    };
+    expect(await yearly(year + 1)).toEqual(["paid", "14.40", "14.40", "14.40"]);
+    expect(await yearly(year + 2)).toEqual(["paid", "14.40", "14.40", "0.00"]);
+    expect(await yearly(year + 3)).toEqual(["issued", "14.40", "0.00", "0.00"]);
+  });
+
+  it("credit pays the land's open bills by itself, oldest first, and moves on the books (0388)", async () => {
+    const { parcel, first } = await paidRegisteredVilla("63", { plot_width_m: 12, plot_length_m: 12 });
+    const old = (n: number, total: number) =>
+      scalar<string>(db, `insert into public.invoices (number, parcel_id, district_id, fee_type_id, period, issue_date, due_date, total)
+        select 'INV-OLD-' || $2::int, parcel_id, district_id, fee_type_id, $2::int::text, make_date($2::int, 1, 1), make_date($2::int, 3, 1), $3 from public.invoices where id = $1 returning id`, [first.id, n, total]);
+    const b21 = await old(2021, 43.2);
+    const b20 = await old(2020, 43.2);
+    const state = async (id: string) => (await db.query<{ status: string; paid: string }>(`select status::text, paid::text from public.invoices where id = $1`, [id])).rows[0];
+    const credit = () => scalar<string>(db, `select coalesce(sum(unallocated), 0)::text from public.payments where parcel_id = $1`, [parcel]);
+    // 43.20 → 14.40 a year: the 28.80 credit pays both older bills at once.
+    await edit(parcel, { property_type: "warehouse" });
+    expect([await state(b20), await state(b21), await credit()]).toEqual([{ status: "paid", paid: "14.40" }, { status: "paid", paid: "14.40" }, "0.00"]);
+    // Credit left beside an open bill (as from the old system): the nightly run uses it, oldest bill first, once.
+    const b19 = await old(2019, 10);
+    const b18 = await old(2018, 10);
+    await db.query(`update public.payments set unallocated = 12 where id = (select id from public.payments where parcel_id = $1 order by id limit 1)`, [parcel]);
+    expect(await scalar(db, `select private.credits_use_daily()`)).toMatchObject({ lands: 1, used: 12, failed: 0 });
+    expect([await state(b18), await state(b19), await credit()]).toEqual([{ status: "paid", paid: "10.00" }, { status: "partially_paid", paid: "2.00" }, "0.00"]);
+    expect(await scalar(db, `select private.credits_use_daily()`)).toEqual({ lands: 0, used: 0, failed: 0 });
   });
 
   it("a top-up is let through the one-bill-a-year guard; a plain second bill is still refused", async () => {

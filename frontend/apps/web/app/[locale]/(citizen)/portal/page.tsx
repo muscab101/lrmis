@@ -15,6 +15,7 @@ export default async function PortalHome({ params }: { params: Promise<{ locale:
   const t = await getTranslations("portal");
   const ts = await getTranslations("stage");
   const tpay = await getTranslations("payments");
+  const tc = await getTranslations("credit");
   const format = await getFormatter();
   const lang = await getLocale();
   const me = await citizenOverview();
@@ -104,6 +105,12 @@ export default async function PortalHome({ params }: { params: Promise<{ locale:
                         {(p.demolished || p.partial) && (
                           <p className="bg-status-pending/10 text-status-pending rounded-md px-3 py-2 text-xs">
                             {t(p.demolished ? "demolishedNotice" : "partialNotice", { district: name(p.district) })}
+                          </p>
+                        )}
+                        {p.credit > 0 && (
+                          <p className="border-success/20 bg-success/[0.07] rounded-md border px-3 py-2 text-xs">
+                            <span className="text-success block text-sm font-medium">{tc("yours", { amount: usd(p.credit) })}</span>
+                            {!p.demolished && tc(Number(p.balance) > 0 ? "yoursOpen" : "yoursNext")}
                           </p>
                         )}
                         <div className="mt-auto flex items-end justify-between gap-3 border-t pt-3">

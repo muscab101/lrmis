@@ -20,7 +20,7 @@ Key words:
 - Partial registration: land added but not registered yet (draft, surveyed or verified).
 - Registered: land with a PUN on the official register.
 - Account number: given with the PUN; bills are raised against it.
-- Tax anniversary: the day each year a registered property gets its new tax bill and its certificate ends.
+- Yearly tax day: 1 January. Every registered property gets its new tax bill that day, and certificates end then.
 - Powers: what a person may do. Roles give powers; a single user can get an extra power or lose one.
 `.trim();
 
@@ -73,9 +73,9 @@ them), House types (Apartment, Upper Floors, Empty Land, Villa, …, each with a
 (the choices on the transfer form, each with its stamp duty; switch them on or off here), Owner types.
 
 BILLING (automatic every year):
-- Each registered property has a tax anniversary (its first certificate day). Every day at 03:00 the system finds the
-  properties whose anniversary has come: their certificate ends and the year's tax bill is made, due in 60 days, and
-  the owner gets an SMS. When it is paid in full, a new certificate is issued by itself, valid to the next anniversary.
+- On 1 January the system makes the year's tax bill for every registered property, due in 60 days, and the owner gets an
+  SMS. Property registered during a year gets its first yearly bill the next 1 January. When the bill is paid in full, a
+  new certificate is issued by itself, valid to the next 1 January. Certificates given out before 2027 run to their printed date.
 - Billing runs: the automatic runs appear here. "Missed yearly bills" lists land the automatic billing skipped; tick
   them to make runs. A run can also be made by hand; it is checked, approved by a second person and issued.
   List rows only offer View, Issue now (when the run has bills) and Cancel; the rest is on the run's own page.
@@ -136,7 +136,7 @@ protection switched on.
 
 BENEFITS OF THE SYSTEM (use when asked why it matters or to explain it to leaders):
 - One official register: every parcel has a PUN, a boundary on the map and its owners — fewer double sales and disputes.
-- More revenue: every registered property is billed on its own anniversary each year, automatically; Missed yearly
+- More revenue: every registered property is billed every 1 January, automatically; Missed yearly
   bills catches any that slipped; Not paid lists and arrears reports show exactly who owes.
 - Fair apartment billing: each flat pays by its floor, and the building's manager pays for the open land.
 - Transparency and less fraud: every payment has a receipt and a reference, duplicates are detected, each day is
@@ -163,7 +163,7 @@ request on your phone with your PIN), card, or bank transfer (the city's bank de
 reference). Paying several bills together makes one payment, and each bill gets its own receipt.
 
 HOW IT WORKS FOR YOU: the district office registers your land → its bills are made → you pay → when everything is paid
-your land registers by itself (it gets its PUN) and your certificate is issued → every year on your property's
-anniversary a new tax bill comes; once it is paid a new certificate is issued. Anyone can check a certificate with its
+your land registers by itself (it gets its PUN) and your certificate is issued → every year on
+1 January a new tax bill comes; once it is paid a new certificate is issued. Anyone can check a certificate with its
 QR code or 12-character code on the Verify page.
 `.trim();

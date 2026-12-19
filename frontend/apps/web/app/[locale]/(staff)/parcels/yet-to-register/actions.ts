@@ -38,6 +38,18 @@ export const assignZoneAction = defineAction(
   },
 );
 
+/** Give an open zone to another surveyor; its land and target stay. */
+export const reassignZoneAction = defineAction("surveys.zone_reassign", z.object({ id: z.uuid(), surveyorId: z.uuid("validation.surveyor") }), async (v, ctx) => {
+  try {
+    unwrap(await ctx.supabase.rpc("survey_zone_reassign", { p_id: v.id, p_surveyor: v.surveyorId }), "reassign zone");
+  } catch (err) {
+    if (err instanceof AppFailure && err.code === "VALIDATION") throw new AppFailure("VALIDATION", err.values, { surveyorId: ["validation.surveyor"] });
+    throw err;
+  }
+  refresh();
+  return null;
+});
+
 export const closeZoneAction = defineAction("surveys.zone_close", z.object({ id: z.uuid(), status: z.enum(["done", "cancelled"]) }), async (v, ctx) => {
   unwrap(await ctx.supabase.rpc("survey_zone_close", { p_id: v.id, p_status: v.status }), "close zone");
   refresh();

@@ -13,16 +13,16 @@ export async function OwnershipHistory({ parcelId }: { parcelId: string }) {
   const rows = await ownershipHistory(parcelId);
   const day = (d: string | null) => (d ? format.dateTime(new Date(`${d}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) : "…");
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader>
         <CardTitle className="text-base">{t("title")}</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 sm:p-0">
         {rows.length === 0 ? (
-          <p className="px-6 pb-5 text-sm text-muted-foreground">{t("none")}</p>
+          <p className="px-5 py-4 text-sm text-muted-foreground">{t("none")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="[&_tr>*:first-child]:ps-5 [&_tr>*:last-child]:pe-5">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("owner")}</TableHead>

@@ -234,7 +234,7 @@ export default async function YetToRegisterPage({
               back={`/parcels/yet-to-register?${new URLSearchParams({ tab: "zones", job: "remap", ...(district ? { district } : {}) })}`}
             />
           ) : (
-            <ZoneTable rows={shownZones} me={viewer.user.id} />
+            <ZoneTable rows={shownZones} me={viewer.user.id} manage={{ change: canAssign && viewer.can("surveys.approve"), cancel: viewer.can("surveys.approve") }} />
           )
         ) : rows.length === 0 ? (
           <EmptyState

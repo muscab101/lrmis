@@ -131,7 +131,7 @@ export default async function ReconcilePage({ params, searchParams }: { params: 
               <StatusBadge tone="rejected">{t("recon.status.rejected")}</StatusBadge>
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="p-0 sm:p-0">
             {lines(r)}
             {who(r)}
           </CardContent>

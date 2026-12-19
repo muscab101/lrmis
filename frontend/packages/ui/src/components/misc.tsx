@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/cn";
 
@@ -121,16 +122,20 @@ export function Alert({
   children?: React.ReactNode;
   className?: string;
 }) {
-  const titleClass = { info: "text-info", success: "text-success", warning: "text-warning", danger: "text-danger" }[tone];
-  // A coloured edge says what kind of notice it is at a glance.
-  const edge = { info: "border-s-info", success: "border-s-success", warning: "border-s-warning", danger: "border-s-danger" }[tone];
+  // A soft tint and an icon say what kind of notice it is at a glance.
+  const [Icon, color, box] = {
+    info: [Info, "text-info", "border-info/20 bg-info/[0.07]"],
+    success: [CircleCheck, "text-success", "border-success/20 bg-success/[0.07]"],
+    warning: [TriangleAlert, "text-warning", "border-warning/25 bg-warning/[0.08]"],
+    danger: [CircleAlert, "text-danger", "border-danger/20 bg-danger/[0.07]"],
+  }[tone] as [typeof Info, string, string];
   return (
-    <div
-      role={tone === "danger" ? "alert" : "status"}
-      className={cn("rounded-md border border-s-[3px] bg-card px-4 py-3 text-sm", edge, className)}
-    >
-      {title && <p className={cn("font-semibold", titleClass)}>{title}</p>}
-      {children && <div className={cn("text-foreground/75", title && "mt-0.5")}>{children}</div>}
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", box, className)}>
+      <Icon aria-hidden className={cn("mt-px size-[18px] shrink-0", color)} />
+      <div className="min-w-0 flex-1">
+        {title && <p className="text-foreground font-medium">{title}</p>}
+        {children && <div className={cn("text-foreground/75", title && "mt-0.5")}>{children}</div>}
+      </div>
     </div>
   );
 }

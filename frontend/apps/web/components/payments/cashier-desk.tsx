@@ -13,6 +13,7 @@ import { Search } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { closeShiftAction, findParcelAction, openShiftAction, takePaymentAction } from "@/app/[locale]/(staff)/payments/actions";
+import { LandCreditNotice } from "@/components/billing/land-credit-notice";
 import { PushPayment } from "@/components/payments/push-payment";
 import { FormError } from "@/components/forms/form-error";
 import { FormDialog } from "@/components/forms/form-dialog";
@@ -253,6 +254,7 @@ export function TakePayment({
                 </p>
                 <p className="text-sm text-muted-foreground">{t("owedNow", { amount: usd(owed) })}</p>
               </div>
+              {found.credit && <LandCreditNotice credit={found.credit} />}
               {found.invoices.length > 0 && (
                 <ul className="divide-y rounded-md border text-sm">
                   {found.invoices.map((i) => (
