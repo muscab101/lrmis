@@ -29,7 +29,18 @@ export async function SummaryTable({ table }: { table: ReportTable }) {
           ))}
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody footer={table.totals && (
+          <TableRow>
+            {table.totals.map((v, j) => (
+              <TableCell
+                key={j}
+                className={`whitespace-nowrap font-medium ${j === 0 ? "" : align(table.columns[j]!.kind)}`}
+              >
+                {j === 0 ? String(v ?? "") : show(v, table.columns[j]!.kind)}
+              </TableCell>
+            ))}
+          </TableRow>
+        )}>
         {table.rows.map((r, i) => (
           <TableRow key={i}>
             {r.map((v, j) => (
@@ -42,19 +53,7 @@ export async function SummaryTable({ table }: { table: ReportTable }) {
             ))}
           </TableRow>
         ))}
-        {table.totals && (
-          <TableRow>
-            {table.totals.map((v, j) => (
-              <TableCell
-                key={j}
-                className={`whitespace-nowrap font-medium ${j === 0 ? "" : align(table.columns[j]!.kind)}`}
-              >
-                {j === 0 ? String(v ?? "") : show(v, table.columns[j]!.kind)}
-              </TableCell>
-            ))}
-          </TableRow>
-        )}
-      </TableBody>
+        </TableBody>
     </Table>
   );
 }

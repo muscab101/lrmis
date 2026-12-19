@@ -1,3 +1,4 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { Card } from "@dhulka/ui/card";
 import { Input } from "@dhulka/ui/input";
 import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
@@ -71,9 +72,10 @@ export default async function IdCardsPage({ params, searchParams }: { params: Pr
         </nav>
       </PageHeader>
       <Card className="overflow-hidden">
-        <SearchForm className="border-b p-3" role="search">
+        <SearchForm className="flex flex-wrap items-center gap-3 border-b p-3" role="search">
           <input type="hidden" name="tab" value={tab} />
           <Input name="q" defaultValue={q} placeholder={td("search")} aria-label={td("search")} className="max-w-sm" />
+          <RowsSelect bar />
         </SearchForm>
         {rows.length === 0 ? (
           <EmptyState icon={<IdCard />} title={t("empty")} description={t("emptyBody")} />

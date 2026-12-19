@@ -104,21 +104,19 @@ export interface UnmappedLandRow {
   created_at: string;
 }
 
-export const UNMAPPED_PAGE = 50;
-
 /**
  * Land with no real map yet (placed by guess, e.g. imported from Excel): everywhere the caller works or in one area,
  * waiting, given out, or all. Also how many there are in the area (all, waiting, given out).
  */
-export async function listUnmappedLand(area: { level: string; id: string } | null, state: "all" | "waiting" | "assigned", page: number) {
+export async function listUnmappedLand(area: { level: string; id: string } | null, state: "all" | "waiting" | "assigned", page: number, size: number) {
   const supabase = await createClient();
   const rows = unwrap(
     await supabase.rpc("unmapped_land_list", {
       p_level: area?.level ?? null,
       p_id: area?.id ?? null,
       p_state: state,
-      p_limit: UNMAPPED_PAGE,
-      p_offset: (page - 1) * UNMAPPED_PAGE,
+      p_limit: size,
+      p_offset: (page - 1) * size,
     }),
     "land without a map",
   ) as (UnmappedLandRow & { total: number; waiting: number; assigned: number })[];

@@ -32,6 +32,14 @@ describe("owner types", () => {
     expect(rows.rows.map((r) => r.name_en)).toContain("Individual");
   });
 
+  it("have a Manager, which keeps its code when it is renamed", async () => {
+    const id = await scalar<string>(db, `select id from public.owner_types where code = 'manager' and name_en = 'Manager' and active`);
+    await saveType(valuer, "Building manager", id);
+    expect(await scalar<string>(db, `select code from public.owner_types where id = $1`, [id])).toBe("manager");
+    const owner = await saveOwner(clerk, id);
+    expect(await scalar<string>(db, `select owner_type_id from public.parties where id = $1`, [owner])).toBe(id);
+  });
+
   it("are added and changed from Valuation only, and names can't repeat", async () => {
     const id = await saveType(valuer, "Embassy");
     await saveType(valuer, "Embassies", id);

@@ -164,7 +164,8 @@ export type ApplicationsQuery = z.infer<typeof applicationsQuerySchema>;
 
 export const partiesQuerySchema = z.object({
   q: z.string().trim().max(80).default(""),
-  kind: z.enum([...PARTY_KINDS, ""]).default(""),
+  /** An owner type (Valuation → Owner types), or "none" = owners with no type yet. */
+  type: z.union([z.uuid(), z.literal("none")]).or(z.literal("")).catch("").default(""),
   /** draft = partial registration, registered = on the register ("real data"), all = both. */
   stage: z.enum(["draft", "registered", "all"]).catch("draft").default("draft"),
   page: z.coerce.number().int().min(1).default(1),

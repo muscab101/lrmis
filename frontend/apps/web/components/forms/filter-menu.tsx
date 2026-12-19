@@ -16,7 +16,7 @@ export function FilterMenu({
 }) {
   return (
     <details className="relative">
-      <summary className="bg-field hover:border-foreground/30 inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border px-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
+      <summary className="bg-field hover:border-foreground/30 inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-md border px-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal className="size-4" aria-hidden />
         {label}
         {active && <span className="bg-primary size-1.5 rounded-full" aria-hidden />}

@@ -5,22 +5,19 @@ import type { Viewer } from "@/lib/server/auth";
 import { parcelStageCounts } from "@/lib/server/parcels";
 import { createClient } from "@/lib/supabase/server";
 
-/** Owners: Partial registration · Registered · Managers, as tabs under the page title. */
-export async function OwnersTabs({ viewer, active, kind }: { viewer: Viewer; active: "draft" | "registered" | "managers"; kind?: string | null }) {
+/** Owners: Partial registration · Registered, as tabs under the page title (none chosen on the managers list, which has both). */
+export async function OwnersTabs({ viewer, active, type }: { viewer: Viewer; active: "draft" | "registered" | null; type?: string }) {
   const t = await getTranslations("owners");
-  const tn = await getTranslations("nav.items");
   const supabase = await createClient();
   const count = (registered: boolean) => {
     const req = supabase.from("parties").select("id", { count: "exact", head: true }).is("deleted_at", null);
     return registered ? req.not("registered_at", "is", null) : req.is("registered_at", null);
   };
-  const [drafts, registered, managers] = await Promise.all([
+  const [drafts, registered] = await Promise.all([
     count(false),
     count(true),
-    supabase.from("parcels").select("manager_party_id").eq("layout", "flats").is("deleted_at", null).not("manager_party_id", "is", null),
   ]);
-  const managerCount = new Set(((managers.data ?? []) as { manager_party_id: string }[]).map((m) => m.manager_party_id)).size;
-  const stageHref = (stage: string) => `/owners?${new URLSearchParams({ stage, ...(kind ? { kind } : {}) })}`;
+  const stageHref = (stage: string) => `/owners?${new URLSearchParams({ stage, ...(type ? { type } : {}) })}`;
   return (
     <nav className="flex flex-wrap gap-5 text-sm" aria-label={t("stages")}>
       <Link href={stageHref("draft")} aria-current={active === "draft" ? "page" : undefined} className={tabClass(active === "draft")}>
@@ -29,11 +26,6 @@ export async function OwnersTabs({ viewer, active, kind }: { viewer: Viewer; act
       {viewer.can("owners.registered") && (
         <Link href={stageHref("registered")} aria-current={active === "registered" ? "page" : undefined} className={tabClass(active === "registered")}>
           {t("stage_registered")} <TabCount n={registered.count ?? 0} />
-        </Link>
-      )}
-      {viewer.can("managers.view") && (
-        <Link href="/owners/managers" aria-current={active === "managers" ? "page" : undefined} className={tabClass(active === "managers")}>
-          {tn("managers")} <TabCount n={managerCount} />
         </Link>
       )}
     </nav>

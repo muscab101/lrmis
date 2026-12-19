@@ -336,6 +336,11 @@
   }
 }
 
+/* PushBar (dashboard): the line starts half and half, then the border is pushed to its real place. */
+@keyframes push-line { from { flex-basis: 50%; } }
+.push-line { animation: push-line 1100ms cubic-bezier(0.3, 0.8, 0.4, 1) 250ms backwards; }
+@media (prefers-reduced-motion: reduce) { .push-line { animation: none; } }
+
 /* Loading boxes: soft frosted shapes with a blurred light passing over them while a page loads. */
 @keyframes skeleton-sweep {
   from { transform: translateX(-100%); }

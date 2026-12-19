@@ -1,3 +1,4 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -98,6 +99,7 @@ export default async function ParcelsPage({ params, searchParams }: { params: Pr
               </NativeSelect>
             </div>
           )}
+          <RowsSelect bar />
           <span className="text-muted-foreground ms-auto text-xs">{t("count", { count: rows.length })}</span>
         </AutoSubmitForm>
         {rows.length === 0 ? (

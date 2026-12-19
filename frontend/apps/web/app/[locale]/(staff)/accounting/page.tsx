@@ -206,7 +206,16 @@ export default async function AccountingPage({
               <TableHead className="text-end">{t("balance")}</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody footer={<TableRow>
+              <TableCell className="font-semibold">{t("totals2")}</TableCell>
+              <TableCell className="text-end font-semibold tabular-nums">{money(dr)}</TableCell>
+              <TableCell className="text-end font-semibold tabular-nums">{money(cr)}</TableCell>
+              <TableCell
+                className={`text-end text-sm ${Math.abs(dr - cr) < 0.005 ? "text-status-approved" : "text-status-rejected"}`}
+              >
+                {Math.abs(dr - cr) < 0.005 ? t("balanced") : t("unbalanced")}
+              </TableCell>
+            </TableRow>}>
             {rows.map((r) => (
               <TableRow
                 key={r.account}
@@ -223,16 +232,6 @@ export default async function AccountingPage({
                 </TableCell>
               </TableRow>
             ))}
-            <TableRow>
-              <TableCell className="font-semibold">{t("totals2")}</TableCell>
-              <TableCell className="text-end font-semibold tabular-nums">{money(dr)}</TableCell>
-              <TableCell className="text-end font-semibold tabular-nums">{money(cr)}</TableCell>
-              <TableCell
-                className={`text-end text-sm ${Math.abs(dr - cr) < 0.005 ? "text-status-approved" : "text-status-rejected"}`}
-              >
-                {Math.abs(dr - cr) < 0.005 ? t("balanced") : t("unbalanced")}
-              </TableCell>
-            </TableRow>
           </TableBody>
         </Table>
       </Card>

@@ -6,6 +6,7 @@
   "exports": {
     "./styles/tokens.css": "./src/styles/tokens.css",
     "./lib/cn": "./src/lib/cn.ts",
+    "./lib/table": "./src/lib/table.ts",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {

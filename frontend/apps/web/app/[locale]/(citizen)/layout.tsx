@@ -1,3 +1,5 @@
+import { TableRowsProvider } from "@/components/providers/table-rows-provider";
+import { tableRows } from "@/lib/server/table-rows";
 import { BrandMark } from "@dhulka/ui/brand";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -41,7 +43,9 @@ export default async function CitizenLayout({ children, params }: { children: Re
         </div>
         <PortalNav verify={viewer.can("verify.view")} />
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <TableRowsProvider rows={await tableRows()}>{children}</TableRowsProvider>
+      </main>
     </div>
   );
 }

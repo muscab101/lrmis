@@ -18,14 +18,14 @@ export interface MessageRow {
   party: { id: string; full_name: string } | null;
 }
 
-export async function listMessages(status: MessageStatus | "any", q: string, page: number) {
+export async function listMessages(status: MessageStatus | "any", q: string, page: number, size: number) {
   const supabase = await createClient();
   let req = supabase
     .from("messages")
     .select("id, to_address, body, template_code, status, attempts, last_error, created_at, sent_at, related_kind, party:parties(id, full_name)", { count: "exact" });
   if (status !== "any") req = req.eq("status", status);
   if (/^\+?\d{4,15}$/.test(q)) req = req.like("to_address", `%${q.replace(/^\+/, "")}%`);
-  const res = await req.order("created_at", { ascending: false }).range((page - 1) * 50, page * 50 - 1);
+  const res = await req.order("created_at", { ascending: false }).range((page - 1) * size, page * size - 1);
   return { rows: unwrap(res, "messages") as unknown as MessageRow[], total: res.count ?? 0 };
 }
 
@@ -168,7 +168,7 @@ export async function getCampaign(id: string): Promise<CampaignSummary | null> {
 }
 
 /** The messages of one campaign (one per owner), 50 a page. */
-export async function campaignMessages(id: string, status: MessageStatus | "any", page: number, size = 50) {
+export async function campaignMessages(id: string, status: MessageStatus | "any", page: number, size: number) {
   const supabase = await createClient();
   let req = supabase
     .from("messages")

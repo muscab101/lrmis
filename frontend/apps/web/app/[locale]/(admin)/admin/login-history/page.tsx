@@ -1,3 +1,4 @@
+import { tableRows } from "@/lib/server/table-rows";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -12,7 +13,6 @@ import { requirePermission } from "@/lib/server/auth";
 import { createClient } from "@/lib/supabase/server";
 import { tabClass } from "@/components/shell/tabs";
 
-const PAGE = 50;
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   result: z.enum(["all", "success", "failure"]).default("all"),
@@ -21,6 +21,7 @@ const querySchema = z.object({
 export default async function LoginHistoryPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   await requirePermission(locale, "login_history.view");
   const t = await getTranslations("admin.loginHistory");
   const format = await getFormatter();
@@ -29,7 +30,7 @@ export default async function LoginHistoryPage({ params, searchParams }: { param
 
   let req = supabase.from("login_events").select("id, email, method, success, reason, ip, user_agent, at", { count: "exact" });
   if (q.result !== "all") req = req.eq("success", q.result === "success");
-  const { data, count } = await req.order("at", { ascending: false }).range((q.page - 1) * PAGE, q.page * PAGE - 1);
+  const { data, count } = await req.order("at", { ascending: false }).range((q.page - 1) * size, q.page * size - 1);
   const rows = (data ?? []) as { id: number; email: string | null; method: string; success: boolean; reason: string | null; ip: string | null; user_agent: string | null; at: string }[];
 
   return (
@@ -64,7 +65,7 @@ export default async function LoginHistoryPage({ params, searchParams }: { param
                 <TableHead className="text-end">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody paged={false}>
               {rows.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell className="text-xs whitespace-nowrap">{format.dateTime(new Date(e.at), { dateStyle: "medium", timeStyle: "medium" })}</TableCell>
@@ -93,7 +94,7 @@ export default async function LoginHistoryPage({ params, searchParams }: { param
             </TableBody>
           </Table>
         )}
-        <Pager page={q.page} pages={Math.max(1, Math.ceil((count ?? 0) / PAGE))} href={(p) => `/admin/login-history?result=${q.result}&page=${p}`} />
+        <Pager page={q.page} pages={Math.max(1, Math.ceil((count ?? 0) / size))} href={(p) => `/admin/login-history?result=${q.result}&page=${p}`} />
       </Card>
     </>
   );

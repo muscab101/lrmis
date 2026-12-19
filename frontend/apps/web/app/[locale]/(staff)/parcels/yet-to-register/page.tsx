@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
 import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
@@ -11,7 +13,7 @@ import { requirePermission } from "@/lib/server/auth";
 import { ZoneAssigner } from "@/components/parcels/zone-assigner";
 import { ZoneTable } from "@/components/parcels/zone-table";
 import { neighbourhoodStatus } from "@/lib/server/parcels";
-import { listRemapZones, listUnmappedLand, listZones, UNMAPPED_PAGE, zoneFinished, zonePlaces } from "@/lib/server/zones";
+import { listRemapZones, listUnmappedLand, listZones, zoneFinished, zonePlaces } from "@/lib/server/zones";
 import { UnmappedLandTable } from "@/components/parcels/unmapped-land-table";
 import { RemapZoneTable } from "@/components/parcels/remap-zone-table";
 import { listDistricts } from "@/lib/server/users";
@@ -25,7 +27,6 @@ export async function generateMetadata() {
 }
 
 const TABS = ["zones", "waiting", "not_started"] as const;
-const PAGE_SIZE = 50;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -41,6 +42,7 @@ export default async function YetToRegisterPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "parcels.yet_to_register");
   const t = await getTranslations("yetToRegister");
   const format = await getFormatter();
@@ -73,15 +75,17 @@ export default async function YetToRegisterPage({
       ? { level: sp.level as (typeof LEVELS)[number], id: sp.area! }
       : null;
   const unmappedPage = Math.max(Number(sp.upage) || 1, 1);
-  const [status, zones, remapZones, places, unmapped] = await Promise.all([
-    neighbourhoodStatus(district || null),
+  const [allStatus, zones, remapZones, places, unmapped] = await Promise.all([
+    // The assign box can pick any district, so the list's district filter is applied afterwards.
+    neighbourhoodStatus(canAssign ? null : district || null),
     seesZones ? listZones(!canAssign, "any") : Promise.resolve([]),
     seesZones && remapView ? listRemapZones(!canAssign, sp.closed === "1") : Promise.resolve([]),
     canAssign ? zonePlaces(districts.map((d) => d.id)) : Promise.resolve(null),
     seesZones && remapView && remapList === "unmapped"
-      ? listUnmappedLand(remapArea ?? (district ? { level: "district", id: district } : null), "all", unmappedPage).catch(() => ({ rows: [], counts: null }))
+      ? listUnmappedLand(remapArea ?? (district ? { level: "district", id: district } : null), "all", unmappedPage, size).catch(() => ({ rows: [], counts: null }))
       : Promise.resolve(null),
   ]);
+  const status = district ? allStatus.filter((r) => r.district_id === district) : allStatus;
   // Finished zones (closed, or every house recorded) leave the list; "Show finished zones too" brings them back.
   const districtZones = district ? zones.filter((z) => z.district_id === district) : zones;
   const openZones = districtZones.filter((z) => !zoneFinished(z));
@@ -92,7 +96,7 @@ export default async function YetToRegisterPage({
   );
   // Only what the assign box has to say something about; it counts anything left out as nothing yet.
   const statusById = Object.fromEntries(
-    status
+    allStatus
       .filter((r) => r.partial > 0 || r.registered > 0 || openZoneBy.has(r.id))
       .map((r) => [
         r.id,
@@ -104,9 +108,9 @@ export default async function YetToRegisterPage({
     .sort((a, b) => b.partial + b.open_applications - (a.partial + a.open_applications));
   const notStarted = status.filter((r) => r.registered === 0);
   const allRows = tab === "not_started" ? notStarted : waiting;
-  const pages = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(allRows.length / size));
   const page = Math.min(Math.max(Number(sp.page) || 1, 1), pages);
-  const rows = allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const rows = allRows.slice((page - 1) * size, page * size);
   const counts: Record<Tab, number> = {
     zones: remapView ? shownRemaps.filter((z) => z.done < z.total).length : openZones.length,
     waiting: waiting.length,
@@ -177,6 +181,7 @@ export default async function YetToRegisterPage({
                 </option>
               ))}
             </NativeSelect>
+            <RowsSelect bar />
           </AutoSubmitForm>
         )}
         {tab === "zones" && remapView && (
@@ -216,9 +221,9 @@ export default async function YetToRegisterPage({
               {unmapped.counts && (
                 <NumberPager
                   page={unmappedPage}
-                  pages={Math.max(1, Math.ceil(unmapped.counts.all / UNMAPPED_PAGE))}
+                  pages={Math.max(1, Math.ceil(unmapped.counts.all / size))}
                   total={unmapped.counts.all}
-                  size={UNMAPPED_PAGE}
+                  size={size}
                   href={(p) =>
                     `/parcels/yet-to-register?${new URLSearchParams({ tab: "zones", job: "remap", ...(district ? { district } : {}), ...(remapArea ? { level: remapArea.level, area: remapArea.id } : {}), upage: String(p) })}`
                   }
@@ -255,7 +260,7 @@ export default async function YetToRegisterPage({
                 <TableHead />
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody paged={false}>
               {rows.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="text-sm">
@@ -314,12 +319,12 @@ export default async function YetToRegisterPage({
             </TableBody>
           </Table>
         )}
-        {tab !== "zones" && pages > 1 && (
+        {tab !== "zones" && allRows.length > 0 && (
           <NumberPager
             page={page}
             pages={pages}
             total={allRows.length}
-            size={PAGE_SIZE}
+            size={size}
             href={(p) =>
               `/parcels/yet-to-register?${new URLSearchParams({ tab, ...(district ? { district } : {}), page: String(p) })}`
             }

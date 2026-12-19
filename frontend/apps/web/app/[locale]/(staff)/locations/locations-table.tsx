@@ -1,5 +1,6 @@
 "use client";
 
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { LOCATION_LEVELS, type LocationLevel, type LocationsQuery } from "@dhulka/core/schemas";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Button } from "@dhulka/ui/button";
@@ -115,6 +116,7 @@ export function LocationsTable({ rows, total, pageSize, query, districts, counts
             <Checkbox checked={archivedView} onCheckedChange={(v) => setParams({ archived: v === true ? "1" : null })} />
             {t("showArchived")}
           </label>
+          <RowsSelect bar />
           <span className="ms-auto text-xs text-muted-foreground" aria-live="polite">
             {pending ? tc("loading") : t("count", { count: total })}
           </span>
@@ -163,7 +165,7 @@ export function LocationsTable({ rows, total, pageSize, query, districts, counts
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className={pending ? "opacity-60" : undefined}>
+            <TableBody paged={false} className={pending ? "opacity-60" : undefined}>
               {rows.map((r) => {
                 const c = level === "districts" ? countMap.get(r.id) : undefined;
                 return (
@@ -239,7 +241,7 @@ export function LocationsTable({ rows, total, pageSize, query, districts, counts
           </Table>
         )}
 
-        <div className="flex flex-wrap items-center justify-between border-t p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm">
           <span className="text-muted-foreground">{tc("pageOf", { page: query.page, pages })}</span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={query.page <= 1 || pending} onClick={() => setParams({ page: query.page - 1 })}>

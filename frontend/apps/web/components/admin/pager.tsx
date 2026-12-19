@@ -21,7 +21,7 @@ export async function Pager({ page, pages, more, href }: { page: number; pages: 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm">
       <span className="text-muted-foreground">{more === undefined ? t("pageOf", { page, pages }) : t("pageNo", { page })}</span>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {page > 1 ? (
           <Button variant="outline" size="sm" className="whitespace-nowrap" asChild>
             <Link href={href(page - 1)}>{prev}</Link>

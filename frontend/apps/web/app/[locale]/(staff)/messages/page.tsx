@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { FilterField, FilterMenu } from "@/components/forms/filter-menu";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -41,6 +43,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export default async function MessagesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "messages.view");
   const t = await getTranslations("messages");
   const sp = await searchParams;
@@ -62,7 +65,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
     const category = (MESSAGE_CATEGORIES as readonly string[]).includes(sp.category ?? "") ? (sp.category as MessageCategory) : undefined;
     const from = DATE.test(sp.from ?? "") ? sp.from : undefined;
     const to = DATE.test(sp.to ?? "") ? sp.to : undefined;
-    const { rows, total } = await listCampaignHistory({ q, state, category, from, to, page, size: 25 });
+    const { rows, total } = await listCampaignHistory({ q, state, category, from, to, page, size });
     const keep = new URLSearchParams(Object.entries({ s: section, q, state: section === "history" ? (state ?? "") : "", category: category ?? "", from: from ?? "", to: to ?? "" }).filter(([, v]) => v));
     const exportHref = (format: string) => {
       const p = new URLSearchParams(keep);
@@ -113,6 +116,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
               </Button>
             </div>
           </FilterMenu>
+          <RowsSelect bar />
           {viewer.can("messages.export") && (
             <span className="ms-auto flex gap-2">
               <Button asChild size="sm" variant="outline">
@@ -133,7 +137,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
         <CampaignHistory rows={rows} me={viewer.user.id} can={can} approveOwn={await canApproveOwn(viewer.user.id, viewer.isSuperAdmin)} />
         <Pager
           page={page}
-          pages={Math.max(1, Math.ceil(total / 25))}
+          pages={Math.max(1, Math.ceil(total / size))}
           href={(p) => {
             const x = new URLSearchParams(keep);
             x.set("page", String(p));
@@ -148,7 +152,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
   } else {
     const filter = (FILTERS as readonly string[]).includes(sp.f ?? "") ? (sp.f as MessageStatus | "any") : "any";
     const q = (sp.q ?? "").replace(/[^\d+]/g, "").slice(0, 16);
-    const { rows, total } = await listMessages(filter, q, page);
+    const { rows, total } = await listMessages(filter, q, page, size);
     body = (
       <>
         <div className="flex flex-wrap items-center gap-3 border-b p-3">
@@ -160,6 +164,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
               </Link>
             ))}
           </nav>
+          <RowsSelect bar />
           <SearchForm className="ms-auto" role="search">
             <input type="hidden" name="s" value="outbox" />
             <input type="hidden" name="f" value={filter} />
@@ -167,7 +172,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
           </SearchForm>
         </div>
         <Outbox rows={rows} can={{ retry: can.retry, cancel: can.cancel }} />
-        <Pager page={page} pages={Math.max(1, Math.ceil(total / 50))} href={(p) => `/messages?s=outbox&f=${filter}&page=${p}${q ? `&q=${encodeURIComponent(q)}` : ""}`} />
+        <Pager page={page} pages={Math.max(1, Math.ceil(total / size))} href={(p) => `/messages?s=outbox&f=${filter}&page=${p}${q ? `&q=${encodeURIComponent(q)}` : ""}`} />
       </>
     );
   }

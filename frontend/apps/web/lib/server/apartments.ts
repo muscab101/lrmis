@@ -151,6 +151,10 @@ export async function listManagers(lang: string, q: string) {
     m.owed += b.owed;
     byManager.set(key, m);
   }
+  // Owners given the "Manager" type (Valuation → Owner types) are managers too, even before they have a building.
+  const { data: typed } = await supabase.from("parties").select("id, full_name, phone, owner_type:owner_types!inner(code)").eq("owner_type.code", "manager").is("deleted_at", null).limit(500);
+  for (const p of (typed ?? []) as unknown as { id: string; full_name: string; phone: string | null }[])
+    if (!byManager.has(p.id)) byManager.set(p.id, { partyId: p.id, name: p.full_name, phone: p.phone, buildings: [], owed: 0 });
   const managers = [...byManager.values()]
     .filter((m) => !term || m.name.toLowerCase().includes(term) || (m.phone ?? "").includes(term) || m.buildings.some((b) => (b.pun ?? "").includes(term)))
     .sort((a, b) => a.name.localeCompare(b.name));

@@ -1,3 +1,4 @@
+import { tableRows } from "@/lib/server/table-rows";
 import { partiesQuerySchema } from "@dhulka/core/schemas";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Card } from "@dhulka/ui/card";
@@ -8,8 +9,9 @@ import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next
 import { Pager } from "@/components/admin/pager";
 import { OwnerRowActions } from "@/components/owners/owner-row-actions";
 import { Link } from "@/i18n/navigation";
-import { APP_PAGE_SIZE, queryParties } from "@/lib/server/applications";
+import { queryParties } from "@/lib/server/applications";
 import { requirePermission } from "@/lib/server/auth";
+import { ownerTypeChoices } from "@/lib/server/owner-types";
 import { listDistricts } from "@/lib/server/users";
 import { OwnersFilters } from "./owners-filters";
 import { OwnersTabs } from "@/components/shell/section-tabs";
@@ -24,6 +26,7 @@ export async function generateMetadata() {
 export default async function OwnersPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "owners.view");
   const t = await getTranslations("owners");
   const format = await getFormatter();
@@ -32,8 +35,8 @@ export default async function OwnersPage({ params, searchParams }: { params: Pro
   // Registered owners show only for roles allowed to see them (Admin → Roles: "See registered owners").
   const seesRegistered = viewer.can("owners.registered");
   const q = parsed.stage === "all" || (parsed.stage === "registered" && !seesRegistered) ? { ...parsed, stage: "draft" as const } : parsed;
-  const [{ rows, total }, districts] = await Promise.all([queryParties(q), listDistricts()]);
-  const pages = Math.max(1, Math.ceil(total / APP_PAGE_SIZE));
+  const [{ rows, total }, districts, types] = await Promise.all([queryParties(q, size), listDistricts(), ownerTypeChoices(viewer, lang, q.type)]);
+  const pages = Math.max(1, Math.ceil(total / size));
   const districtName = (id: string | null) => {
     const d = districts.find((x) => x.id === id);
     return d ? (lang === "so" ? d.name_so : d.name_en) : "—";
@@ -44,7 +47,7 @@ export default async function OwnersPage({ params, searchParams }: { params: Pro
     removeRegistered: viewer.can("owners.delete_registered"),
   };
   const stageHref = (stage: string, extra: Record<string, string> = {}) =>
-    `/owners?${new URLSearchParams({ stage, ...(q.kind ? { kind: q.kind } : {}), ...extra })}`;
+    `/owners?${new URLSearchParams({ stage, ...(q.type ? { type: q.type } : {}), ...extra })}`;
 
   return (
     <>
@@ -52,11 +55,11 @@ export default async function OwnersPage({ params, searchParams }: { params: Pro
         title={t("title")}
         description={t(`stageBody_${q.stage}`)}
       >
-        {/* Partial registration · Registered · Managers. */}
-        <OwnersTabs viewer={viewer} active={q.stage === "registered" ? "registered" : "draft"} kind={q.kind} />
+        {/* Partial registration · Registered; managers are a choice in the type list. */}
+        <OwnersTabs viewer={viewer} active={q.stage === "registered" ? "registered" : "draft"} type={q.type} />
       </PageHeader>
       <Card className="overflow-hidden">
-        <OwnersFilters q={q.q} kind={q.kind} stage={q.stage} total={total} />
+        <OwnersFilters q={q.q} type={q.type} types={types} stage={q.stage} total={total} />
         {rows.length === 0 ? (
           <EmptyState
             icon={<Users />}
@@ -75,7 +78,7 @@ export default async function OwnersPage({ params, searchParams }: { params: Pro
                 <TableHead className="text-end">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody paged={Boolean(q.q)}>
               {rows.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="hidden text-sm whitespace-nowrap tabular-nums lg:table-cell">

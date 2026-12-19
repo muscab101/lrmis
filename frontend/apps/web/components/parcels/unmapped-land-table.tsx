@@ -40,7 +40,7 @@ export function UnmappedLandTable({
               <TableHead className="text-end">{t("actions")}</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody paged={false}>
             {rows.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="text-sm">

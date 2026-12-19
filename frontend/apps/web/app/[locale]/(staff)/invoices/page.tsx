@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
@@ -10,10 +12,8 @@ import { NumberPager } from "@/components/admin/number-pager";
 import { CancelInvoiceIcon } from "@/components/billing/invoice-actions";
 import { InvoicePrintNow } from "@/components/billing/invoice-print-now";
 import { InvoiceTools } from "@/components/billing/invoice-tools";
-import { PAGE_SIZES } from "@/components/billing/page-sizes";
 import { PlaceSelects } from "@/components/billing/place-selects";
 import { InvoiceStatusBadge } from "@/components/billing/status";
-import { EntriesSelect } from "@/components/billing/table-controls";
 import { Link } from "@/i18n/navigation";
 import { listedFeeTypes } from "@/lib/fees";
 import { fullHouseNo } from "@/lib/house-no";
@@ -35,6 +35,7 @@ const FILTERS: InvoiceFilter[] = ["any", "open", "overdue", "paid", "cancelled"]
 export default async function InvoicesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "invoices.view");
   const t = await getTranslations("billing");
   const format = await getFormatter();
@@ -44,7 +45,6 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const canCollect = viewer.can("cashier.view");
   const f = invoicePageFilters(sp);
   const page = Math.max(1, Number(sp.page) || 1);
-  const size = (PAGE_SIZES as readonly number[]).includes(Number(sp.size)) ? Number(sp.size) : 10;
   const supabase = await createClient();
   // The places under the chosen ones, so the filter opens showing them.
   const placeRows = (q: PromiseLike<{ data: unknown }> | null) => (q ? Promise.resolve(q).then((r) => (r.data ?? []) as { id: string; code: string | null; name_so: string; name_en: string }[]) : Promise.resolve([]));
@@ -63,7 +63,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const years = (periods.data ?? []) as string[];
   const nm = (o: { name_so: string | null; name_en: string | null }) => (locale === "so" ? o.name_so : o.name_en) ?? "";
 
-  // Everything the URL carries, so sorting, paging and the page size keep the filter and search.
+  // Everything the URL carries, so sorting, and paging keep the filter and search.
   const query: Record<string, string> = Object.fromEntries(
     Object.entries({
       f: f.filter !== "any" ? f.filter : undefined,
@@ -79,7 +79,6 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
       to: f.to,
       sort: f.sort,
       dir: f.sort ? f.dir : undefined,
-      size: String(size),
     }).filter(([, v]) => v),
   ) as Record<string, string>;
   const link = (over: Record<string, string | undefined>) => {
@@ -87,14 +86,14 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
     return `/invoices?${next.toString()}`;
   };
   const exportHref = (fmt: string) => {
-    const p = new URLSearchParams(Object.entries(query).filter(([k]) => k !== "size"));
+    const p = new URLSearchParams(query);
     p.set("format", fmt);
     return `/api/exports/invoices?${p.toString()}`;
   };
   const day = (d: string) => format.dateTime(new Date(`${d.slice(0, 10)}T00:00:00`), { dateStyle: "medium" });
   const money = (n: number) => format.number(Number(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const usd = (n: number) => format.number(Number(n), { style: "currency", currency: "USD" });
-  const filtered = Object.keys(query).some((k) => k !== "size" && k !== "sort" && k !== "dir");
+  const filtered = Object.keys(query).some((k) => k !== "sort" && k !== "dir");
 
   const Sort = ({ by, children, end }: { by: InvoicePageSort; children: React.ReactNode; end?: boolean }) => (
     <Link
@@ -149,14 +148,13 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
             <Input id="invoice-search" name="q" defaultValue={f.q} placeholder={t("searchInvoicesMore")} aria-label={t("table.search")} className="w-full sm:w-80" />
           </SearchForm>
           <details className="relative">
-            <summary className="bg-field hover:border-foreground/30 inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border px-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
+            <summary className="bg-field hover:border-foreground/30 inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-md border px-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
               <SlidersHorizontal className="size-4" aria-hidden />
               {t("table.filter")}
               {filtered && <span className="bg-primary size-1.5 rounded-full" aria-hidden />}
               <ChevronDown className="text-muted-foreground size-4" aria-hidden />
             </summary>
             <SearchForm className="absolute start-0 z-20 mt-2 grid w-[min(22rem,calc(100vw-3rem))] gap-3 rounded-lg border bg-popover p-4 shadow-sm">
-              <input type="hidden" name="size" value={size} />
               {f.q && <input type="hidden" name="q" value={f.q} />}
               <label className="grid gap-1 text-sm">
                 <span className="text-xs text-muted-foreground">{t("statusLabel")}</span>
@@ -221,7 +219,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                 </label>
               </div>
               <div className="flex justify-end gap-2">
-                <Link href={`/invoices?size=${size}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
+                <Link href="/invoices" className="inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-muted">
                   {t("table.clear")}
                 </Link>
                 <Button type="submit" size="sm">
@@ -230,9 +228,9 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
               </div>
             </SearchForm>
           </details>
-          <EntriesSelect size={size} query={query} />
+          <RowsSelect bar />
           {filtered && (
-            <Link href={`/invoices?size=${size}`} className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/invoices" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
               {t("table.clear")}
             </Link>
           )}
@@ -294,7 +292,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                   <TableHead className="text-end">{t("actions")}</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody paged={false}>
                 {rows.map((i) => {
                   const partial = ["draft", "surveyed", "verified"].includes(i.land_status ?? "");
                   const demolished = i.building_state === "demolished";

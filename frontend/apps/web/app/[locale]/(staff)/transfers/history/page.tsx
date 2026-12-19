@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { FilterField, FilterMenu } from "@/components/forms/filter-menu";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -30,6 +32,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export default async function TransferHistoryPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   await requirePermission(locale, "transfers.view");
   const t = await getTranslations("legal.history");
   const tst = await getTranslations("legal.states");
@@ -45,7 +48,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
     from: DATE.test(sp.from ?? "") ? sp.from : undefined,
     to: DATE.test(sp.to ?? "") ? sp.to : undefined,
     page: Math.max(1, Number(sp.page) || 1),
-    size: 25,
+    size,
   };
   const supabase = await createClient();
   const [{ rows, total, stats }, districts, types, hoods] = await Promise.all([
@@ -162,6 +165,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
               </Button>
             </div>
           </FilterMenu>
+          <RowsSelect bar />
           {keep.toString() && (
             <Link href="/transfers/history" className="text-muted-foreground hover:text-foreground text-sm hover:underline">
               {t("clear")}
@@ -204,7 +208,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
                   <TableHead />
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody paged={false}>
                 {rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>
@@ -255,7 +259,7 @@ export default async function TransferHistoryPage({ params, searchParams }: { pa
             </Table>
           </div>
         )}
-        <Pager page={filters.page!} pages={Math.max(1, Math.ceil(total / 25))} href={(p) => href({ page: String(p) })} />
+        <Pager page={filters.page!} pages={Math.max(1, Math.ceil(total / size))} href={(p) => href({ page: String(p) })} />
       </Card>
     </>
   );

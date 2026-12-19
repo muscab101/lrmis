@@ -1,3 +1,4 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
 import { Input } from "@dhulka/ui/input";
@@ -156,6 +157,7 @@ export default async function CollectionsPage({
             <span className="text-muted-foreground text-xs">{t("to")}</span>
             <Input type="date" name="to" defaultValue={to} className="w-40" />
           </label>
+          <RowsSelect bar className="h-10" />
         </AutoSubmitForm>
         {pendingApproval > 0 && (
           <p className="text-status-pending border-t px-4 py-2 text-sm">

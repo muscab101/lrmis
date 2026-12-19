@@ -1,3 +1,4 @@
+import { tableRows } from "@/lib/server/table-rows";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
@@ -12,7 +13,6 @@ import { requirePermission } from "@/lib/server/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AuditFilters } from "./audit-filters";
 
-const PAGE = 50;
 
 /** Where an audited record lives in the app (tables without their own page have no Open). */
 const RECORD_PAGE: Record<string, string> = {
@@ -42,6 +42,7 @@ function diffKeys(before: Record<string, unknown> | null, after: Record<string, 
 export default async function AuditPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   await requirePermission(locale, "audit.view");
   const t = await getTranslations("audit");
   const format = await getFormatter();
@@ -53,9 +54,9 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
   if (q.table) req = req.eq("table_name", q.table);
   if (q.record) req = req.eq("record_id", q.record);
   // One row more than the page tells whether there is a next page; counting millions of rows took too long.
-  const data = unwrap(await req.order("at", { ascending: false }).range((q.page - 1) * PAGE, q.page * PAGE), "audit");
-  const hasNext = (data ?? []).length > PAGE;
-  const rows = (data ?? []).slice(0, PAGE) as {
+  const data = unwrap(await req.order("at", { ascending: false }).range((q.page - 1) * size, q.page * size), "audit");
+  const hasNext = (data ?? []).length > size;
+  const rows = (data ?? []).slice(0, size) as {
     id: number;
     at: string;
     actor_email: string | null;
@@ -89,7 +90,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
                 <TableHead className="text-end">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody paged={false}>
               {rows.map((r) => {
                 const changed = diffKeys(r.before, r.after);
                 return (

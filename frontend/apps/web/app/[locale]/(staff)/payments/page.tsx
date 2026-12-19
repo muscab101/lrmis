@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { FilterField, FilterMenu } from "@/components/forms/filter-menu";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -53,6 +55,7 @@ export default async function PaymentsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "payments.view");
   const t = await getTranslations("payments");
   const format = await getFormatter();
@@ -118,7 +121,7 @@ export default async function PaymentsPage({
   } else {
     const filters = paymentFilters(sp);
     const page = Math.max(1, Number(sp.page) || 1);
-    const [{ rows, total, sum, month: thisMonth }, districts] = await Promise.all([queryPayments({ ...filters, page, size: 50 }), myDistricts()]);
+    const [{ rows, total, sum, month: thisMonth }, districts] = await Promise.all([queryPayments({ ...filters, page, size }), myDistricts()]);
     month = thisMonth;
     const keep = new URLSearchParams(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
     const exportHref = (fmt: string) => {
@@ -185,6 +188,7 @@ export default async function PaymentsPage({
               </Button>
             </div>
           </FilterMenu>
+          <RowsSelect bar />
           {keep.toString() && (
             <Link href="/payments" className="text-muted-foreground hover:text-foreground text-sm hover:underline">
               {t("clear")}
@@ -227,7 +231,7 @@ export default async function PaymentsPage({
                   <TableHead className="text-end">{t("actions")}</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody paged={false}>
                 {rows.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell className="whitespace-nowrap">
@@ -297,7 +301,7 @@ export default async function PaymentsPage({
         )}
         <Pager
           page={page}
-          pages={Math.max(1, Math.ceil(total / 50))}
+          pages={Math.max(1, Math.ceil(total / size))}
           href={(n) => {
             const p = new URLSearchParams(keep);
             p.set("page", String(n));

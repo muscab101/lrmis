@@ -1,16 +1,16 @@
 import { Card } from "@dhulka/ui/card";
-import { Input } from "@dhulka/ui/input";
 import { EmptyState, Mono, PageHeader } from "@dhulka/ui/misc";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@dhulka/ui/table";
 import { UserCog } from "lucide-react";
 import { getFormatter, getLocale, getTranslations, setRequestLocale } from "next-intl/server";
-import { AutoSubmitForm } from "@/components/forms/auto-submit-form";
 import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
 import { listManagers } from "@/lib/server/apartments";
+import { OwnersFilters } from "../owners-filters";
 import { OwnersTabs } from "@/components/shell/section-tabs";
 import { ManagerRowActions } from "@/components/owners/manager-row-actions";
 import { PARTY_COLUMNS, type PartyRow } from "@/lib/server/applications";
+import { ownerTypeChoices } from "@/lib/server/owner-types";
 import { listDistricts } from "@/lib/server/users";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,13 +28,17 @@ export default async function ManagersPage({ params, searchParams }: { params: P
   const t = await getTranslations("managers");
   const format = await getFormatter();
   const lang = await getLocale();
-  const q = ((await searchParams).q ?? "").slice(0, 40);
+  const sp = await searchParams;
+  const q = (sp.q ?? "").slice(0, 40);
+  // The tab staff came from, so choosing another type goes back to it.
+  const stage = sp.stage === "registered" ? "registered" : "draft";
   const { managers } = await listManagers(lang, q);
   // The managers' full records (for Edit) and the districts the owner form offers.
   const ids = managers.map((m) => m.partyId).filter((x): x is string => !!x);
-  const [{ data: partyRows }, districts] = await Promise.all([
+  const [{ data: partyRows }, districts, types] = await Promise.all([
     ids.length ? (await createClient()).from("parties").select(PARTY_COLUMNS).in("id", ids) : Promise.resolve({ data: [] }),
     listDistricts(),
+    ownerTypeChoices(viewer, lang),
   ]);
   const parties = new Map(((partyRows ?? []) as unknown as PartyRow[]).map((p) => [p.id, p]));
   const can = { edit: viewer.can("owners.update") };
@@ -43,15 +47,12 @@ export default async function ManagersPage({ params, searchParams }: { params: P
 
   return (
     <>
-      {/* A tab of Owners: Partial registration · Registered · Managers. */}
+      {/* Owners, with "Manager" chosen in the type list. */}
       <PageHeader title={to("title")} description={t("subtitle")}>
-        <OwnersTabs viewer={viewer} active="managers" />
+        <OwnersTabs viewer={viewer} active={null} />
       </PageHeader>
       <Card className="overflow-hidden">
-        <AutoSubmitForm className="flex flex-wrap items-center gap-3 border-b p-3">
-          <Input name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="max-w-md" />
-          <span className="text-muted-foreground ms-auto text-xs">{t("count", { count: managers.length })}</span>
-        </AutoSubmitForm>
+        <OwnersFilters q={q} type="manager" types={types} stage={stage} total={managers.length} />
         {managers.length === 0 ? (
           <EmptyState icon={<UserCog />} title={t("emptyTitle")} description={t("emptyBody")} />
         ) : (
@@ -88,7 +89,7 @@ export default async function ManagersPage({ params, searchParams }: { params: P
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell className={`text-end text-sm tabular-nums ${m.owed > 0 ? "" : "text-muted-foreground"}`}>{m.owed > 0 ? usd(m.owed) : t("paid")}</TableCell>
+                  <TableCell className={`text-end text-sm tabular-nums ${m.owed > 0 ? "" : "text-muted-foreground"}`}>{m.owed > 0 ? usd(m.owed) : m.buildings.length ? t("paid") : "—"}</TableCell>
                   <TableCell>
                     <ManagerRowActions
                       partyId={m.partyId}

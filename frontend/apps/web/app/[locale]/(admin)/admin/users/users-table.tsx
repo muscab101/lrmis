@@ -1,5 +1,6 @@
 "use client";
 
+import { RowsSelect } from "@dhulka/ui/table-body";
 import type { UsersQuery } from "@dhulka/core/schemas";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -184,6 +185,7 @@ export function UsersTable({ rows, total, query, roles, districts, perms, me }: 
             ))}
           </NativeSelect>
         </div>
+        <RowsSelect bar />
         <span className="ms-auto text-xs text-muted-foreground" aria-live="polite">
           {pending ? tc("loading") : t("count", { count: total })}
         </span>
@@ -205,7 +207,7 @@ export function UsersTable({ rows, total, query, roles, districts, perms, me }: 
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className={pending ? "opacity-60" : undefined}>
+              <TableBody paged={false} className={pending ? "opacity-60" : undefined}>
                 {table.getRowModel().rows.map((row) => (
                   <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
@@ -244,9 +246,9 @@ export function UsersTable({ rows, total, query, roles, districts, perms, me }: 
         </>
       )}
 
-      <div className="flex flex-wrap items-center justify-between border-t p-3 text-sm">
-        <span className="text-muted-foreground">{t("pageOf", { page: query.page, pages })}</span>
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm">
+          <span className="text-muted-foreground">{t("pageOf", { page: query.page, pages })}</span>
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" disabled={query.page <= 1 || pending} onClick={() => setParams({ page: query.page - 1 })}>
             <ChevronLeft className="rtl:rotate-180" aria-hidden />
             {tc("previous")}

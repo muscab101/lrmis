@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
@@ -26,6 +28,7 @@ const KINDS = ["flats", "apartment", "storey", "compound"] as const;
 export default async function ApartmentsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "apartments.view");
   const tparcels = await getTranslations("parcels");
   const t = await getTranslations("apartments");
@@ -39,7 +42,7 @@ export default async function ApartmentsPage({ params, searchParams }: { params:
   const owing = sp.owing === "1";
   const page = Math.max(1, Number(sp.page) || 1);
   const oneOwner = kind === "apartment" || kind === "storey";
-  const single = oneOwner ? await listSingleBuildings({ q, owing, type: kind, page, size: 50 }) : null;
+  const single = oneOwner ? await listSingleBuildings({ q, owing, type: kind, page, size }) : null;
   const rows = kind === "flats" || kind === "compound" ? await listApartments({ layout: kind, q, owing }) : [];
   const usd = (n: number) => format.number(n, { style: "currency", currency: "USD" });
   const name = (x: { name_so: string; name_en: string } | null) => (x ? (lang === "so" ? x.name_so : x.name_en) : "");
@@ -65,6 +68,7 @@ export default async function ApartmentsPage({ params, searchParams }: { params:
               </option>
             ))}
           </NativeSelect>
+          <RowsSelect bar />
           <span className="text-muted-foreground ms-auto text-xs">{t("count", { count: single ? single.total : rows.length })}</span>
         </AutoSubmitForm>
         {single ? (
@@ -83,7 +87,7 @@ export default async function ApartmentsPage({ params, searchParams }: { params:
                     <TableHead className="text-end">{t("actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody paged={false}>
                   {single.rows.map((b) => (
                     <TableRow key={b.id}>
                       <TableCell>
@@ -114,7 +118,7 @@ export default async function ApartmentsPage({ params, searchParams }: { params:
               </Table>
               <Pager
                 page={page}
-                pages={Math.max(1, Math.ceil(single.total / 50))}
+                pages={Math.max(1, Math.ceil(single.total / size))}
                 href={(p) => `/apartments?${new URLSearchParams({ kind, page: String(p), ...(owing ? { owing: "1" } : {}), ...(q ? { q } : {}) })}`}
               />
             </>

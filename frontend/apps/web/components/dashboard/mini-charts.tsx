@@ -86,6 +86,53 @@ export function Gauge({
   );
 }
 
+/** One side of a PushBar: its name, the amount as written, and the number that sets how much of the line it takes. */
+type PushSide = { label: string; value: string; amount: number };
+
+/**
+ * One straight line shared by two amounts: the left one green, the right one orange. They start half and half, then
+ * the bigger one pushes the other back to its real share; two big round heads meet where they push. A side with money in it always stays visible.
+ */
+export function PushBar({ left, right }: { left: PushSide; right: PushSide }) {
+  const a = Math.max(0, left.amount);
+  const b = Math.max(0, right.amount);
+  const total = a + b;
+  const share = total > 0 ? (a / total) * 100 : 0;
+  return (
+    <div>
+      <dl className="flex items-end justify-between gap-4">
+        {[left, right].map((s, i) => (
+          <div key={s.label} className={cn("min-w-0", i === 1 && "text-end")}>
+            <dt className={cn("text-muted-foreground flex items-center gap-1.5 text-xs", i === 1 && "justify-end")}>
+              <span className={cn("size-2 shrink-0 rounded-full", i === 0 ? "bg-success" : "bg-warning")} aria-hidden />
+              {s.label}
+            </dt>
+            <dd className="text-base font-semibold tabular-nums">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {total === 0 ? (
+        <div className="bg-border mt-3 mb-1.5 h-2 rounded-full" aria-hidden />
+      ) : (
+        <div className="mt-1.5 flex h-5 items-center" aria-hidden>
+          {a > 0 && (
+            <span className="push-line flex min-w-7 items-center" style={{ flexBasis: `${share}%` }}>
+              <span className={cn("bg-success h-2 flex-1 rounded-s-full", b === 0 && "rounded-e-full")} />
+              {b > 0 && <span className="bg-success -ms-1 size-5 shrink-0 rounded-full" />}
+            </span>
+          )}
+          {b > 0 && (
+            <span className="flex min-w-7 flex-1 items-center">
+              {a > 0 && <span className="bg-warning -me-1 size-5 shrink-0 rounded-full" />}
+              <span className={cn("bg-warning h-2 flex-1 rounded-e-full", a === 0 && "rounded-s-full")} />
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Coloured bars that share 100 %: one per fee type, with its amount. */
 export function SplitBars({
   items,

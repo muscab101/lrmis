@@ -3,7 +3,6 @@ import type { LocationLevel, LocationsQuery } from "@dhulka/core/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
 
-export const PAGE_SIZE = 50;
 
 export interface LocationRow {
   id: string;
@@ -35,7 +34,7 @@ const SELECT: Record<LocationLevel, string> = {
 const HAS_CODE = new Set<LocationLevel>(["districts", "sections", "sectors", "neighbourhoods"]);
 
 /** Paginated list for one level (RLS: any signed-in user sees active rows). */
-export async function queryLocations(q: LocationsQuery, districtIds?: string[] | null): Promise<{ rows: LocationRow[]; total: number }> {
+export async function queryLocations(q: LocationsQuery, districtIds: string[] | null, size: number): Promise<{ rows: LocationRow[]; total: number }> {
   const supabase = await createClient();
   let req = supabase.from(q.level).select(SELECT[q.level], { count: "exact" });
   // District staff see their own districts' places only.
@@ -54,10 +53,10 @@ export async function queryLocations(q: LocationsQuery, districtIds?: string[] |
     );
   }
   const order = HAS_CODE.has(q.level) ? "code" : "name_so";
-  const from = (q.page - 1) * PAGE_SIZE;
+  const from = (q.page - 1) * size;
   // Sectors sort by their LRMIS code, so each section's sectors sit together.
   if (q.level === "sectors") req = req.order("legacy_id", { nullsFirst: false });
-  const res = await req.order(order).range(from, from + PAGE_SIZE - 1);
+  const res = await req.order(order).range(from, from + size - 1);
   return { rows: unwrap(res, q.level) as unknown as LocationRow[], total: res.count ?? 0 };
 }
 

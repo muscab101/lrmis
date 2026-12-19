@@ -104,6 +104,21 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
           : area
             ? name(districts.find((d) => d.id === district) ?? { name_so: "", name_en: "" })
             : "";
+  // Survey zone: the houses already registered, and those still waiting, in the whole area chosen.
+  const areaLevel = area?.level;
+  const areaId = area?.id;
+  const land = useMemo(() => {
+    const sum = { registered: 0, partial: 0 };
+    if (!areaLevel) return sum;
+    const inSections = new Set(areaLevel === "district" ? sections.filter((s) => s.parent === areaId).map((s) => s.id) : [areaId]);
+    const inSectors = new Set(areaLevel === "sector" ? [areaId] : sectors.filter((s) => inSections.has(s.parent)).map((s) => s.id));
+    for (const n of neighbourhoods) {
+      if (areaLevel === "neighbourhood" ? n.id !== areaId : !inSectors.has(n.parent)) continue;
+      sum.registered += status[n.id]?.registered ?? 0;
+      sum.partial += status[n.id]?.partial ?? 0;
+    }
+    return sum;
+  }, [areaLevel, areaId, sections, sectors, neighbourhoods, status]);
   const [refreshed, setRefreshed] = useState(0);
 
   // Remapping: what the area has to remap.
@@ -282,25 +297,34 @@ export function ZoneAssigner({ districts, sections, sectors, neighbourhoods, sta
         </div>
       )}
 
-      {chosen && job === "zone" && (
-        <div className="grid gap-3 rounded-md border bg-muted/30 p-3 text-sm sm:grid-cols-4">
-          <div>
-            <div className="label-caps text-muted-foreground">{t("capacity")}</div>
-            <div className="text-lg font-semibold tabular-nums">{chosen.capacity ? format.number(chosen.capacity) : "—"}</div>
-            {!chosen.capacity && <div className="text-status-rejected text-xs">{t("noCapacity")}</div>}
+      {area && job === "zone" && (
+        <div className="space-y-3 rounded-md border bg-muted/30 p-3 text-sm">
+          <div className="font-medium">{t(`remapArea_${area.level}`, { name: areaName ?? "" })}</div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div>
+              <div className="label-caps text-muted-foreground">{t("housesRegistered")}</div>
+              <div className="text-lg font-semibold tabular-nums">{format.number(land.registered)}</div>
+            </div>
+            <div>
+              <div className="label-caps text-muted-foreground">{t("housesWaiting")}</div>
+              <div className="text-lg font-semibold tabular-nums">{format.number(land.partial)}</div>
+            </div>
+            {chosen && (
+              <>
+                <div>
+                  <div className="label-caps text-muted-foreground">{t("capacity")}</div>
+                  <div className="text-lg font-semibold tabular-nums">{chosen.capacity ? format.number(chosen.capacity) : "—"}</div>
+                  {!chosen.capacity && <div className="text-status-rejected text-xs">{t("noCapacity")}</div>}
+                </div>
+                <div>
+                  <div className="label-caps text-muted-foreground">{t("zone")}</div>
+                  <div className={info?.openZone ? "text-status-pending" : "text-muted-foreground"}>{info?.openZone ? t("openZone", { name: info.openZone }) : t("noZone")}</div>
+                </div>
+              </>
+            )}
           </div>
-          <div>
-            <div className="label-caps text-muted-foreground">{t("registered")}</div>
-            <div className="text-lg font-semibold tabular-nums">{format.number(info?.registered ?? 0)}</div>
-          </div>
-          <div>
-            <div className="label-caps text-muted-foreground">{t("partial")}</div>
-            <div className="text-lg font-semibold tabular-nums">{format.number(info?.partial ?? 0)}</div>
-          </div>
-          <div>
-            <div className="label-caps text-muted-foreground">{t("zone")}</div>
-            <div className={info?.openZone ? "text-status-pending" : "text-muted-foreground"}>{info?.openZone ? t("openZone", { name: info.openZone }) : t("noZone")}</div>
-          </div>
+          {land.registered === 0 && <p className="text-muted-foreground">{t("noneRegistered")}</p>}
+          {!chosen && <p className="text-muted-foreground">{t("pickNeighbourhood")}</p>}
         </div>
       )}
 

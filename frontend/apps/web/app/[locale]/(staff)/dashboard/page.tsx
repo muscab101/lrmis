@@ -7,7 +7,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { ApplicationStatusBadge } from "@/components/applications/status-badge";
 import { AssistantCard } from "@/components/dashboard/assistant-card";
 import { segClass, segGroupClass } from "@/components/shell/tabs";
-import { Gauge, SplitBars, WeekdayBars } from "@/components/dashboard/mini-charts";
+import { Gauge, PushBar, SplitBars, WeekdayBars } from "@/components/dashboard/mini-charts";
 import { LiveRefresh } from "@/components/dashboard/live-refresh";
 import { StatCard, change } from "@/components/dashboard/stat-card";
 import { TrendChart } from "@/components/dashboard/trend-chart";
@@ -191,16 +191,10 @@ export default async function DashboardPage({ params, searchParams }: { params: 
               {/* The collected amount is in the first card above. */}
               <div className="space-y-4">
                 {billed && (
-                  <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-                    <div className="flex gap-2">
-                      <dt className="text-muted-foreground">{t("billed")}</dt>
-                      <dd className="font-medium tabular-nums">{usd(billed.cur)}</dd>
-                    </div>
-                    <div className="flex gap-2">
-                      <dt className="text-muted-foreground">{t("outstanding")}</dt>
-                      <dd className="text-warning font-medium tabular-nums">{usd(billed.outstanding)}</dd>
-                    </div>
-                  </dl>
+                  <PushBar
+                    left={{ label: t("billed"), value: usd(billed.cur), amount: Number(billed.cur) }}
+                    right={{ label: t("outstanding"), value: usd(billed.outstanding), amount: Number(billed.outstanding) }}
+                  />
                 )}
                 <TrendChart series={period.series.map((p) => ({ day: p.day, collected: Number(p.collected), billed: Number(p.billed) }))} labels={{ collected: t("collected"), billed: t("billed") }} />
               </div>

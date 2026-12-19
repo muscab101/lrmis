@@ -46,7 +46,7 @@ export function Outbox({ rows, can }: { rows: MessageRow[]; can: { retry: boolea
           <TableHead />
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody paged={false}>
         {rows.map((m) => (
           <TableRow key={m.id}>
             <TableCell className="text-sm whitespace-nowrap">

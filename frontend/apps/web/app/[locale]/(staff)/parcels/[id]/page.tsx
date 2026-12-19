@@ -1,4 +1,4 @@
-import { zebraRows } from "@dhulka/ui/table";
+import { TableBody } from "@dhulka/ui/table";
 import { Coins, MapPinOff } from "lucide-react";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
@@ -362,7 +362,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
                       <th className="py-2 text-end font-medium">{tu("owes")}</th>
                     </tr>
                   </thead>
-                  <tbody className={`divide-y ${zebraRows}`}>
+                  <TableBody className="divide-y">
                     {land.units.map((u) => (
                       <tr key={u.id}>
                         <td className="py-2 pe-3">
@@ -388,7 +388,7 @@ export default async function ParcelPage({ params }: { params: Promise<{ locale:
                         <td className={`py-2 text-end tabular-nums ${u.owed > 0 ? "font-medium text-danger" : ""}`}>{money(u.owed)}</td>
                       </tr>
                     ))}
-                  </tbody>
+                  </TableBody>
                 </table>
               </div>
               {land.spaces.length > 0 && (

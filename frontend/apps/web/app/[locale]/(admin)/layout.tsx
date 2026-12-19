@@ -1,3 +1,5 @@
+import { TableRowsProvider } from "@/components/providers/table-rows-provider";
+import { tableRows } from "@/lib/server/table-rows";
 import { forbidden } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -14,5 +16,9 @@ export default async function AdminLayout({ children, params }: { children: Reac
   const viewer = await requireStaff(locale);
   const allowed = ["users.view", "roles.view", "audit.view", "settings.view", "certificates.signature", "activity.view", "login_history.view", "health.view"] as const;
   if (!allowed.some((p) => viewer.can(p))) forbidden();
-  return <StaffShell viewer={viewer}>{children}</StaffShell>;
+  return (
+    <TableRowsProvider rows={await tableRows()}>
+      <StaffShell viewer={viewer}>{children}</StaffShell>
+    </TableRowsProvider>
+  );
 }

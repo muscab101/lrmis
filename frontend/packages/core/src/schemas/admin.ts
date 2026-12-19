@@ -71,7 +71,7 @@ export const usersQuerySchema = z.object({
   status: z.enum([...USER_STATUSES, "any"]).default("any"),
   roleId: uuid.or(z.literal("")).default(""),
   page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(10).max(50).default(25),
+  pageSize: z.coerce.number().int().min(10).max(100).default(15),
   sort: z.enum(["full_name", "email", "last_login_at", "created_at"]).default("created_at"),
   dir: z.enum(["asc", "desc"]).default("desc"),
 });

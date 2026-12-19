@@ -1,3 +1,4 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { Button } from "@dhulka/ui/button";
 import { Card, CardContent } from "@dhulka/ui/card";
 import { NativeSelect } from "@dhulka/ui/form-controls";
@@ -456,7 +457,22 @@ export default async function ReportsPage({
               })}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody footer={table.totals && (
+              <TableRow>
+                {table.totals.map((v, j) => (
+                  <TableCell
+                    key={j}
+                    className={`font-medium ${right(table.columns[j]!.kind) ? "text-end tabular-nums" : ""}`}
+                  >
+                    {v === null
+                      ? ""
+                      : j === 0 && !table.columns[0]!.sum
+                        ? String(v)
+                        : cell(v, table.columns[j]!.kind)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            )}>
             {shown.map((r, i) => (
               <TableRow key={i}>
                 {r.map((v, j) => {
@@ -483,23 +499,7 @@ export default async function ReportsPage({
                 })}
               </TableRow>
             ))}
-            {table.totals && (
-              <TableRow>
-                {table.totals.map((v, j) => (
-                  <TableCell
-                    key={j}
-                    className={`font-medium ${right(table.columns[j]!.kind) ? "text-end tabular-nums" : ""}`}
-                  >
-                    {v === null
-                      ? ""
-                      : j === 0 && !table.columns[0]!.sum
-                        ? String(v)
-                        : cell(v, table.columns[j]!.kind)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            )}
-          </TableBody>
+        </TableBody>
         </Table>
         <p className="text-muted-foreground border-t px-4 py-2 text-xs">
           {table.rows.length > PAGE_ROWS
@@ -1145,6 +1145,7 @@ export default async function ReportsPage({
                 </div>
                 {(rows.length > 0 || (sumTable?.rows.length ?? 0) > 0) && (
                   <div className="print-hide ms-auto flex flex-wrap gap-1">
+                    <RowsSelect bar className="me-2" />
                     <ReportPrintButton label={t("print")} />
                     {viewer.can("reports.export") && (
                       <>

@@ -87,7 +87,7 @@ export function CampaignHistory({
             <TableHead />
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody paged={false}>
           {rows.map((c) => (
             <TableRow key={c.id}>
               <TableCell className="whitespace-nowrap">

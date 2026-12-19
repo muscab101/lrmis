@@ -1,3 +1,5 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
+import { tableRows } from "@/lib/server/table-rows";
 import { Button } from "@dhulka/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@dhulka/ui/card";
 import { KpiChip, Mono, PageHeader } from "@dhulka/ui/misc";
@@ -24,6 +26,7 @@ const FILTERS = ["any", "sent", "failed", "queued", "cancelled"] as const;
 export default async function CampaignPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "messages.view");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const c = await getCampaign(id);
@@ -34,7 +37,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const filter = (FILTERS as readonly string[]).includes(sp.f ?? "") ? (sp.f as MessageStatus | "any") : "any";
   const page = Math.max(1, Number(sp.page) || 1);
-  const { rows, total } = await campaignMessages(id, filter, page);
+  const { rows, total } = await campaignMessages(id, filter, page, size);
   const can = { retry: viewer.can("messages.update"), cancel: viewer.can("messages.cancel") };
   const canExport = viewer.can("messages.export");
 
@@ -67,6 +70,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                 </Link>
               ))}
             </nav>
+            <RowsSelect bar />
             {canExport && (
               <div className="ms-auto flex gap-2">
                 <Button asChild size="sm" variant="outline">
@@ -85,7 +89,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             )}
           </div>
           <Outbox rows={rows} can={{ retry: can.retry, cancel: can.cancel }} />
-          <Pager page={page} pages={Math.max(1, Math.ceil(total / 50))} href={(p) => `/messages/${id}?f=${filter}&page=${p}`} />
+          <Pager page={page} pages={Math.max(1, Math.ceil(total / size))} href={(p) => `/messages/${id}?f=${filter}&page=${p}`} />
         </Card>
 
         <Card className="lg:self-start">

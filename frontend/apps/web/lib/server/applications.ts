@@ -3,7 +3,6 @@ import { type ApplicationStatus, type ApplicationType, type LandUse, type Partie
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./action";
 
-export const APP_PAGE_SIZE = 25;
 
 export interface ApplicationListRow {
   id: string;
@@ -118,7 +117,7 @@ export interface ApplicationStage {
   } | null;
 }
 
-export async function queryParties(q: PartiesQuery) {
+export async function queryParties(q: PartiesQuery, size: number) {
   const supabase = await createClient();
   const term = cleanTerm(q.q);
   const staged = <T extends { is: (c: string, v: null) => T; not: (c: string, op: string, v: null) => T }>(req: T) =>
@@ -130,15 +129,15 @@ export async function queryParties(q: PartiesQuery) {
     const ids = (unwrap(res, "search parties") as { id: string }[]).map((r) => r.id);
     if (!ids.length) return { rows: [] as PartyRow[], total: 0 };
     let req = supabase.from("parties").select(PARTY_COLUMNS).in("id", ids).is("deleted_at", null);
-    if (q.kind) req = req.eq("kind", q.kind);
+    if (q.type) req = q.type === "none" ? req.is("owner_type_id", null) : req.eq("owner_type_id", q.type);
     const found = unwrap(await staged(req), "parties") as unknown as PartyRow[];
     const rows = ids.map((id) => found.find((r) => r.id === id)).filter((r): r is PartyRow => !!r);
     return { rows, total: rows.length };
   }
   let req = supabase.from("parties").select(PARTY_COLUMNS, { count: "exact" }).is("deleted_at", null);
-  if (q.kind) req = req.eq("kind", q.kind);
+  if (q.type) req = q.type === "none" ? req.is("owner_type_id", null) : req.eq("owner_type_id", q.type);
   req = staged(req);
-  const from = (q.page - 1) * APP_PAGE_SIZE;
-  const res = await req.order("created_at", { ascending: false }).range(from, from + APP_PAGE_SIZE - 1);
+  const from = (q.page - 1) * size;
+  const res = await req.order("created_at", { ascending: false }).range(from, from + size - 1);
   return { rows: unwrap(res, "parties") as unknown as PartyRow[], total: res.count ?? 0 };
 }

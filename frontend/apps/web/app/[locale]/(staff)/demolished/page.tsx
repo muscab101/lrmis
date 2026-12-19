@@ -1,3 +1,4 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { StatusBadge } from "@dhulka/ui/badge";
 import { Button } from "@dhulka/ui/button";
 import { Card } from "@dhulka/ui/card";
@@ -175,7 +176,7 @@ export default async function DemolishedPage({
                 defaultValue={sp.q ?? ""}
                 placeholder={t("searchHint")}
                 aria-label={t("search")}
-                className="h-9 w-full"
+                className="w-full"
               />
             </AutoSubmitForm>
             <FilterMenu label={t("moreFilters")} active={filtered}>
@@ -203,6 +204,7 @@ export default async function DemolishedPage({
               </label>
             </AutoSubmitForm>
             </FilterMenu>
+            <RowsSelect bar />
             {tab === "archive" && canApprove && open.length > 0 && (
               <span className="ms-auto">
                 <UndoAllDemolitions ids={open.map((r) => r.id)} />

@@ -1,3 +1,4 @@
+import { tableRows } from "@/lib/server/table-rows";
 import { usersQuerySchema } from "@dhulka/core/schemas";
 import { Button } from "@dhulka/ui/button";
 import { KpiChip, PageHeader } from "@dhulka/ui/misc";
@@ -22,9 +23,10 @@ export default async function UsersPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const size = await tableRows();
   const viewer = await requirePermission(locale, "users.view");
   const t = await getTranslations("admin.users");
-  const query = usersQuerySchema.parse(await searchParams);
+  const query = { ...usersQuerySchema.parse(await searchParams), pageSize: size };
   const [{ rows, total }, counts, roles, districts, rolePermissions] = await Promise.all([
     queryUsers(query),
     userStatusCounts(),

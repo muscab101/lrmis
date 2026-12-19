@@ -1,3 +1,4 @@
+import { RowsSelect } from "@dhulka/ui/table-body";
 import { StatusBadge, type StatusTone } from "@dhulka/ui/badge";
 import { cn } from "@dhulka/ui/lib/cn";
 import { Mono } from "@dhulka/ui/misc";
@@ -981,7 +982,7 @@ export async function LedgerTab({
         <input type="hidden" name="to" value={to} />
         <label className="space-y-1">
           <span className="text-muted-foreground block text-xs">{t("account")}</span>
-          <NativeSelect name="account" defaultValue={account} className="h-9 w-auto">
+          <NativeSelect name="account" defaultValue={account} className="w-auto">
             {accounts.map((a) => (
               <option key={a.code} value={a.code}>
                 {a.code} · {name(a)}
@@ -991,7 +992,7 @@ export async function LedgerTab({
         </label>
         <label className="space-y-1">
           <span className="text-muted-foreground block text-xs">{t("district")}</span>
-          <NativeSelect name="district" defaultValue={districtId} className="h-9 w-auto">
+          <NativeSelect name="district" defaultValue={districtId} className="w-auto">
             <option value="">{t("ledger.allDistricts")}</option>
             {districts.map((d) => (
               <option key={d.id} value={d.id}>
@@ -1000,6 +1001,7 @@ export async function LedgerTab({
             ))}
           </NativeSelect>
         </label>
+        <RowsSelect bar />
         <span className="ms-auto flex flex-wrap gap-x-5 text-sm">
           <span>{t("ledger.opening", { amount: usd(gl.opening) })}</span>
           <span>{t("ledger.movement", { debit: usd(gl.debit), credit: usd(gl.credit) })}</span>
