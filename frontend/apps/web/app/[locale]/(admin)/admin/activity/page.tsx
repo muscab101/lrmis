@@ -10,6 +10,7 @@ import { requirePermission } from "@/lib/server/auth";
 import { removeExpiredRecordings } from "@/lib/server/recordings";
 import { createClient } from "@/lib/supabase/server";
 import { actionWords, ONLINE_MS, validDay } from "./words";
+import { ScoreCell, type Score } from "@/components/activity/staff-score";
 import { AutoSubmitForm } from "@/components/forms/auto-submit-form";
 
 interface Row {
@@ -48,7 +49,11 @@ export default async function StaffActivityPage({
   const day = validDay((await searchParams).day);
   void removeExpiredRecordings();
   const supabase = await createClient();
-  const { data } = await supabase.rpc("staff_activity_list", { p_day: day });
+  const [{ data }, scored] = await Promise.all([
+    supabase.rpc("staff_activity_list", { p_day: day }),
+    supabase.rpc("staff_scores", { p_day: day }),
+  ]);
+  const scores = new Map(((scored.data ?? []) as Score[]).map((s) => [s.user_id, s]));
   const rows = (data ?? []) as Row[];
   const now = Date.now();
 
@@ -78,6 +83,7 @@ export default async function StaffActivityPage({
             <TableHeader>
               <TableRow>
                 <TableHead>{t("colPerson")}</TableHead>
+                <TableHead>{t("score.title")}</TableHead>
                 <TableHead>{t("colSeen")}</TableHead>
                 <TableHead className="text-end">{t("colPages")}</TableHead>
                 <TableHead className="text-end">{t("colActions")}</TableHead>
@@ -101,6 +107,9 @@ export default async function StaffActivityPage({
                         {r.full_name || r.email}
                       </Link>
                       <p className="text-muted-foreground text-xs">{roles.join(", ") || "—"}</p>
+                    </TableCell>
+                    <TableCell>
+                      <ScoreCell score={scores.get(r.user_id)} />
                     </TableCell>
                     <TableCell className="text-sm">
                       {online ? (
@@ -144,6 +153,7 @@ export default async function StaffActivityPage({
               })}
             </TableBody>
           </Table>
+          <p className="text-muted-foreground border-t px-4 py-3 text-xs">{t("score.explain")}</p>
         </Card>
       )}
     </>

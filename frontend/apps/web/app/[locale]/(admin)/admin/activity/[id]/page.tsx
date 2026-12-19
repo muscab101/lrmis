@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { requirePermission } from "@/lib/server/auth";
 import { createClient } from "@/lib/supabase/server";
 import { actionWords, validDay } from "../words";
+import { ScoreCard, type Score } from "@/components/activity/staff-score";
 import { AutoSubmitForm } from "@/components/forms/auto-submit-form";
 
 interface Entry {
@@ -69,12 +70,14 @@ export default async function StaffActivityPersonPage({
   if (!person) notFound();
   const name = person.full_name || person.email || "";
 
-  const [timeline, recordings] = await Promise.all([
+  const [timeline, recordings, scored] = await Promise.all([
     supabase.rpc("staff_activity_timeline", { p_user: id, p_day: day }),
     viewer.isSuperAdmin
       ? supabase.rpc("staff_recordings_of", { p_user: id, p_day: day })
       : Promise.resolve({ data: [] }),
+    supabase.rpc("staff_scores", { p_day: day, p_user: id }),
   ]);
+  const score = ((scored.data ?? []) as Score[])[0];
   const entries = (timeline.data ?? []) as Entry[];
   const recs = (recordings.data ?? []) as Rec[];
   const time = (s: string) => format.dateTime(new Date(s), { timeStyle: "short" });
@@ -122,6 +125,7 @@ export default async function StaffActivityPersonPage({
       </PageHeader>
 
       <div className="space-y-6">
+        {score && <ScoreCard score={score} />}
         {viewer.isSuperAdmin && (
           <Card>
             <CardHeader>

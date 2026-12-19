@@ -7192,6 +7192,26 @@
     "signInNotice": "Work in LRMIS, including Staff chat, is recorded so administrators can review it. Passwords are hidden. Recordings are deleted after 30 days."
   },
   "staffActivity": {
+    "score": {
+      "title": "Performance",
+      "period": "{from} to {to}",
+      "weight": "counts {weight}%",
+      "level_very_good": "Very good",
+      "level_good": "Good",
+      "level_improve": "Needs to improve",
+      "level_bad": "Bad",
+      "level_new": "New",
+      "level_none": "No work yet",
+      "part_days": "Days worked",
+      "daysDetail": "{worked} of {expected} working days (Friday is off)",
+      "part_work": "Amount of work",
+      "workDetail": "{perDay} jobs a day, the target is {target} · {jobs} jobs in all",
+      "part_quality": "No mistakes",
+      "qualityDetail": "{count, plural, =0 {No mistakes} one {# mistake} other {# mistakes}} (payments reversed or corrected, surveys sent back)",
+      "noneBody": "No work on the system in these 30 days, so there is no percentage.",
+      "newBody": "Just started: the percentage shows after 3 working days.",
+      "explain": "Performance is for the last 30 days: days worked 35%, amount of work 50%, no mistakes 15%. 80% and more is very good, 60% good, 40% needs to improve, under 40% bad. It only sees work done in this system: leave, sickness and work outside it don't show."
+    },
     "live": "Watch live",
     "liveTitle": "Live screens",
     "liveSubtitle": "Everyone with LRMIS open right now. Only their work inside LRMIS shows, a few seconds behind. Maps don't appear. Each watch is logged.",

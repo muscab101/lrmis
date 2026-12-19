@@ -7192,6 +7192,26 @@
     "signInNotice": "Shaqada LRMIS, oo ay ku jirto wada-hadalka shaqaalaha, waa la duubaa si maamulayaashu dib ugu eegaan. Furaha sirta ah waa la qariyaa. Duubista waxaa la tirtiraa 30 maalmood ka dib."
   },
   "staffActivity": {
+    "score": {
+      "title": "Waxqabadka",
+      "period": "{from} ilaa {to}",
+      "weight": "wuxuu ka yahay {weight}%",
+      "level_very_good": "Aad u fiican",
+      "level_good": "Fiican",
+      "level_improve": "Waa inuu hagaajiyo",
+      "level_bad": "Liita",
+      "level_new": "Cusub",
+      "level_none": "Weli shaqo ma jirto",
+      "part_days": "Maalmaha uu shaqeeyay",
+      "daysDetail": "{worked} ka mid ah {expected} maalmood oo shaqo (Jimcuhu waa fasax)",
+      "part_work": "Inta shaqo",
+      "workDetail": "{perDay} shaqo maalintii, bartilmaameedku waa {target} · wadarta {jobs} shaqo",
+      "part_quality": "Khalad la'aan",
+      "qualityDetail": "{count, plural, =0 {Khalad ma jiro} one {# khalad} other {# khalad}} (lacag la celiyay ama la saxay, sahan dib loo celiyay)",
+      "noneBody": "30-kan maalmood wax shaqo ah kuma qaban nidaamka, sidaas darteed boqolley ma jirto.",
+      "newBody": "Hadda ayuu bilaabay: boqolleydu waxay soo baxaysaa 3 maalmood oo shaqo kaddib.",
+      "explain": "Waxqabadku waa 30-kii maalmood ee u dambeeyay: maalmaha la shaqeeyay 35%, inta shaqo 50%, khalad la'aan 15%. 80% iyo ka badan waa aad u fiican, 60% waa fiican, 40% waa in la hagaajiyo, ka yar 40% waa liita. Wuxuu arkaa oo keliya shaqada lagu qabtay nidaamkan: fasaxa, jirrada iyo shaqada dibadda kuma muuqdaan."
+    },
     "live": "Daawo toos ah",
     "liveTitle": "Shaashadaha tooska ah",
     "liveSubtitle": "Qof kasta oo hadda LRMIS furan yahay. Waxaa muuqda shaqadiisa gudaha LRMIS oo keliya, dhowr ilbiriqsi gadaal. Khariidaduhu ma muuqdaan. Daawasho kasta waa la diiwaangeliyaa.",
