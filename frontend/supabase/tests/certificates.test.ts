@@ -76,7 +76,7 @@ describe("certificates (Phase 8)", () => {
       `select row_to_json(d) from public.issued_documents d where id = $1`,
       [certId],
     );
-    expect(doc.serial).toBe("CERT-2026-000001");
+    expect(doc.serial).toBe("HDN0000001");
     expect(doc.verify_code).toMatch(/^[A-HJ-KM-NP-Z2-9]{12}$/);
     expect(doc.snapshot.pun).toBe("BN-HDN-012-000001");
     expect(doc.snapshot.owners).toHaveLength(1);
@@ -99,7 +99,7 @@ describe("certificates (Phase 8)", () => {
   it("anyone can verify by code: status and initials only", async () => {
     const v = await as(db, "anon", {}, (tx) => scalar<{ status: string; serial: string; owners: string[]; pun: string }>(tx, `select public.verify_document($1)`, [certCode.toLowerCase()]));
     expect(v.status).toBe("valid");
-    expect(v.serial).toBe("CERT-2026-000001");
+    expect(v.serial).toBe("HDN0000001");
     expect(v.owners).toEqual(["C. X. M."]);
     expect(JSON.stringify(v)).not.toContain("+252");
     const none = await as(db, "anon", {}, (tx) => scalar<unknown>(tx, `select public.verify_document('AAAAAAAAAAAA')`));
@@ -115,7 +115,7 @@ describe("certificates (Phase 8)", () => {
     await db.query(`select private.invoice_apply_payment($1, 20)`, [req.fee_invoice_id]);
     const out = await asUser(db, registrar2, (tx) => scalar<{ document_id: string }>(tx, `select public.reprint_decide($1, true, 'Fee paid at the desk')`, [req.request_id]));
     const fresh = await scalar<{ serial: string; status: string; replaces_id: string; print_count: number }>(db, `select row_to_json(d) from public.issued_documents d where id = $1`, [out.document_id]);
-    expect(fresh.serial).toBe("CERT-2026-000002");
+    expect(fresh.serial).toBe("HDN0000001-2");
     expect(fresh.status).toBe("valid");
     expect(fresh.replaces_id).toBe(certId);
     expect(await scalar<string>(db, `select status::text from public.issued_documents where id = $1`, [certId])).toBe("cancelled");
